@@ -1,5 +1,11 @@
 # @fveracoechea/operator
 
+## 3.1.2
+
+### Patch Changes
+
+- 3aba16e: Simplify the global agent instructions and remove the bundled `no-slop` skill.
+
 ## 3.1.1
 
 ### Patch Changes
