@@ -192,7 +192,7 @@ async function setup(host: "opencode" | "claude-code", custom = false) {
   await Bun.write(`${root}/upstream/code-review/SKILL.md`, "upstream\n", { createPath: true });
   await mkdir(upstream, { recursive: true });
   await symlink(`${root}/upstream/code-review`, `${upstream}/code-review`);
-  await writeGuideSkills(upstream, skills);
+  await writeGuideSkills(upstream);
   if (custom) {
     await Bun.write(`${skills}/custom-build/SKILL.md`, "# Build\nImplement the change.\n", {
       createPath: true,
@@ -1352,7 +1352,10 @@ test("a failed reviewer start shows as replace_worker, and a dispatch starts the
     "failed",
     "running",
   ]);
-  expect(await Bun.file(worker.brief).text()).toContain("Worker kind: `review`");
+  const brief = await Bun.file(worker.brief).text();
+  expect(brief).toContain("Worker kind: `review`");
+  // The review guide reads handoff by path, from the upstream folder that OpenCode keeps apart.
+  expect(brief).toContain(`Skill: \`${root}/home/.agents/skills/handoff/SKILL.md\`.`);
 }, 180000);
 
 test("the reviewer records at most two rounds, the second at a newer head", async () => {

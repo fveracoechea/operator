@@ -8,6 +8,7 @@ import { registerTestDevice } from "../../../tools/device-fixture.ts";
 import { UpstreamSkills } from "../upstream-skills/main.ts";
 import { OperatorHome } from "../operator-home/main.ts";
 import { OwnedSkills } from "../owned-skills/main.ts";
+import { WorkerKinds } from "../worker-kinds/main.ts";
 import { writeGuideSkills } from "./command-fixture.ts";
 
 const repository = new URL("../../../", import.meta.url).pathname;
@@ -176,7 +177,7 @@ test.each(["opencode", "claude-code"] as const)(
     const paths = OperatorHome.resolve(
       Environment.parse({ HOME: `${root}/guides-${host}`, NODE_ENV: "test" }),
     );
-    await writeGuideSkills(paths.upstreamSkills[host], paths.skillHosts[host]);
+    await writeGuideSkills(paths.upstreamSkills[host]);
     await Bun.write(`${paths.upstreamSkills[host]}/code-review/SKILL.md`, "# Fixture review\n", {
       createPath: true,
     });
@@ -197,8 +198,8 @@ test.each(["opencode", "claude-code"] as const)(
         warnings: [],
       },
     });
-    await writeGuideSkills(paths.upstreamSkills[host], paths.skillHosts[host]);
-    await rm(`${paths.skillHosts[host]}/handoff/SKILL.md`);
+    await writeGuideSkills(paths.upstreamSkills[host]);
+    await rm(`${paths.upstreamSkills[host]}/handoff/SKILL.md`);
     const missingNote = await UpstreamSkills.checkGuides(paths, host);
     expect(missingNote.tag).toBe("Ok");
     if (missingNote.tag === "Ok") {
@@ -209,7 +210,7 @@ test.each(["opencode", "claude-code"] as const)(
         })),
       );
     }
-    await writeGuideSkills(paths.upstreamSkills[host], paths.skillHosts[host]);
+    await writeGuideSkills(paths.upstreamSkills[host]);
     await rm(`${paths.skillHosts[host]}/show-me/SKILL.md`);
     expect(await UpstreamSkills.checkGuides(paths, host)).toMatchObject({
       tag: "Ok",
@@ -289,7 +290,18 @@ test("bundled skills use result next steps and retain their authority limits", a
   const review = guides.find(({ guide }) => guide.endsWith("/review.md"))?.text ?? "";
   expect(review).toContain("without an implementer note");
   expect(review).toContain("`operator pr ready --file <ready.md> --note <note.md>`");
+  for (const name of WorkerKinds.names()) {
+    const text = guides.find(({ guide }) => guide.endsWith(`/${name}.md`))?.text ?? "";
+    // handoff is not model-invocable, so a guide reads it by the absolute path in the brief.
+    // A relative link resolves against the owned folder, which OpenCode keeps apart from upstream.
+    expect(text, name).not.toContain("handoff/SKILL.md");
+    expect(text.includes("`handoff`"), name).toBe(
+      WorkerKinds.resolve(name).skillsToRead.includes("handoff"),
+    );
+  }
   const feedback = guides.find(({ guide }) => guide.endsWith("/pr-feedback.md"))?.text ?? "";
+  // The upstream catalog no longer provides a conflict skill.
+  expect(feedback).toContain("Resolve conflicts; keep both intents.");
   expect(feedback).toContain("reviewer's note as open points, not evidence");
   expect(feedback).toContain("`operator pr wait --note <note.md>`");
   expect(feedback).toContain("unless checks run on your pushed head");

@@ -95,7 +95,7 @@ async function configure(host: string) {
   );
   await Bun.write(`${upstream}/placeholder`, "", { createPath: true });
   await symlink(`${root}/independent-code-review`, `${upstream}/code-review`);
-  await writeGuideSkills(upstream, folder);
+  await writeGuideSkills(upstream);
   // The global command of a source install is Bun's link to the running release's entry point.
   await mkdir(`${root}/tools`, { recursive: true });
   await symlink(cli, `${root}/tools/operator`);
@@ -135,48 +135,57 @@ test.each(["opencode", "claude-code"])(
   },
 );
 
-test("ready blocks on a guide that names an unresolved skill and warns on the show-me link", async () => {
-  const { upstream } = await configure("opencode");
-  await rm(`${upstream}/resolving-merge-conflicts`, { recursive: true });
-  for (const name of ["research", "prototype", "grilling", "tdd", "diagnosing-bugs", "pr"])
-    await Bun.write(`${upstream}/${name}/SKILL.md`, `# ${name}\n`, { createPath: true });
-  // The archived upstream page is not an installed skill.
-  await Bun.write(`${upstream}/show-me/SKILL.md`, "# Show me\n", { createPath: true });
-  const blocked = await run();
-  expect(blocked).toMatchObject({
-    code: 3,
-    output: {
-      reason: "not_ready",
-      blockers: [
-        expect.objectContaining({
+test.each(["opencode", "claude-code"] as const)(
+  "ready on %s accepts handoff where the upstream installer puts it and blocks when it is missing",
+  async (host) => {
+    const { folder, upstream } = await configure(host);
+    // The upstream installer provides handoff only in the upstream folder, never in OpenCode's
+    // owned folder, and provides no conflict skill.
+    expect(await Bun.file(`${folder}/handoff/SKILL.md`).exists()).toBe(host === "claude-code");
+    expect(await Bun.file(`${upstream}/resolving-merge-conflicts/SKILL.md`).exists()).toBe(false);
+    const ready = await run();
+    expect(ready.code, ready.stderr).toBe(0);
+    expect(ready.output).toMatchObject({ reason: "ready", blockers: [] });
+
+    await rm(`${upstream}/handoff`, { recursive: true });
+    const flag = host === "opencode" ? "--opencode" : "--claude";
+    expect(await run()).toMatchObject({
+      code: 3,
+      output: {
+        reason: "not_ready",
+        blockers: ["research", "prototype", "review", "pr-feedback"].map((kind) => ({
           reason: "guide_skill_unresolved",
-          skill: "resolving-merge-conflicts",
-          guide: "worker-agent/kinds/pr-feedback.md",
+          skill: "handoff",
+          guide: `worker-agent/kinds/${kind}.md`,
           next: {
-            command: "operator install --opencode",
+            command: `operator install ${flag}`,
             why: "Restore the required guide skill, or update its consumer-owned link.",
           },
           state: {
-            host: "opencode",
-            guide: "worker-agent/kinds/pr-feedback.md",
-            skill: "resolving-merge-conflicts",
-            file: `${upstream}/resolving-merge-conflicts/SKILL.md`,
+            host,
+            guide: `worker-agent/kinds/${kind}.md`,
+            skill: "handoff",
+            file: `${upstream}/handoff/SKILL.md`,
           },
-        }),
-      ],
+        })),
+      },
+    });
+    expect(await Bun.file(`${root}/state/operator/operator.sqlite`).arrayBuffer()).toEqual(
+      databaseBefore,
+    );
+  },
+);
+
+test("ready warns on the show-me link while its brief fallback is installed", async () => {
+  const { upstream } = await configure("opencode");
+  await Bun.write(`${upstream}/show-me/SKILL.md`, "# Show me\n", { createPath: true });
+  expect(await run()).toMatchObject({
+    code: 0,
+    output: {
+      blockers: [],
       warnings: [expect.objectContaining({ reason: "skill_link_unresolved", skill: "show-me" })],
     },
   });
-  await Bun.write(`${upstream}/resolving-merge-conflicts/SKILL.md`, "# Resolve conflicts\n", {
-    createPath: true,
-  });
-  expect(await run()).toMatchObject({
-    code: 0,
-    output: { blockers: [], warnings: [expect.objectContaining({ skill: "show-me" })] },
-  });
-  expect(await Bun.file(`${root}/state/operator/operator.sqlite`).arrayBuffer()).toEqual(
-    databaseBefore,
-  );
 });
 test.each(["gh", "herdr"])(
   "text readiness names the missing %s and its owning decision without writes",

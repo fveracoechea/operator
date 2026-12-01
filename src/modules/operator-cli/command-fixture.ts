@@ -41,8 +41,11 @@ export async function writeOpenCodePlugin(config: string) {
   await Bun.write(`${config}/opencode/plugins/operator.ts`, Bun.file(plugin), { createPath: true });
 }
 
-/** Test stand-ins, including the deliberately unprovisioned real conflict skill. Never installs skills. */
-export async function writeGuideSkills(upstream: string, hostSkills = upstream) {
+/**
+ * Test stand-ins for the upstream skills that the bundled guides require, in the host's upstream
+ * folder only, where the upstream installer puts them. Never installs skills.
+ */
+export async function writeGuideSkills(upstream: string) {
   for (const name of [
     "research",
     "prototype",
@@ -50,8 +53,7 @@ export async function writeGuideSkills(upstream: string, hostSkills = upstream) 
     "tdd",
     "diagnosing-bugs",
     "pr",
-    "resolving-merge-conflicts",
+    "handoff",
   ])
     await Bun.write(`${upstream}/${name}/SKILL.md`, `# Fixture ${name}\n`, { createPath: true });
-  await Bun.write(`${hostSkills}/handoff/SKILL.md`, "# Fixture handoff\n", { createPath: true });
 }

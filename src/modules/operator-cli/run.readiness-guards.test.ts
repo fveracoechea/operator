@@ -143,7 +143,7 @@ test.each([
     before: "if (await readableSkill(file, optional)) continue;",
     after: "continue;",
     testFile: "operator-cli/run.readiness.test.ts",
-    pattern: "ready blocks on a guide",
+    pattern: "accepts handoff where the upstream installer puts it",
   },
   {
     name: "optional show-me link warning",
@@ -151,7 +151,7 @@ test.each([
     before: 'const optional = name === "show-me" && link !== null;',
     after: "const optional = false;",
     testFile: "operator-cli/run.readiness.test.ts",
-    pattern: "ready blocks on a guide",
+    pattern: "ready warns on the show-me link",
   },
   {
     name: "no host launch",

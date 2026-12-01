@@ -104,7 +104,7 @@ test("release guides include each built-in kind and its skill instructions", asy
     "# Commit review",
   ]);
   expect(guides[1]?.text).toContain("../../show-me/SKILL.md");
-  expect(guides[5]?.text).toContain("Use `resolving-merge-conflicts` for conflicts");
+  expect(guides[5]?.text).toContain("Read the brief's `handoff` skill");
 });
 
 test("names every bundled skill folder with a SKILL.md, sorted", async () => {
