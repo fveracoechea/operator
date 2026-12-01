@@ -1153,12 +1153,10 @@ test("held", async () => {
 test.each(["source", "installed", "alias"])(
   "all units retain admitted inputs after %s edits",
   async (changed) => {
+    // Admission hashes and copies the whole installed tree and qualification hashes it again, so a
+    // copy of the repository's dependencies costs far more than the behavior under test. The runner
+    // resolves its toolchain from its own checkout, so the project needs only the imported package.
     const cwd = await fixture();
-    await rm(`${cwd}/node_modules`, { recursive: true });
-    await cp(installed, `${cwd}/node_modules`, {
-      recursive: true,
-      verbatimSymlinks: true,
-    });
     await Bun.write(
       `${cwd}/package.json`,
       JSON.stringify({
