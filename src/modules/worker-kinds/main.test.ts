@@ -171,17 +171,11 @@ test("a resolved kind is independent of another launch's copy", () => {
   expect(WorkerKinds.resolve("research").workPhases).toMatchObject([{ name: "investigate" }]);
 });
 
-test("only answer launches name an optional visual skill fallback", () => {
+test("launches name the upstream skills that their guides read by path", () => {
   expect(WorkerKinds.resolve("answer").skillsToRead).toEqual(["show-me"]);
-  for (const name of [
-    "research",
-    "prototype",
-    "implementation",
-    "review",
-    "pr-feedback",
-    "commit-implementation",
-    "commit-review",
-  ] as const)
+  for (const name of ["research", "prototype", "review", "pr-feedback"] as const)
+    expect(WorkerKinds.resolve(name).skillsToRead).toEqual(["handoff"]);
+  for (const name of ["implementation", "commit-implementation", "commit-review"] as const)
     expect(WorkerKinds.resolve(name).skillsToRead).toEqual([]);
 });
 

@@ -184,7 +184,7 @@ async function setup(
   await Bun.write(`${root}/upstream/code-review/SKILL.md`, "upstream\n", { createPath: true });
   await mkdir(upstream, { recursive: true });
   await symlink(`${root}/upstream/code-review`, `${upstream}/code-review`);
-  await writeGuideSkills(upstream, skills);
+  await writeGuideSkills(upstream);
   await writeClaudeHookSettings(`${root}/home`);
   await writeOpenCodePlugin(`${root}/config`);
   expect((await run(["project", "register"])).code).toBe(0);
@@ -1512,6 +1512,8 @@ test.each(["feedback", "checks_failed"] as const)(
     });
     const first = await feedbackLaunch(source, 3);
     const brief = await Bun.file(worker.brief).text();
+    expect(brief).toContain("Worker kind: `pr-feedback`");
+    expect(brief).toContain(`Skill: \`${root}/home/.agents/skills/handoff/SKILL.md\`.`);
     expect(brief).toContain("## Events");
     expect(brief).toContain(
       kind === "feedback" ? "Please check the retry path." : '"kind":"checks_failed"',

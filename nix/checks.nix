@@ -115,16 +115,12 @@ in
     printf '{"superAgent":{"host":"claude-code"}}' > $TMPDIR/config.json
     mkdir -p $XDG_CONFIG_HOME/operator
     cp $TMPDIR/config.json $XDG_CONFIG_HOME/operator/config.json
-    # Test stand-ins only. The real upstream roster does not provision the archived conflict skill.
+    # Test stand-ins only, in the upstream folders where the upstream installer puts them.
     for host in $HOME/.claude/skills $HOME/.agents/skills; do
-      for name in code-review research prototype grilling tdd diagnosing-bugs pr resolving-merge-conflicts handoff; do
+      for name in code-review research prototype grilling tdd diagnosing-bugs pr handoff; do
         mkdir -p $host/$name
         echo "fixture $name" > $host/$name/SKILL.md
       done
-    done
-    for host in $HOME/.claude/skills $XDG_CONFIG_HOME/opencode/skills; do
-      mkdir -p $host/handoff
-      echo "# Fixture handoff" > $host/handoff/SKILL.md
     done
     # Nix consumers also own the Claude Code settings that readiness checks.
     cat > $HOME/.claude/settings.json <<'JSON'
@@ -172,12 +168,12 @@ in
 
     # Deliberate fixture edits stay outside the read-only checks' metadata snapshot.
     # Required guide references still block, even though the visual link only warns.
-    rm $HOME/.claude/skills/resolving-merge-conflicts/SKILL.md
+    rm $HOME/.claude/skills/tdd/SKILL.md
     status=0; operator ready --json > unresolved.json || status=$?
     test $status = 3
     ${jq}/bin/jq -e '.blockers | length == 1 and .[0].reason == "guide_skill_unresolved"
-      and .[0].skill == "resolving-merge-conflicts"' unresolved.json
-    echo "fixture resolving-merge-conflicts" > $HOME/.claude/skills/resolving-merge-conflicts/SKILL.md
+      and .[0].skill == "tdd"' unresolved.json
+    echo "fixture tdd" > $HOME/.claude/skills/tdd/SKILL.md
 
     # A missing consumer link is a blocker that names the Nix links, and nothing repairs it.
     rm -r $HOME/.claude/skills/worker-agent

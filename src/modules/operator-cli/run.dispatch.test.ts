@@ -148,7 +148,7 @@ if (args[1] === "post") {
   await Bun.write(`${root}/upstream/code-review/SKILL.md`, "upstream\n", { createPath: true });
   await mkdir(`${root}/home/.agents/skills`, { recursive: true });
   await symlink(`${root}/upstream/code-review`, `${root}/home/.agents/skills/code-review`);
-  await writeGuideSkills(`${root}/home/.agents/skills`, skills);
+  await writeGuideSkills(`${root}/home/.agents/skills`);
   await writeOpenCodePlugin(`${root}/config`);
 
   expect((await run(["project", "register"])).code).toBe(0);
@@ -489,7 +489,7 @@ test("dispatch with a kind fixes built-in defaults on Claude Code without person
               nextKind: null,
               readsNote: false,
               guide: `${device.root}/home/.claude/skills/worker-agent/kinds/research.md`,
-              skillsToRead: [],
+              skillsToRead: [`${device.root}/home/.claude/skills/handoff/SKILL.md`],
               dispatchable: true,
               workPhases: [{ name: "investigate", goal: "Investigate the assigned question." }],
             },
@@ -885,6 +885,12 @@ test("read-only report work gets a tab in the project workspace and a device-sta
   expect(brief).toContain("Read the module and report the gaps.");
   expect(brief).toContain(
     `Resources: \`pane\`, \`${checkout}\`. Read-only; change no project files.`,
+  );
+  // The research guide reads handoff by path. On OpenCode only the upstream folder has it, which
+  // is also the file readiness checks.
+  expect(await Bun.file(`${root}/config/opencode/skills/handoff/SKILL.md`).exists()).toBe(false);
+  expect(brief).toContain(
+    `Skill: \`${root}/home/.agents/skills/handoff/SKILL.md\`. Read when the guide calls for it and the file exists.`,
   );
   expect(brief).not.toContain(data.name);
   expect(brief).not.toContain(data.paneId);
