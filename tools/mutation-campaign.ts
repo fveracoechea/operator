@@ -1,5 +1,5 @@
-// Bun has no temporary-directory, recursive removal, or path API.
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+// Bun has no temporary-directory, recursive removal, real-path, or path API.
+import { mkdir, mkdtemp, realpath, rm } from "node:fs/promises";
 // Final evidence must be persisted without yielding past the budget decision.
 import { writeFileSync } from "node:fs";
 import path from "node:path";
@@ -89,7 +89,7 @@ function changedInputs(error: unknown): error is Error {
 }
 
 export async function runMutationCampaign(
-  root: string,
+  requestedRoot: string,
   selected: { units: MutationUnit[]; skipped: number },
   selectionIdentity: string,
   options: {
@@ -99,6 +99,9 @@ export async function runMutationCampaign(
     budget?: ReturnType<typeof mutationBudget>;
   } = {},
 ): Promise<number> {
+  // Bun reports module paths through their physical directories; a symlinked root spelling
+  // must not hide that the runner belongs to this checkout and must run its admitted copy.
+  const root = await realpath(requestedRoot);
   const state = await mutationStateDirectory(root);
   const budget = options.budget ?? mutationBudget();
   let interrupted = false;

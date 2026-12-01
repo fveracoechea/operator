@@ -11,8 +11,8 @@ import {
   spyOn,
   test,
 } from "bun:test";
-// Bun has no temporary-directory, symbolic-link, or recursive removal API.
-import { cp, lstat, mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
+// Bun has no temporary-directory, symbolic-link, real-path, or recursive removal API.
+import { cp, lstat, mkdir, mkdtemp, realpath, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { acquireMutationClaim, mutationStateDirectory } from "./mutation-claim.ts";
@@ -80,7 +80,10 @@ import { mutationEventSchema } from "./mutation-run.ts";
       const tooling = ["external-tools", "ownership-failure", "empty-install"].includes(mode)
         ? `${home}/tooling`
         : `${project}/tools`;
+      // Callers may name the root through a symbolic link; Bun reports module paths physically.
+      const requestedRoot = mode === "linked-root" ? `${home}.linked/project` : project;
       await Bun.write(`${project}/count.ts`, source);
+      if (mode === "linked-root") await symlink(home, `${home}.linked`);
       await Bun.write(`${project}/count.test.ts`, "");
       if (mode !== "empty-install") await symlink(installed, `${project}/node_modules`);
       await symlink(installed, `${home}/node_modules`);
@@ -159,7 +162,7 @@ import {mutationBudget} from ${JSON.stringify(`./${path.relative(project, toolin
 // Bun has no AbortSignal listener inspection API.
 import {getEventListeners} from "node:events";
 import path from "node:path";
-const root = ${JSON.stringify(project)};
+const root = ${JSON.stringify(requestedRoot)};
 const state = await mutationStateDirectory(root);
 await Bun.write(${JSON.stringify(`${home}/state`)}, state);
 let clock = 0;
@@ -443,15 +446,16 @@ process.exit(code);
           }),
         })
         .parse(await Bun.file(example.receipt).json());
+      const project = await realpath(example.project);
       expect(observed.input).toMatchObject({
-        root: example.project,
+        root: project,
         selected: { units: [unit], skipped: 2 },
         json: true,
         keepGoing: true,
         preflight: false,
       });
       expect(observed.entry).toBe(`${observed.cwd}/tools/mutation-worker.ts`);
-      expect(observed.cwd).not.toBe(example.project);
+      expect(observed.cwd).not.toBe(project);
       expect(observed.directoryMode).toBe(0o700);
       expect(await Bun.file(example.acknowledgement).json()).toEqual({});
       expect(result.reports).toEqual([
@@ -732,9 +736,24 @@ process.exit(code);
       const observed = z
         .object({ cwd: z.string(), entry: z.string() })
         .parse(await Bun.file(example.receipt).json());
-      expect(observed.entry).toBe(`${example.tooling}/mutation-worker.ts`);
-      expect(observed.cwd).not.toBe(example.project);
+      // Bun reports the running entry through its physical directories.
+      expect(observed.entry).toBe(`${await realpath(example.tooling)}/mutation-worker.ts`);
+      expect(observed.cwd).not.toBe(await realpath(example.project));
       expect(await Bun.file(`${observed.cwd}/count.ts`).exists()).toBe(false);
+      await expect(lstat(observed.cwd)).rejects.toHaveProperty("code", "ENOENT");
+    });
+
+    test("a root named through a symbolic link still runs its admitted tooling copy", async () => {
+      const example = await fixture("linked-root");
+      const result = await example.run();
+      expect(result.code, result.stderr).toBe(0);
+      const observed = z
+        .object({ cwd: z.string(), entry: z.string(), input: z.object({ root: z.string() }) })
+        .parse(await Bun.file(example.receipt).json());
+      const project = await realpath(example.project);
+      expect(observed.entry).toBe(`${observed.cwd}/tools/mutation-worker.ts`);
+      expect(observed.cwd).not.toBe(project);
+      expect(observed.input.root).toBe(project);
       await expect(lstat(observed.cwd)).rejects.toHaveProperty("code", "ENOENT");
     });
 
