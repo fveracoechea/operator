@@ -126,5 +126,3 @@ Use bullets and bold text when a finding has more than one part, for example two
 ## Voice
 
 Write the way one colleague writes a note to another colleague, give the defect with its file and line, and stop on the last finding.
-Apply `no-slop` rules 7, 13, 18, 20, 22, 23, 25, 32 and 33, which are stable ids.
-Read [`../no-slop/SKILL.md`](../no-slop/SKILL.md) for the text of each rule.

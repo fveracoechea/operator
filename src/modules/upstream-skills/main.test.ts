@@ -29,12 +29,12 @@ test("guide content resolves owned skills, upstream links, and warning-only visu
   const guides = spyOn(OwnedSkills, "guides").mockResolvedValue([
     {
       guide: "worker-agent/kinds/answer.md",
-      text: "Load `tdd` and `no-slop`. Read [show-me](../../show-me/SKILL.md).",
+      text: "Load `tdd` and `my-opinions`. Read [show-me](../../show-me/SKILL.md).",
     },
   ]);
   try {
     const skill = `${input.upstreamSkills.opencode}/tdd/SKILL.md`;
-    const owned = `${input.skillHosts.opencode}/no-slop/SKILL.md`;
+    const owned = `${input.skillHosts.opencode}/my-opinions/SKILL.md`;
     const visual = `${input.skillHosts.opencode}/show-me/SKILL.md`;
     await Bun.write(owned, "# Owned\n", { createPath: true });
     await Bun.write(skill, " \n", { createPath: true });

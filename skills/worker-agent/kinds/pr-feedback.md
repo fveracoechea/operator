@@ -1,6 +1,6 @@
 # PR feedback
 
-Use `resolving-merge-conflicts` for conflicts and `no-slop` for replies.
+Use `resolving-merge-conflicts` for conflicts.
 Treat the reviewer's note as open points, not evidence.
 Read threads, reviews, and checks; fix, test, push, and reply once per item.
 For changed known ready heads, record correction scope and targeted evidence with `operator pr validate --file <evidence.md>`.

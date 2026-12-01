@@ -22,7 +22,6 @@ Each `SKILL.md` description is the one source for when to load it.
 - [collections-and-iteration](./collections-and-iteration/SKILL.md)
 - [deep-modules](./deep-modules/SKILL.md)
 - [my-opinions](./my-opinions/SKILL.md)
-- [no-slop](./no-slop/SKILL.md)
 - [performance-highlights](./performance-highlights/SKILL.md)
 - [pr-review](./pr-review/SKILL.md)
 - [react-best-practices](./react-best-practices/SKILL.md)

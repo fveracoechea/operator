@@ -180,9 +180,6 @@ test.each(["opencode", "claude-code"] as const)(
     await Bun.write(`${paths.upstreamSkills[host]}/code-review/SKILL.md`, "# Fixture review\n", {
       createPath: true,
     });
-    await Bun.write(`${paths.skillHosts[host]}/no-slop/SKILL.md`, "# Fixture no-slop\n", {
-      createPath: true,
-    });
     await Bun.write(
       `${paths.skillHosts[host]}/show-me/SKILL.md`,
       "# Fixture visual explanation\n",
