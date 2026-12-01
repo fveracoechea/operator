@@ -1,5 +1,11 @@
 # @fveracoechea/operator
 
+## 3.1.1
+
+### Patch Changes
+
+- 215f9e7: Remove the bundled browser-development skill.
+
 ## 3.1.0
 
 ### Minor Changes
