@@ -1,5 +1,13 @@
 # @fveracoechea/operator
 
+## 3.1.4
+
+### Patch Changes
+
+- 1ff44e2: Make a local mutation campaign run its admitted tooling copy when the caller names the repository root through a symbolic link, such as the default macOS temporary directory under `/var`.
+  Before this fix, the campaign ran the live checkout's mutation worker inside the admitted snapshot.
+  The worker now receives the physical repository root.
+
 ## 3.1.3
 
 ### Patch Changes
