@@ -1,5 +1,16 @@
 # @fveracoechea/operator
 
+## 3.1.4
+
+### Patch Changes
+
+- 1ff44e2: Make a local mutation campaign run its admitted tooling copy when the caller names the repository root through a symbolic link, such as the default macOS temporary directory under `/var`.
+  Before this fix, the campaign ran the live checkout's mutation worker inside the admitted snapshot.
+  The worker now receives the physical repository root.
+- e577114: Update the `my-opinions` skill with the decisions from the jarvis rebuild on Effect and OpenCode.
+  New opinions cover strategic Domain-Driven Design, Effect and CLI conventions, agent workflows, lint configs, one-parameter functions, named input types and rewrite releases.
+  Outdated opinions on comments, ADR renumbering, mutation testing, the `$` prefix and Zod-only schemas are replaced.
+
 ## 3.1.3
 
 ### Patch Changes
