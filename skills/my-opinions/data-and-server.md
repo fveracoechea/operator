@@ -4,8 +4,10 @@
 
 - Server functions, not internal API routes. A route exists only for callers outside the bundle.
 - One named server function per operation. Its validator is the browser's allowlist by construction.
-- Generate only Zod schemas from a contract. The generated schema is the only committed projection and is never hand-edited.
+- One schema library per codebase. Generate only schemas from a contract. The generated schema is the only committed projection and is never hand-edited.
 - Parse at the boundary, trust the types after it. Types flow from handler to call site with no assertion.
+- A capability that wraps a foreign system decodes its model once and returns only domain types. A wire shape that leaks past it ties every caller to the other system.
+- An ID that crosses modules is a branded type, so one ID never passes for another.
 - Infer types from schemas. A hand-written interface beside a schema is a copy that drifts.
 - Validate configuration at startup and fail loudly. No silent fallbacks.
 

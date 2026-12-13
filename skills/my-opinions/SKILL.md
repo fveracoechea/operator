@@ -21,19 +21,19 @@ These apply to every task.
 Read every topic that matches the task.
 A code review reads [architecture.md](architecture.md), [code-quality.md](code-quality.md), and [pull-requests-and-writing.md](pull-requests-and-writing.md), plus the topic for the code under review.
 
-- A tool, a runtime, a dependency, a framework, a build step, or a workspace: [toolchain.md](toolchain.md).
-- A lint rule, a lint disable comment, a check, a hook, or a CI workflow: [enforcement.md](enforcement.md).
-- Where code goes, a helper, an export, a factory, a module boundary, or local development: [architecture.md](architecture.md).
+- A tool, a runtime, a dependency, a framework, Effect, a CLI, a build step, or a workspace: [toolchain.md](toolchain.md).
+- A lint rule, a lint config, a lint disable comment, a check, a hook, or a CI workflow: [enforcement.md](enforcement.md).
+- Where code goes, a module name, a helper, an export, a factory, a module boundary, dependency injection, a state machine, or local development: [architecture.md](architecture.md).
 - Server functions, schemas, contracts, configuration, or work with a backend team: [data-and-server.md](data-and-server.md).
 - Client state, the query cache, a selector, the URL, or loading states: [client-state.md](client-state.md).
 - Links, navigation, dates, server-side rendering, or web platform APIs: [web-platform.md](web-platform.md).
-- React components, effects, TypeScript style, or comments: [react-and-typescript.md](react-and-typescript.md).
+- React components, effects, function signatures, TypeScript style, or comments: [react-and-typescript.md](react-and-typescript.md).
 - Tokens, design-system components, color, accessibility, charts, or a UI review: [design-systems.md](design-systems.md).
 - A test or a bug fix: [testing.md](testing.md).
 - Size, complexity, layers, or wrappers in a change: [code-quality.md](code-quality.md).
-- ADRs, docs, a glossary, a changeset, versions, or releases: [docs-and-releases.md](docs-and-releases.md).
+- ADRs, docs, a glossary, a changeset, versions, releases, or a rewrite: [docs-and-releases.md](docs-and-releases.md).
 - A PR, a review, a commit, a spec, a proposal, or a document for readers: [pull-requests-and-writing.md](pull-requests-and-writing.md).
-- Skills, agent instructions, briefs, or delegation: [working-with-agents.md](working-with-agents.md).
+- Skills, agent instructions, briefs, delegation, or an agent workflow: [working-with-agents.md](working-with-agents.md).
 
 > "Invest in the design of the system _every day_."
 > Kent Beck, Extreme Programming Explained

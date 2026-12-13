@@ -13,6 +13,21 @@
 - An agent resolves a personal skill before a project skill of the same name, so a personal install of a team-managed skill shadows it everywhere with no warning. Install personally only what no project owns.
 - Write to the portable frontmatter floor. A field one agent silently drops makes a skill look correct in both and behave differently.
 
+## Agent workflows
+
+- Workflows are deterministic code, and agents only judge. An agent returns findings and code changes as data. Deterministic steps do every side effect: git, posts, lint, tests and applying patches.
+- Several Domain-specific Agents, each with one kind of review or check, beat one general reviewer. Each stays in its lane, and a report outside its scope fails to decode.
+- An agent's report is decoded against a schema at the tool call. A malformed report goes back to the model, and a silent drop loses a real finding.
+- Record each step's result, so a rerun replays finished steps instead of paying for them again.
+- A local run may use more tools than CI, such as the web, `gh` and scripts, so it finds more and never less. CI stays within the org's policy.
+- A person approves before anything posts as them. A local run drafts, and an explicit flag skips approval.
+- A tool hands back a short summary and file paths, never the full result, so the caller's context stays small.
+
+## Context for agents
+
+- Vendor a core library's source as a git subtree pinned to the installed tag, and point `AGENTS.md` at its LLM docs. Agents learn from real code and tests, and they rarely search `node_modules`.
+- One routing doc links agents to `llms.txt` pages, documented patterns and the skill for each task. Every agent reads the same `AGENTS.md`, and `CLAUDE.md` only points at it.
+
 ## Acting for Francisco
 
 - Mark facts verified or unverified. Settled decisions stay settled.

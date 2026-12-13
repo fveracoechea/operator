@@ -14,7 +14,9 @@
 ## TypeScript
 
 - Function declarations over named const arrows. Arrows are for one-off inline callbacks.
+- A named function or component takes at most one parameter, an object, and destructures it in the body, never in the signature. The call site names each value, like React props, and the signature stays one line. A callback whose arity someone else fixes, such as an `Array.map` callback or a DOM handler, is exempt.
+- An object type in a named function's parameter or result, or in a service shape, is a named interface such as `MergeBaseInput`, declared beside its function. An inline object type repeats in every signature that uses it, and a name gives callers something to import.
 - Avoid classes and `this`. A class adds inheritance and binding complexity that functions and plain objects do not need.
 - No unsafe type assertions. `satisfies`, predicates that check what they claim, and a typed `reduce` replace the cast.
 - Do not mutate a value you do not own. `toSorted` over `sort`, Map and Set for repeated reads, `for...of` for real logic, `Object.keys` in place of `for...in`.
-- A comment says why, never what. One short line per function, a little more on the module object, and only for a business rule, a trap, or a contract.
+- A comment stays only for a constraint from outside our code, a public export's contract, or an `@see` to an ADR or upstream source. A surprise in our own code is reshaped with a rename, an extraction, a type, a test or a lint rule, not explained. When in doubt, delete the comment.

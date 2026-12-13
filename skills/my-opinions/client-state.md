@@ -6,9 +6,10 @@
 - A context derives values and exposes actions and link options. A persistent copy, or an effect that synchronises one source to the other, is that second source again.
 - Transient interaction state, such as a drag preview, stays local to the interaction that owns it.
 - Identity lives in the query key. An imperative invalidation is a side effect that must fire from one place and never be missed.
+- The read that goes stale owns its invalidation rule and names the writer's mutation key, and one cache handler applies every rule. Imports point from reader to writer, so the writer never learns who reads it.
+- A feature owns its query options, mutation options, selectors and form options. Every read, selector and cache rule belongs to a feature, never to a capability or a page. A central aggregator makes every feature import one hub, and the hub grows cycles.
 - Polling is the wrong trigger for a once-a-day event. Window focus plus a slow visible-tab interval catches it.
 - For named selectors and their placement, use [sub-modules.md](../deep-modules/sub-modules.md). For Query's `select`, use [query-select.md](../tanstack-tools/query-select.md).
-- Data-module functions take one object argument named `input`, destructured on the first line. Elsewhere it is good practice, not a rule.
 - Components do not know how data is fetched. Errors surface on the query error path, never during render.
 
 ## Loading

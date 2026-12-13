@@ -20,7 +20,7 @@
 
 - A proposal is a request for comments that starts a conversation, not a full spec.
 - A spec or RFC carries no time estimates. An estimate in a proposal turns into a commitment and pulls focus from the decision.
-- Research does not ship. Findings go on the ticket.
+- Research and prototypes do not ship. Findings and sketches go on the ticket as comments, where they outlive the branch.
 
 ## Writing
 
