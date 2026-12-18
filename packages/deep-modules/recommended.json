@@ -8,6 +8,7 @@
     "deep-modules/lib-imports": "error",
     "deep-modules/public-collaborator-mocks": "error",
     "deep-modules/query-options-owner": "error",
+    "deep-modules/form-options-owner": "error",
     "deep-modules/synchronous-selectors": "error"
   }
 }

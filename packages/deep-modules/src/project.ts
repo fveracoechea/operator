@@ -106,6 +106,31 @@ export function resolveProjectImport(
   return candidates.find(existingFile) ?? (path.extname(target) ? target : `${target}.ts`);
 }
 
+/** Option groups that start as a file beside the entry, like the configured selector groups. */
+const optionGroups = ["query-options", "form-options"];
+
+/**
+ * The feature folder whose group a file opens: `selectors.ts` beside the feature's entry,
+ * or `selectors/main.ts` once the group has a second file. Other group files stay private.
+ */
+export function groupFeature(filename: string, config: ProjectConfig): string | undefined {
+  const groups = [...config.selectorSubmodules, ...optionGroups];
+  const folder = path.dirname(filename);
+  const file = path.basename(filename);
+  if (groups.some((group) => [`${group}.ts`, `${group}.tsx`].includes(file))) return folder;
+  if (
+    config.objectEntries.includes(path.basename(filename)) &&
+    groups.includes(path.basename(folder))
+  )
+    return path.dirname(folder);
+  return undefined;
+}
+
+/** An ancestor's files that a sub-module reads: its schemas and its errors. */
+function sharedWithChildren(target: string, config: ProjectConfig): boolean {
+  return [...config.schemaEntries, "errors.ts"].includes(path.basename(target));
+}
+
 export function privateImport(
   importer: string,
   target: string,
@@ -116,9 +141,11 @@ export function privateImport(
   const from = ownerOf(importer, owners);
   if (!to || from === to || excluded(target, config)) return false;
   if (config.libraryRoots.some((root) => contains(root, target))) return false;
-  const ancestor = from !== undefined && contains(to, from);
-  if (ancestor && config.schemaEntries.includes(path.basename(target))) return false;
-  if (ancestor) return true;
+  // The feature's own files, its UI included, read its group files by relative path.
+  const feature = groupFeature(target, config);
+  // Stryker disable next-line ConditionalExpression: equivalent: importers are absolute paths, which never start with "undefined/"; this check narrows the type
+  if (feature !== undefined && contains(feature, importer)) return false;
+  if (from !== undefined && contains(to, from)) return !sharedWithChildren(target, config);
   const entry = [
     ...config.objectEntries,
     ...config.schemaEntries,

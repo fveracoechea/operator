@@ -3,10 +3,30 @@
 Import another feature through its declared public entry. Implementation files belong to their nearest production behavior folder.
 
 Within one owner, private imports are valid. Parents can import direct child entries.
-Siblings can import each other's entries. Outside callers cannot import a nested child's entry.
-Children cannot import ancestor interfaces or implementations. They can import declared ancestor schema entries.
-Declared schema and framework entries are public contracts at the top level, and private entries when nested.
+Siblings can import each other's entries. A child's entry belongs to its parent, so an outside caller never imports it.
+Children cannot import ancestor interfaces or implementations.
+They can import an ancestor's declared schema entries and its `errors.ts`.
+Declared schema and framework entries can be imported at the top level, and are private entries when nested.
+A top-level `errors.ts` is private; callers reach its errors through the entry's re-exports.
+See [module-interface](module-interface.md) for the entry's re-exports of schemas and errors.
 Library dependencies have a separate owner, `deep-modules/lib-imports`, and do not produce duplicate privacy findings.
+
+## Group files
+
+A feature's `selectors`, `queryOptions`, `mutationOptions` and `formOptions` groups start as `selectors.ts`, `query-options.ts` and `form-options.ts` beside its entry.
+A group becomes `selectors/main.ts`, `query-options/main.ts` or `form-options/main.ts` when it gains a second file.
+Every file inside the feature, its `ui/` sub-module and deeper folders included, can import those group files by relative path:
+
+```ts
+// movie/ui/edit-form.tsx
+import { formOptions } from "../form-options";
+import { mutationOptions } from "../query-options";
+import { isReleased } from "../selectors";
+```
+
+Other files in a group folder, such as `query-options/keys.ts`, stay private to the group.
+Callers outside the feature reach the groups through its interface object, such as `Movie.queryOptions`.
+The configured `selectorSubmodules` names and configured object entry names apply.
 
 ## Configuration and discovery
 

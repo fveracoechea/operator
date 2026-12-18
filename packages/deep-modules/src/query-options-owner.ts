@@ -1,35 +1,37 @@
 import { defineRule, type ESTree, type SourceCode } from "@oxlint/plugins";
+// Consumer paths use Node APIs so the distributed plugin needs no Bun runtime.
+import path from "node:path";
 import { normalizeProjectConfig, type ProjectConfig } from "./configuration.ts";
 import {
   applicationEntry,
   bindingOf,
-  contains,
-  discoverOwners,
-  excluded,
-  ownerOf,
+  memberName,
   resolveLocalValue,
   resolveProjectImport,
 } from "./project.ts";
 
 const guidance = new URL("../docs/query-options-owner.md", import.meta.url).href;
 
-function propertyName(
-  node: ESTree.ObjectExpression["properties"][number] | ESTree.MemberExpression,
-): string | undefined {
-  if (node.type === "SpreadElement") return undefined;
-  const key = node.type === "Property" ? node.key : node.property;
-  if (!node.computed && key.type === "Identifier") return key.name;
-  return key.type === "Literal" ? String(key.value) : undefined;
+const groupNames = ["queryOptions", "mutationOptions"];
+
+/** The groups an object exposes by name. A spread or computed key hides every earlier one. */
+function exposedGroups(object: ESTree.ObjectExpression): Map<string, ESTree.Node> {
+  const groups = new Map<string, ESTree.Node>();
+  for (const item of object.properties) {
+    const name = item.type === "Property" ? memberName(item) : undefined;
+    // Stryker disable next-line ConditionalExpression: equivalent: a spread has no name, so the name check alone clears the groups; this check narrows the type
+    if (item.type !== "Property" || name === undefined) groups.clear();
+    else groups.set(name, item.value);
+  }
+  return groups;
 }
 
-function importedOwner(
+function importedFrom(
   source: SourceCode,
   node: ESTree.Node,
   filename: string,
   config: ProjectConfig,
-  owners: Set<string>,
 ): string | undefined {
-  if (node.type !== "Identifier") return undefined;
   for (const definition of bindingOf(source, node)?.defs ?? []) {
     const specifier = definition.node;
     if (
@@ -38,76 +40,47 @@ function importedOwner(
         specifier.type === "ImportDefaultSpecifier") &&
       specifier.parent.type === "ImportDeclaration"
     ) {
-      const target = resolveProjectImport(filename, String(specifier.parent.source.value), config);
-      if (!target || excluded(target, config)) return undefined;
-      if (config.libraryRoots.some((root) => contains(root, target))) return undefined;
-      return ownerOf(target, owners);
+      const from = String(specifier.parent.source.value);
+      // A package import is another file too, so it names itself rather than resolving.
+      return resolveProjectImport(filename, from, config) ?? from;
     }
   }
   return undefined;
 }
 
-function groupOwner(
+/**
+ * The file an exposed group's value comes from, the entry itself for an inline object,
+ * or undefined when static analysis cannot tell.
+ */
+function provenance(
   source: SourceCode,
   input: ESTree.Node,
   filename: string,
   config: ProjectConfig,
-  owners: Set<string>,
   seen = new Set<ESTree.Node>(),
 ): string | undefined {
   const node = resolveLocalValue(source, input);
   if (seen.has(node)) return undefined;
   seen.add(node);
-  if (node.type === "ObjectExpression") return ownerOf(filename, owners);
-  if (node.type !== "MemberExpression")
-    return importedOwner(source, node, filename, config, owners);
-  const name = propertyName(node);
+  if (node.type === "ObjectExpression") return filename;
+  if (node.type === "Identifier") return importedFrom(source, node, filename, config);
+  if (node.type !== "MemberExpression") return undefined;
+  const name = memberName(node);
   if (name === undefined) return undefined;
   const object = resolveLocalValue(source, node.object);
-  if (object.type !== "ObjectExpression")
-    return groupOwner(source, object, filename, config, owners, seen);
+  if (object.type !== "ObjectExpression") return provenance(source, object, filename, config, seen);
   const value = exposedGroups(object).get(name);
-  return value ? groupOwner(source, value, filename, config, owners, seen) : undefined;
+  return value ? provenance(source, value, filename, config, seen) : undefined;
 }
 
-function exposedGroups(object: ESTree.ObjectExpression): Map<string, ESTree.Node> {
-  const groups = new Map<string, ESTree.Node>();
-  for (const item of object.properties) {
-    if (item.type !== "Property") {
-      groups.clear();
-      continue;
-    }
-    const name = propertyName(item);
-    if (name === undefined) groups.clear();
-    else groups.set(name, item.value);
-  }
-  return groups;
-}
-
-function checkObject(
-  source: SourceCode,
-  input: ESTree.Node,
-  filename: string,
-  config: ProjectConfig,
-  owners: Set<string>,
-): ESTree.Node | undefined {
-  const object = resolveLocalValue(source, input);
-  if (object.type !== "ObjectExpression") return undefined;
-  const groups = exposedGroups(object);
-  const queries = groups.get("queryOptions");
-  const mutations = groups.get("mutationOptions");
-  if (!queries || !mutations) return undefined;
-  const queryOwner = groupOwner(source, queries, filename, config, owners);
-  const mutationOwner = groupOwner(source, mutations, filename, config, owners);
-  const parent = ownerOf(filename, owners);
-  if (parent && (queryOwner === parent || mutationOwner === parent)) return object;
-  if (
-    queryOwner &&
-    mutationOwner &&
-    (queryOwner !== mutationOwner || !parent || !contains(parent, queryOwner))
-  )
-    return object;
-  return undefined;
+/** `query-options.ts` beside the entry, or the folder's entry once the group has a second file. */
+function ownGroup(target: string, entry: string, config: ProjectConfig): boolean {
+  const folder = path.join(path.dirname(entry), "query-options");
+  return [
+    `${folder}.ts`,
+    `${folder}.tsx`,
+    ...config.objectEntries.map((name) => path.join(folder, name)),
+  ].includes(target);
 }
 
 function interfaceValues(program: ESTree.Program): ESTree.Node[] {
@@ -129,7 +102,7 @@ export const queryOptionsOwnerRule = defineRule({
     schema: [],
     docs: { url: guidance },
     messages: {
-      ownership: `Expose queryOptions and mutationOptions from the same owning internal sub-module. See ${guidance}.`,
+      ownership: `Import {{group}} from the module's own query-options.ts, or query-options/main.ts once the group has a second file, so one group owns the keys, the cache policy and the invalidation. See ${guidance}.`,
       configuration: `Invalid deep-modules configuration: {{detail}}. See ${guidance}.`,
     },
   },
@@ -148,13 +121,16 @@ export const queryOptionsOwnerRule = defineRule({
           return;
         }
         if (!applicationEntry(context.filename, config)) return;
-        const owners = discoverOwners(config);
-        function inspect(input: ESTree.Node) {
-          const invalid = checkObject(context.sourceCode, input, context.filename, config, owners);
-          if (invalid) context.report({ node: invalid, messageId: "ownership" });
+        for (const value of interfaceValues(node)) {
+          const object = resolveLocalValue(context.sourceCode, value);
+          if (object.type !== "ObjectExpression") continue;
+          for (const [group, exposed] of exposedGroups(object)) {
+            if (!groupNames.includes(group)) continue;
+            const origin = provenance(context.sourceCode, exposed, context.filename, config);
+            if (origin !== undefined && !ownGroup(origin, context.filename, config))
+              context.report({ node: exposed, messageId: "ownership", data: { group } });
+          }
         }
-
-        for (const value of interfaceValues(node)) inspect(value);
       },
     };
   },

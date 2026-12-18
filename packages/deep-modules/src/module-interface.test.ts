@@ -189,3 +189,71 @@ test("curated named exports and namespace groups remain compatible with pinned n
   expect(result.codes).toEqual([]);
   expect(result.exitCode).toBe(0);
 });
+
+test("an entry re-exports by name the values of its schemas and errors files, and types from any file", async () => {
+  for (const source of [
+    'export { MovieId, MovieSummary } from "./schemas";',
+    'export { MovieId } from "./schemas.ts";',
+    'export { Generated } from "./schemas.generated.ts";',
+    'export { NotFound as MovieNotFound } from "./errors";',
+    'export type { MergeBaseInput } from "./make.ts";',
+    'export { type MergeBaseInput } from "./make";',
+    'export type * from "./make";',
+    'export type * as Shapes from "./make";',
+  ]) {
+    const result = await check(`${source}\nexport const Movie = { play() {} };`, {
+      path: "src/modules/movie/main.ts",
+      files: { ".oxlintrc.json": policy },
+    });
+    expect(result.codes).toEqual([]);
+  }
+});
+
+test("a value re-exported from any other file is reported for each name", async () => {
+  for (const [source, findings] of [
+    [
+      'export { play, pause } from "./play";',
+      ["1 deep-modules(module-interface)", "1 deep-modules(module-interface)"],
+    ],
+    ['export { type Id, play } from "./play";', ["1 deep-modules(module-interface)"]],
+    ['export { MovieId } from "../catalog/schemas";', ["1 deep-modules(module-interface)"]],
+    ['export { NotFound } from "./media/errors";', ["1 deep-modules(module-interface)"]],
+    ['export { Schema } from "external-schemas";', ["1 deep-modules(module-interface)"]],
+    ['export { Schema } from "external-schemas/schemas";', ["1 deep-modules(module-interface)"]],
+    ['export { MovieId } from "./main.schemas";', ["1 deep-modules(module-interface)"]],
+    ['export { MovieId } from "./schemas.tsx";', ["1 deep-modules(module-interface)"]],
+    ['export * as Play from "./play";', ["1 deep-modules(module-interface)"]],
+  ] as const) {
+    const result = await check(`${source}\nexport const Movie = { play() {} };`, {
+      path: "src/modules/movie/main.ts",
+      files: {
+        ".oxlintrc.json": policy,
+        "src/modules/movie/play.ts": "export function play() {} export function pause() {}",
+      },
+    });
+    expect(result.findings).toEqual([...findings]);
+  }
+  const result = await check(
+    'export { play } from "./play";\nexport const Movie = { play() {} };',
+    {
+      path: "src/modules/movie/main.ts",
+      files: { ".oxlintrc.json": policy },
+    },
+  );
+  expect(result.stdout).toContain("schemas.ts");
+  expect(result.stdout).toContain("Reach play through the interface object");
+  const literal = await check(
+    'export { play as "start" } from "./play";\nexport const Movie = { play() {} };',
+    { path: "src/modules/movie/main.ts", files: { ".oxlintrc.json": policy } },
+  );
+  expect(literal.stdout).toContain("Reach start through the interface object");
+  expect(result.stdout).toContain("docs/module-interface.md");
+});
+
+test("an entry that only re-exports schemas still needs its interface object", async () => {
+  const result = await check('export { MovieId } from "./schemas";', {
+    path: "src/modules/movie/main.ts",
+    files: { ".oxlintrc.json": policy },
+  });
+  expect(result.findings).toEqual(["1 deep-modules(module-interface)"]);
+});

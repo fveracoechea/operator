@@ -1,11 +1,13 @@
 # deep-modules/query-options-owner
 
 Expose `queryOptions` and `mutationOptions` separately on the application interface.
-Both groups belong to the same internal sub-module, which owns query keys, cache policy and invalidation knowledge.
+Both groups come from the feature's own `query-options` group, which owns query keys, cache policy and invalidation knowledge.
+The group starts as `query-options.ts` beside the entry and exports both groups.
+It becomes `query-options/main.ts` when it gains a second file. Exactly those two paths own the groups.
 
 ```ts
 // movie/main.ts
-import { queryOptions, mutationOptions } from "./query-options/main";
+import { queryOptions, mutationOptions } from "./query-options";
 
 export const Movie = {
   queryOptions,
@@ -13,16 +15,18 @@ export const Movie = {
 };
 ```
 
-The child entry can export named groups or an object whose properties contain those groups.
-Direct imports, renamed imports, namespace properties, syntax wrappers and immutable local aliases preserve their owning folder.
-The folder need not be named `query-options`.
-Two entry files in one internal owner also share ownership.
-The package's shared configuration, nearest-folder discovery and project import resolution determine ownership.
-
-Move known parent-local groups into that child.
-Move known split groups together rather than assembling their cache policy in the parent.
+Named imports, renamed imports, namespace properties, syntax wrappers and immutable local aliases keep their source file.
+The folder form uses the configured object entry names, such as `query-options/interface.tsx`.
 Exposing only one group is valid.
-The rule applies to application object entries, not every object with matching property names.
+
+## Findings
+
+Each exposed group is checked on its own.
+The rule reports a group written as an inline object, or as a local object alias.
+It reports a group imported from any other file, such as `./mutation-options`, `./reads/options`, a sub-module's object, another feature or a package.
+It also reports a group imported from a private file of the folder form, such as `./query-options/keys`.
+Move the group into the feature's `query-options.ts`, or into `query-options/main.ts` once that group is a folder.
+The rule applies to the exported objects of top-level application entries, not to every object with matching property names.
 
 ## Analysis limits
 
@@ -30,11 +34,10 @@ Passing this rule does not prove runtime invalidation correctness.
 Review and behavior tests must check which reads a mutation invalidates, callback behavior and cache lifetimes.
 
 The rule follows static local bindings and literal property names.
-Opaque calls, runtime-computed properties, mutable aliases and unresolved external values have unknown provenance.
-Unknown provenance does not receive a speculative ownership finding.
+Opaque calls, parameters, runtime-computed properties, mutable aliases and unresolved values have unknown provenance.
+Unknown provenance does not receive a speculative finding.
 Opaque spreads or computed keys can override earlier properties, so those earlier properties no longer establish provenance.
-A known parent-local group remains invalid when both groups are exposed, even if the other group is opaque.
 Binding and member-alias cycles terminate without guessing an owner.
-The rule does not inspect a child's runtime construction or follow arbitrary re-export chains to prove where its data originated.
+The rule does not inspect the group file's construction or follow re-export chains.
 
 Enable this rule with the recommended configuration or set `deep-modules/query-options-owner` to `"error"`.

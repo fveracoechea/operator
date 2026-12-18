@@ -2,33 +2,40 @@
 
 Selectors have a synchronous contract. This rule rejects explicit asynchronous syntax, not impurity.
 It reports async functions, awaited selector values, awaits in implementations and explicit `Promise` return contracts.
-It also checks returned predicate and projection functions.
+It also checks the predicate and projection functions a selector returns.
+A selector with no parameter that returns a function hides nothing, and the rule reports it too.
 
-## Recognized contracts
+## Recognized selectors
 
+A feature's `selectors` group starts as `selectors.ts` beside its entry.
+It becomes `selectors/main.ts` when it gains a second file.
+The rule checks the exports of `selectors.ts` in any module folder and of every file below a `selectors/` folder.
 The shared `settings["deep-modules"]` configuration has `selectorSubmodules: ["selectors"]` by default.
-These are behavior-directory names, not paths or file globs.
-Set another list to declare your project's selector sub-modules.
-An empty list disables directory-name recognition without disabling exposed selector groups.
+These names are file stems and folder names, not paths or globs.
+Set another list to declare your project's selector group names. An empty list disables file and folder recognition.
 Shared module roots, library-root precedence, production-file discovery and exclusions still apply.
-Tests and declaration files do not create selector implementations.
+Tests, declaration files and files directly in a module root are not selectors.
 
-The rule checks exported implementations from those sub-modules.
-It also checks statically traceable `selector` and `selectors` groups on exported objects, including nested groups.
-For example:
+The rule also checks statically traceable `selectors` groups on exported objects, including nested groups.
+The parent imports the group whole and exposes it under that exact name:
 
 ```ts
-import * as selectors from "./selectors/main";
+import * as selectors from "./selectors";
 
 export const Movie = {
   async play(id: string) {
     return loadAndPlay(id);
   },
-  selector: selectors,
+  selectors,
 };
 ```
 
-`Movie.play` is not a selector. These named domain selectors are synchronous and valid:
+`Movie.play` is not a selector. The retired `selector` property is not a selector group.
+
+## Valid selectors
+
+A direct selector takes the domain value as its parameter, so it fits `select`, `map` and `filter` alike.
+A higher-order selector takes at least one parameter that is not the data and returns a function over the data.
 
 ```ts
 export function isReleased(movie: MovieSummary) {
@@ -49,9 +56,17 @@ export function toCast(predicate: (person: Person) => boolean) {
 ```
 
 Methods, function references and curated objects also pass.
+
+## Findings
+
 Making the returned `hasBudget` or `selectCast` function async fails.
 Direct `Promise<T>` and `globalThis.Promise<T>` return annotations fail, including unions and returned function signatures.
 Explicit function annotations on selector variables and syntax assertions receive the same check.
+
+A selector with no parameter that returns a function fails, such as `export const isReleased = () => (movie) => ...`.
+Take the data as the parameter, or a value that is not the data.
+Only the exported selector is checked; a function a higher-order selector returns can take any parameters.
+When the returned function is asynchronous, the rule reports the asynchronous contract instead.
 
 ## Static tracing
 

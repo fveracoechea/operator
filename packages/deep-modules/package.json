@@ -29,6 +29,7 @@
     "./docs/lib-imports.md": "./docs/lib-imports.md",
     "./docs/public-collaborator-mocks.md": "./docs/public-collaborator-mocks.md",
     "./docs/query-options-owner.md": "./docs/query-options-owner.md",
+    "./docs/form-options-owner.md": "./docs/form-options-owner.md",
     "./docs/structure.md": "./docs/structure.md",
     "./docs/synchronous-selectors.md": "./docs/synchronous-selectors.md"
   },

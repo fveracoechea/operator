@@ -21,6 +21,7 @@
     "deep-modules/public-collaborator-mocks": "error",
     "deep-modules/query-options-owner": "error",
     "deep-modules/synchronous-selectors": "error",
+    "deep-modules/form-options-owner": "error",
     "stylistic/padding-line-between-statements": [
       "error",
       { "blankLine": "always", "prev": ["function", "export"], "next": "*" }

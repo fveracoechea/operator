@@ -1,7 +1,15 @@
 import { defineRule, type ESTree, type SourceCode, type Variable } from "@oxlint/plugins";
 import { z } from "zod";
 import { normalizeProjectConfig, type ProjectConfig } from "./configuration.ts";
-import { applicationEntry, bindingOf, memberName, unwrapExpression } from "./project.ts";
+// Consumer paths use Node APIs so the distributed plugin needs no Bun runtime.
+import path from "node:path";
+import {
+  applicationEntry,
+  bindingOf,
+  memberName,
+  resolveProjectImport,
+  unwrapExpression,
+} from "./project.ts";
 
 const guidance = new URL("../docs/module-interface.md", import.meta.url).href;
 
@@ -88,9 +96,31 @@ function exportedValues(
   return node.specifiers
     .filter((item) => item.exportKind !== "type")
     .map((item) => ({
-      name: item.exported.type === "Identifier" ? item.exported.name : String(item.exported.value),
+      name: exportName(item.exported),
       value: item.local,
     }));
+}
+
+/** The entry re-exports the values callers parse, encode or match from its own schemas and errors. */
+function sharedReExport(entry: string, specifier: string, config: ProjectConfig): boolean {
+  const target = resolveProjectImport(entry, specifier, config);
+  if (!target || path.dirname(target) !== path.dirname(entry)) return false;
+  return [...config.schemaEntries, "errors.ts"].includes(path.basename(target));
+}
+
+function exportName(node: ESTree.ExportSpecifier["exported"]): string {
+  return node.type === "Identifier" ? node.name : String(node.value);
+}
+
+/** The value names an entry re-exports from a file other than its own schemas and errors. */
+function privateReExports(
+  statement: ESTree.ExportNamedDeclaration,
+  entry: string,
+  config: ProjectConfig,
+): ESTree.ExportSpecifier[] {
+  if (!statement.source || statement.exportKind === "type") return [];
+  if (sharedReExport(entry, String(statement.source.value), config)) return [];
+  return statement.specifiers.filter((item) => item.exportKind !== "type");
 }
 
 export const moduleInterfaceRule = defineRule({
@@ -100,6 +130,7 @@ export const moduleInterfaceRule = defineRule({
     messages: {
       operation: `Expose application operations on one named PascalCase interface object. See ${guidance}.`,
       interface: `Export one named PascalCase application interface object, with constants and caller-facing types alongside it. See ${guidance}.`,
+      reexport: `Re-export only values from this module's schemas.ts and errors.ts, and types from any file. Reach {{name}} through the interface object. See ${guidance}.`,
       configuration: `Invalid deep-modules configuration: {{detail}}. See ${guidance}.`,
     },
   },
@@ -136,10 +167,16 @@ export const moduleInterfaceRule = defineRule({
         for (const statement of node.body) {
           if (
             statement.type === "ExportDefaultDeclaration" ||
-            statement.type === "ExportAllDeclaration"
+            (statement.type === "ExportAllDeclaration" && statement.exportKind !== "type")
           )
             context.report({ node: statement, messageId: "interface" });
           if (statement.type !== "ExportNamedDeclaration") continue;
+          for (const item of privateReExports(statement, context.filename, config))
+            context.report({
+              node: item,
+              messageId: "reexport",
+              data: { name: exportName(item.exported) },
+            });
           for (const item of exportedValues(statement)) checkValue(item.name, item.value);
         }
         if (interfaces > 1 || (interfaces === 0 && dataObjects === 0))

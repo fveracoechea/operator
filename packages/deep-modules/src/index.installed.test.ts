@@ -82,7 +82,7 @@ export const Defaults = { autoplay: false };
 export const GENRES = ["drama", "comedy"];
 export const Movie = {
   async play(id: MovieId) { const video = await Media.find(id); return Media.play(video); },
-  selector: selectors, queryOptions, mutationOptions, UI,
+  selectors, queryOptions, mutationOptions, UI,
 };`,
     [`${movie}/media/${basename}`]:
       "export const Media = { async find(id: string) { return id; }, play(video: string) { return video; } };",
@@ -126,7 +126,7 @@ function policyViolations(
   const movie = `${moduleRoot}/movie`;
   const entry = `${movie}/${basename}`;
   const privateFile = `${movie}/private.tsx`;
-  // All six rules run together through the actual recommended consumer command.
+  // All seven rules run together through the actual recommended consumer command.
   // Distinct locations prevent one rule's finding from qualifying another violation.
   const files: Record<string, string> = {};
   const expected: { filename: string; line: number; rule: string }[] = [];
@@ -195,13 +195,18 @@ function policyViolations(
   files[entry] = split;
   expected.push({
     filename: entry,
-    line: split.split("\n").findIndex((line) => line.includes("export const Movie =")) + 1,
+    line: split.split("\n").findIndex((line) => line.includes("mutationOptions, UI")) + 1,
     rule: "query-options-owner",
   });
   violation(
     `${moduleRoot}/local-query/${basename}`,
-    "export const LocalQuery = { queryOptions: { find() {} }, mutationOptions: { save() {} } };",
+    "export const LocalQuery = { queryOptions: { find() {} } };",
     "query-options-owner",
+  );
+  violation(
+    `${movie}/ui/form.tsx`,
+    'import { formOptions } from "@tanstack/react-form"; export const options = formOptions({});',
+    "form-options-owner",
   );
   violation(
     `${movie}/selectors/async.ts`,
@@ -445,6 +450,7 @@ const packageFiles = [
   "docs/lib-imports.md",
   "docs/public-collaborator-mocks.md",
   "docs/query-options-owner.md",
+  "docs/form-options-owner.md",
   "docs/structure.md",
   "docs/synchronous-selectors.md",
 ];

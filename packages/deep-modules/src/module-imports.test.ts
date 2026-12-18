@@ -51,6 +51,30 @@ test("nested privacy follows production ownership even without entries", async (
   }
 });
 
+test("the feature's UI reads its group files, and a sub-module reads its ancestors' errors", async () => {
+  const files = {
+    ".oxlintrc.json": policy,
+    "src/modules/movie/main.ts": "export const Movie = { play() {} };",
+    "src/modules/movie/errors.ts": "export class Failed extends Error {}",
+    "src/modules/movie/query-options.ts": "export const queryOptions = {};",
+    "src/modules/movie/form-options/main.ts": "export const formOptions = {};",
+    "src/modules/movie/form-options/edit.ts": "export const edit = {};",
+    "src/modules/movie/selectors.ts": "export function title() {}",
+  };
+  for (const [importer, specifier, rejected] of [
+    ["src/modules/movie/ui/form.tsx", "../query-options", false],
+    ["src/modules/movie/ui/form.tsx", "../form-options/main", false],
+    ["src/modules/movie/ui/form.tsx", "../selectors", false],
+    ["src/modules/movie/ui/form.tsx", "../errors", false],
+    ["src/modules/movie/ui/form.tsx", "../form-options/edit", true],
+    ["src/modules/tv/main.ts", "../movie/query-options", true],
+    ["src/modules/tv/main.ts", "../movie/errors", true],
+  ] as const) {
+    const result = await check(`import "${specifier}";`, { path: importer, files });
+    expect(result.codes).toEqual(rejected ? ["deep-modules(module-imports)"] : []);
+  }
+});
+
 test("an alternate consumer cannot bypass privacy with aliases, package identity or omitted extensions", async () => {
   const configured = JSON.stringify({
     categories: { correctness: "off" },

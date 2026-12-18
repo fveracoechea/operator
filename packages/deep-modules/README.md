@@ -1,6 +1,6 @@
 # Deep-module Oxlint plugin
 
-This package checks application interfaces, nested privacy, library dependencies, collaborator mocks, shared query/mutation ownership and synchronous selectors.
+This package checks application interfaces, nested privacy, library dependencies, collaborator mocks, query/mutation and form options ownership and synchronous selectors.
 It ships ESM JavaScript and declarations. Consumer loading needs no TypeScript runner or Operator checkout.
 
 ## Install and enable
@@ -32,6 +32,7 @@ Or enable individual rules:
     "deep-modules/lib-imports": "error",
     "deep-modules/public-collaborator-mocks": "error",
     "deep-modules/query-options-owner": "error",
+    "deep-modules/form-options-owner": "error",
     "deep-modules/synchronous-selectors": "error"
   }
 }
@@ -43,7 +44,25 @@ The recommended configuration enables these rules.
 See [mock guidance](docs/public-collaborator-mocks.md) for Bun binding support, test scope and isolation.
 Query ownership does not prove runtime invalidation correctness.
 Filesystem structure uses the companion command described below.
-Selector checks reject explicit async syntax, not IO, mutation or hidden promises.
+Selector checks reject explicit async syntax and parameterless wrappers, not IO, mutation or hidden promises.
+
+## Feature groups
+
+A feature exposes its `selectors`, `queryOptions`, `mutationOptions` and `formOptions` groups on its interface object under those exact names.
+Each group starts as a file beside the entry: `selectors.ts`, `query-options.ts` (both `queryOptions` and `mutationOptions`) or `form-options.ts`.
+It becomes `selectors/main.ts`, `query-options/main.ts` or `form-options/main.ts` when it gains a second file.
+
+```ts
+import { formOptions } from "./form-options";
+import { mutationOptions, queryOptions } from "./query-options";
+import * as selectors from "./selectors";
+import * as UI from "./ui/main";
+
+export const Movie = { selectors, queryOptions, mutationOptions, formOptions, UI };
+```
+
+The feature's own files, `ui/` included, import the group files by relative path, such as `../query-options`.
+Callers outside the feature use `Movie.queryOptions` and never import a group file.
 
 ## Consumer configuration
 
@@ -87,8 +106,9 @@ Import rules share ownership discovery and static resolution.
 Aliases are whole-prefix mappings. Package-self references use the consumer package name and project-relative source paths.
 
 See the [interface](docs/module-interface.md), [privacy](docs/module-imports.md), and [library](docs/lib-imports.md) topics.
-See [query ownership](docs/query-options-owner.md) when exposing query and mutation options together.
-See [synchronous selectors](docs/synchronous-selectors.md) for declared selector sub-modules and exposed `selector` groups.
+See [query ownership](docs/query-options-owner.md) when exposing query and mutation options.
+See [form ownership](docs/form-options-owner.md) for `formOptions()` calls and inline form defaults.
+See [synchronous selectors](docs/synchronous-selectors.md) for selector files and exposed `selectors` groups.
 Each finding links to its shipped topic.
 
 ## Check filesystem structure
@@ -110,12 +130,13 @@ Diagnostics are sorted by project-relative path and link to the installed [struc
 
 | Owner                                    | Checks                                                                  |
 | ---------------------------------------- | ----------------------------------------------------------------------- |
-| `deep-modules/module-interface`          | Existing application object entries, constants and callable exports     |
+| `deep-modules/module-interface`          | Application object entries, constants, callable exports and re-exports  |
 | `deep-modules/module-imports`            | Project import privacy, including root test and configuration consumers |
 | `deep-modules/lib-imports`               | Project application and tooling dependencies from libraries             |
 | `deep-modules/public-collaborator-mocks` | Bun collaborator replacements in test scope                             |
-| `deep-modules/query-options-owner`       | Statically traceable exposed query/mutation ownership                   |
-| `deep-modules/synchronous-selectors`     | Explicit asynchronous selector contracts and implementations            |
+| `deep-modules/query-options-owner`       | Exposed query/mutation groups come from the own `query-options` group   |
+| `deep-modules/form-options-owner`        | `formOptions()` calls and inline form defaults outside `form-options`   |
+| `deep-modules/synchronous-selectors`     | Asynchronous selector contracts and parameterless selector wrappers     |
 | `deep-modules-structure`                 | Missing entries, corresponding entry tests and production placement     |
 
 Dependency cycles stay with the host's `import/no-cycle`, not this package.
@@ -134,7 +155,7 @@ Packing builds JavaScript and declarations; it does not publish anything.
 Run `bun run test packages/deep-modules/src/index.installed.test.ts` from the repository root for packed acceptance.
 Put a supported `node` executable on `PATH` alongside Bun.
 The test installs default and alternate consumers without workspace links.
-It checks complete Movie composition, Media promotion, all six rules, structure and restored-clean projects.
+It checks complete Movie composition, Media promotion, all seven rules, structure and restored-clean projects.
 Independent review and final qualification remain separate from this test and earlier guidance evaluations.
 
 Operator's existing `bun run test src/modules/operator-release` checks the unchanged CLI delivery contract.

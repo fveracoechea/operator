@@ -38,7 +38,16 @@ const files = [
   "features/movie/player/implementation.tsx",
   "features/movie/player/child/work.ts",
   "features/movie/selectors/main.ts",
+  "features/movie/selectors/cast.ts",
   "features/movie/schemas.ts",
+  "features/movie/errors.ts",
+  "features/movie/query-options.ts",
+  "features/movie/form-options/main.tsx",
+  "features/movie/form-options/edit.ts",
+  "features/movie/ui/main.tsx",
+  "features/movie/ui/forms/edit.tsx",
+  "features/tv/query-options.tsx",
+  "features/tv/ui/main.tsx",
   "features/movie/resources/asset.ts",
   "features/movie/generated/client.ts",
   "features/movie/tests/setup.test.ts",
@@ -115,9 +124,14 @@ test("discovers production owners without entries, omitting declarations, tests 
   const owners = discoverOwners(config);
   expect([...owners].map((owner) => path.relative(root, owner)).sort()).toEqual([
     "features/movie",
+    "features/movie/form-options",
     "features/movie/player",
     "features/movie/player/child",
     "features/movie/selectors",
+    "features/movie/ui",
+    "features/movie/ui/forms",
+    "features/tv",
+    "features/tv/ui",
   ]);
   expect(ownerOf(path.join(root, "features/movie/player/new.test.ts"), owners)).toBe(
     path.join(root, "features/movie/player"),
@@ -164,6 +178,9 @@ test("privacy distinguishes parents, siblings, ancestors, outsiders and missing-
   expect(rejected("features/movie/player/use.ts", "features/movie/private.ts")).toBe(true);
   expect(rejected("features/movie/player/use.ts", "features/movie/selectors/main.ts")).toBe(false);
   expect(rejected("features/movie/player/child/use.ts", "features/movie/selectors/main.ts")).toBe(
+    false,
+  );
+  expect(rejected("features/movie/player/child/use.ts", "features/movie/player/main.ts")).toBe(
     true,
   );
   expect(rejected("probe.config.ts", "features/movie/selectors/main.ts")).toBe(true);
@@ -173,6 +190,37 @@ test("privacy distinguishes parents, siblings, ancestors, outsiders and missing-
   expect(rejected("features/movie/player/use.ts", "features/movie/$functions.ts")).toBe(true);
   expect(rejected("probe.config.ts", "features/movie/resources/asset.ts")).toBe(false);
   expect(rejected("probe.config.ts", "features/movie/utils/math.ts")).toBe(false);
+});
+
+test("a sub-module reads its ancestors' errors, and the feature's own files read its group files", () => {
+  const owners = discoverOwners(config);
+  function rejected(from: string, to: string) {
+    return privateImport(path.join(root, from), path.join(root, to), config, owners);
+  }
+
+  expect(rejected("features/movie/player/use.ts", "features/movie/errors.ts")).toBe(false);
+  expect(rejected("features/movie/player/child/use.ts", "features/movie/errors.ts")).toBe(false);
+  expect(rejected("features/tv/main.ts", "features/movie/errors.ts")).toBe(true);
+  for (const group of [
+    "features/movie/query-options.ts",
+    "features/movie/form-options/main.tsx",
+    "features/movie/selectors/main.ts",
+  ]) {
+    expect(rejected("features/movie/ui/main.tsx", group)).toBe(false);
+    expect(rejected("features/movie/ui/forms/edit.tsx", group)).toBe(false);
+    expect(rejected("features/movie/player/child/work.ts", group)).toBe(false);
+    expect(rejected("features/tv/main.ts", group)).toBe(true);
+    expect(rejected("probe.config.ts", group)).toBe(true);
+  }
+  expect(rejected("features/tv/ui/main.tsx", "features/tv/query-options.tsx")).toBe(false);
+  expect(rejected("features/movie/ui/main.tsx", "features/tv/query-options.tsx")).toBe(true);
+  expect(rejected("features/movie/ui/main.tsx", "features/movie/form-options/edit.ts")).toBe(true);
+  expect(rejected("features/movie/ui/main.tsx", "features/movie/selectors/cast.ts")).toBe(true);
+  expect(rejected("features/movie/ui/main.tsx", "features/movie/private.ts")).toBe(true);
+  expect(rejected("features/movie/ui/forms/edit.tsx", "features/movie/ui/main.tsx")).toBe(true);
+  expect(rejected("features/movie/ui/main.tsx", "features/movie/player/implementation.tsx")).toBe(
+    true,
+  );
 });
 
 test("does not follow directory aliases or loop forever on cyclic file resolution", async () => {

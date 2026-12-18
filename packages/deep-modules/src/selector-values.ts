@@ -29,7 +29,7 @@ export function walk(node: ESTree.Node, inspect: (node: ESTree.Node) => boolean)
 }
 
 type Export = Extract<ESTree.Node, { type: "ExportNamedDeclaration" }>;
-type FunctionNode = Extract<
+export type FunctionNode = Extract<
   ESTree.Node,
   {
     type: "FunctionDeclaration" | "FunctionExpression" | "ArrowFunctionExpression";
