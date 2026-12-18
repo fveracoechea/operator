@@ -1,7 +1,8 @@
-# Validate query params with Zod
+# Validate query params with a Schema
 
 Search params (the query string) are untrusted input: anyone can type `?step=garbage`.
-A route that reads or writes one gives `validateSearch` a Zod schema, which types `Route.useSearch()`, `navigate({search})` and `<Link search>`.
+A route that reads or writes one gives `validateSearch` a Schema, which types `Route.useSearch()`, `navigate({search})` and `<Link search>`.
+The examples here use zod. A feature on Effect passes `Schema.toStandardSchemaV1` of its Effect Schema to `validateSearch`, as [form-validation.md](form-validation.md) shows for a form.
 
 ## Give `validateSearch` the schema itself
 

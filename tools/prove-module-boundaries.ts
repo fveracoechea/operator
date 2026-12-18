@@ -348,7 +348,7 @@ const violations: Violation[] = [
     name: "explicit async selector",
     files: {
       [`src/modules/module-boundary-probe-selector-${probeIdentity}/main.ts`]:
-        "export const SelectorProbe = { selector: { async isReleased() { return true; } } };\n",
+        "export const SelectorProbe = { selectors: { async isReleased() { return true; } } };\n",
     },
     cleanupPath: `src/modules/module-boundary-probe-selector-${probeIdentity}`,
     expectedDiagnostic: "deep-modules(synchronous-selectors)",

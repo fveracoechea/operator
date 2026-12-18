@@ -75,5 +75,6 @@ Exempt a long stream from the server idle timeout, or the runtime kills it mid-r
 ## Reach a server function from the data layer only
 
 The feature's query options call `$threads` and own the key, the `queryFn`, the unwrap and the mapping.
-Anything else a screen needs (a refresh, a page size, a download href) is a member of the same slice.
-The feature's own components import the slice through a relative path, and a `$` aggregator that re-exports it is for route loaders and other modules (`deep-modules`).
+Anything else a screen needs from the server, such as a refresh, a page size or a download href, is a member of the same feature's interface object.
+The feature's own components import `./query-options`, and every other caller reads the groups off the feature's interface object, as in `Conversations.queryOptions.threads()`.
+The `deep-modules` skill, topic `sub-modules.md`, owns the group's file and folder.

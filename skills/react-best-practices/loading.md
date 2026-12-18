@@ -144,6 +144,10 @@ return isEditing ? (
 )
 ```
 
+A Base UI dialog is the exception.
+Its popup renders its children from a layout effect, outside the opener's transition, so a `lazy` child there suspends the page's boundary.
+Cache one import promise that settles either way, and `use` it in the dialog component's own render so the opener's transition holds until the chunk has loaded.
+
 The import path must be a literal string.
 Vite documents the constraint and does not enforce it, so `import(path)` builds and then fails as a 404 for the user.
 

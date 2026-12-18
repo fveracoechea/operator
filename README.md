@@ -13,7 +13,7 @@ Operator builds on that workflow by coordinating the agents, worktrees, and reco
 A SuperAgent coordinates WorkerAgents.
 The CLI keeps the workflow state and tells each agent its next action.
 One installed release serves every project on the device, and Operator keeps its settings and state on the device, not in a checkout.
-`CONTEXT.md` defines the terms, and `docs/adr/` records the decisions.
+`GLOSSARY.md` defines the terms, and `docs/adr/` records the decisions.
 
 ## How the workflow runs
 

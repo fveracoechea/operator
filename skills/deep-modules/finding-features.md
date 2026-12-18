@@ -12,6 +12,17 @@ Each feature's operations belong to that feature.
 A change can touch two features.
 Name both, and give each part of the change to its owner.
 
+## Give every read, selector, form and cache rule a feature
+
+A read, a selector, a form and a cache rule belong to the feature whose noun they are about.
+When no module owns the noun, create the feature module, and move its operations out of the backend module.
+`billing-api` keeps the transport, and `invoices` takes `$invoices`, `Invoices.queryOptions.list` and `Invoices.selectors.overdue`.
+A selector that only one page uses still lives in its feature.
+
+A capability exposes no `queryOptions`, `mutationOptions`, `formOptions` or `selectors`.
+Lint cannot tell a capability from a feature by its code, so review checks this.
+The app's form hook, `useAppForm`, is the one form piece a capability owns: a `form` module exports it, and each feature's `formOptions` feed it.
+
 ## A feature can live in five places with no module
 
 In a billing app the noun `invoice` can appear in five places, none of them a module named for it:
@@ -48,14 +59,7 @@ Code that knows a domain noun goes in the feature's module from its first line, 
 
 - The transport, the session and the error mapping stay as a capability module that every feature uses.
 - Each feature module owns its operations, its reads, its transforms, its cache rules and its UI.
-- A repo that keeps one aggregator, such as a `$` query-options builder, lets the aggregator import each feature's part from the feature's entry file. The logic stays in the feature.
-- The aggregator is for route loaders and other modules. The feature's own UI reads its data through a relative path, so the aggregator depends on the feature in one direction only, and no cycle forms between the two modules.
-
-## Follow the repo's ADR where it keeps a layer module
-
-A repo can record a layer module as a decision, such as one query-options module that holds a slice for each feature.
-Where an ADR says so, put the new code where the ADR says, and keep everything else in the feature's module.
-Name the conflict in your proposal, so the team can amend the ADR (the `adr` skill).
+- A route loader or another module reads a feature's query options off the feature's interface object, never from an aggregator that collects every feature's slice.
 
 ## Put new code in the feature's module, and propose the move for old code
 

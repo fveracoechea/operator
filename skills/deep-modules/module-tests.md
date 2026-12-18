@@ -3,6 +3,7 @@
 ## Test the module through its interface
 
 A test file sits beside the unit it covers and carries its name: `main.server.test.ts` beside `main.server.ts`.
+The structure check reports an entry with no test of its own: `main.ts` needs `main.test.ts` or `main.<scenario>.test.ts`, and `main.server.test.ts` covers only `main.server.ts`.
 An application module test calls its interface object the way a caller does.
 Assert caller-observed results and effects.
 Tests follow the chosen production architecture rather than imposing a factory or a new public method.
@@ -18,8 +19,13 @@ When an operation accepts a function dependency, pass a fake directly.
 For the `InvoiceReminders.preview` example in [module-shape.md](module-shape.md):
 
 ```ts
-expect(await InvoiceReminders.preview('absent', '2026-11-21', async () => undefined))
-  .toEqual({status: 'missing'})
+expect(
+  await InvoiceReminders.preview({
+    invoiceId: 'absent',
+    today: '2026-11-21',
+    readInvoice: async () => undefined,
+  })
+).toEqual({status: 'missing'})
 ```
 
 For imported collaborators, replace the public entry module at the same specifier production imports:
@@ -36,9 +42,11 @@ The module's own files run real in its tests.
 When one of them wraps an outside dependency, fake that dependency's module, not the file that wraps it.
 Mock no private implementation files.
 Such mocks couple tests to file layout and break on refactors that change no behaviour.
+Lint reports a `mock.module`, `jest.mock` or `vi.mock` of the tested module, of one of its sub-modules, or of any file but another module's entry.
 For `InvoiceReminders.send`, fake the public `InvoiceStore` and `Mailer` entries, then assert both the returned result and the mail.
 Cover policy refusals too, such as a settled invoice that sends no mail.
 Use the test runner's mock setup and import ordering, and restore fakes or isolate globals so tests cannot leak replacements.
+Code whose operations return Effects fakes a collaborator with a Layer and never with a module mock, as [effect.md](effect.md) describes.
 
 ## Stand in for `$functions` modules in a caller's test
 

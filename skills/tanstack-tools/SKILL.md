@@ -8,10 +8,16 @@ description: 'Use when writing or changing code that uses a TanStack library: ro
 Read the topic file for the change in front of you.
 A change that spans two libraries reads two files.
 
-**Zod is the validation boundary.**
-Untrusted data gets a Zod schema.
-The schema is the runtime parse and, through `z.infer`, the type, so write no guard and no parallel `interface`.
-TanStack Router and Form take the schema directly (Standard Schema), with no adapter; add `zod` (v4) when the project lacks it.
+**The validation boundary is the feature's boundary Schema: zod, or Effect Schema through `Schema.toStandardSchemaV1` once the feature is on Effect.**
+Untrusted data gets a Schema, and data a feature sends or receives parses with the one in the feature's `schemas.ts`.
+The Schema is the runtime parse and, through `z.infer<typeof X>` or `typeof X.Type`, the type, so write no guard and no parallel `interface`.
+TanStack Router and Form take a Standard Schema directly, with no adapter; add `zod` (v4) when the project lacks it.
+A feature moves from zod to Effect Schema in one pull request, its forms with it, never project-wide in one step.
+
+**A feature owns its `queryOptions`, `mutationOptions`, `selectors` and `formOptions` as groups on its interface object.**
+The feature's own files import a group through its relative path, such as `./query-options`, and every other caller reads it off the object, as in `Invoices.queryOptions.list()`.
+A capability, such as the HTTP client for a backend, exposes none of these groups.
+The `deep-modules` skill, topic `sub-modules.md`, owns the group files, their folders and the interface object.
 
 **Every read goes through `@tanstack/react-query`, and a loader warms it with `queryClient.query()` or `queryClient.infiniteQuery()`.**
 Both arrived in `@tanstack/react-query` 5.102.

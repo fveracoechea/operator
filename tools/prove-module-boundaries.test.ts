@@ -300,7 +300,7 @@ const violations: { name: string; check: string; files: Record<string, string>; 
       check: "lint",
       files: {
         "src/modules/module-boundary-probe-selector-ID/main.ts":
-          "export const SelectorProbe = { selector: { async isReleased() { return true; } } };\n",
+          "export const SelectorProbe = { selectors: { async isReleased() { return true; } } };\n",
       },
     },
     {

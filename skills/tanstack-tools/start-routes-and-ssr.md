@@ -22,7 +22,7 @@ Start the read in the loader, and do not await it:
 loader: ({context, params}) => {
   // Started, not awaited: the first byte goes out and the result streams in.
   void context.queryClient
-    .query(strategyOptions(params.strategyId))
+    .query(Strategies.queryOptions.findOne({id: params.strategyId}))
     .catch(() => undefined)
 },
 pendingComponent: StrategyPending,
@@ -67,7 +67,7 @@ Either way, catch it when the component has its own pending and error states:
 ```ts
 loader: async ({context}) =>
   context.queryClient
-    .infiniteQuery(strategiesOptions(args))
+    .infiniteQuery(Strategies.queryOptions.list(args))
     .catch(() => undefined),
 ```
 

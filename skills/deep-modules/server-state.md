@@ -19,6 +19,7 @@ function billingRequest(session: Session) {
 
 A client-side test imports the route tree, and a top-level read of a server value throws before the test starts.
 An expensive connection can be a lazy singleton, opened on the first call and closed by the application owner at shutdown.
+An Effect service reads its settings while its Layer builds and ties a connection to the Layer's scope instead, as [effect.md](effect.md) describes.
 
 ## Keep durable shared state in its external owner
 

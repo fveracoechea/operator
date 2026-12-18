@@ -10,6 +10,7 @@
 - Steps with several states and strict transitions are a state machine: a tagged union of states and one exhaustive match that picks the next one. The order reads in one place, and the type checker rejects a missing or removed state. The same shape fits a UI reducer and a server workflow.
 - A script that runs in CI and locally reads every difference as an explicit input, never a CI environment variable. The same script then runs unchanged in any later host.
 - A capability module ships a finished use case, not parts. It owns the state rules, the link policy, and the UI together, and a caller that assembles parts holds the module's state switches.
+- Each member of an interface object is a fact every caller must learn. A member that repeats another with one input fixed, such as `listOverdue` beside `list`, adds a fact and hides nothing, so the variant is an input of the one member.
 - Keep feature policy with the feature or capability that owns it. A second caller does not make that policy ownerless.
 - Inline a one-line expression used once unless its name captures a tested domain rule. Otherwise, the extra lookup buys no meaning.
 - Build from the use case down. Name the interface and write the call site first, because code written from the bottom up produces helpers that no module owns.

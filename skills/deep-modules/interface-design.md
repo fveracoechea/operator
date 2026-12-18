@@ -27,6 +27,51 @@ A caller that calls `load`, then `validate`, then `save` knows the module's orde
 Make that sequence one method, and keep the order inside.
 A UI member is a finished screen part for the same reason, never a set of parts with the wiring left to the route, because a caller that assembles parts holds the module's state switches.
 
+## Give each named function one parameter, and destructure it in the body
+
+Every function the code names takes at most one parameter: a function declaration, an object-literal method, a React component and a private helper alike.
+The parameter is a plain name, such as `input` or `props`, and the body destructures it or reads its fields.
+
+```ts
+function decide(input: DecideInput) {
+  const {state, event, facts} = input
+  // ...
+}
+
+function ReviewList(props: ReviewListProps) {
+  const {items, state} = props
+  // ...
+}
+```
+
+- A bare single value is one parameter too, as in `Invoices.get(id)`.
+- A rest parameter counts, so `(...args)` alone is not allowed. A list is an array field or an array parameter.
+- A parameter has no initializer. An optional argument is `input?: Input`, and its defaults go in the body, as in `const {limit = 10} = input ?? {}`.
+- A function written inline as a call argument is exempt, such as `.map(({id}) => id)` or `.toSorted((a, b) => a.rank - b.rank)`.
+- So is a callback in an object that is an array element or a returned value, such as a table column's `cell: ({row}) => row.id` or `return {onSuccess: ({id}) => id}`.
+- A callback whose arity someone else fixes keeps that arity when it is named too: an array method's callback, a sort comparator, a DOM listener or observer, and a render prop. Its signature still has no destructuring. A factory that only adapts a callback's arity, such as `toTitleFor()`, is never the fix.
+
+```ts
+function toTitle(item: Item, index: number) {
+  return `${index + 1}. ${item.title}`
+}
+
+items.map(toTitle)
+```
+
+Review checks the parameter count and the destructuring.
+
+## Name each object type in a signature `<Operation>Input` or `<Operation>Result`
+
+An object type in a named function's parameter or result, or in a method of a module's shape interface, is a named interface, such as `MergeBaseInput` or `MergeBaseResult`.
+Primitive and Schema types stay as they are.
+
+- The name carries no module prefix. A caller rarely names it, and an import alias settles a clash.
+- Declare it in the file that declares its function. The entry file re-exports the public ones with `export type {MergeBaseInput} from './make'`, and a private helper's input stays unexported.
+- An input decoded from outside data, such as flags, JSON or a wire format, is a Schema in `schemas.ts`, with its type inferred from the Schema.
+
+Review checks each named type.
+
 ## Pull decisions down into the module
 
 The module owns the base URL, the credentials, the retry policy, the cache key and the default page size.
@@ -55,9 +100,9 @@ An error thrown across a network boundary reaches the caller as an opaque transp
 
 ## Name the module once
 
-The folder, the interface object and every named part of the module elsewhere, such as a slice of a query-options builder, carry one name: `invoices`, `Invoices`, `$.invoices`.
+The folder, the interface object and every named part of the module elsewhere, such as a server function, carry one name: `invoices`, `Invoices`, `$invoices`.
 A reader who searches for that one word finds every part of the module.
-A folder named `billing-api` behind an `Invoices` object and a `$.billing` slice needs a second search.
+A folder named `billing-api` behind an `Invoices` object and a `$billing` server function needs a second search.
 
 ## Review a module against its callers
 
@@ -67,5 +112,6 @@ Judge constants and nested groups by their domain knowledge and ownership, as de
 - The member passes the deletion test above.
 - Each caller uses it in one call, with no sequence of calls that the module could own.
 - No caller passes a value that every other caller passes too.
+- The member takes one parameter, and each object type in its signature has a name.
 - No caller reads a file of the module other than an entry file.
 - The member's comment, when it has one, states a business rule, a trap or a contract, in one line.
