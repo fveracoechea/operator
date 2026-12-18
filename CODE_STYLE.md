@@ -20,9 +20,18 @@ Lib code imports no application modules or tooling, and single-use details stay 
 - Designing a function's parameters or a module's interface: `/deep-modules`, topic `interface-design.md`.
 - Defining or handling an expected failure with `unthrown`: `/deep-modules`, topic `errors-as-values.md`, and ADR-0019.
 
+## Read the current upstream docs
+
+APIs move faster than pretraining. Check the pinned version in `package.json`, then fetch the tool's `llms.txt` and read only the pages the task needs.
+
+- Bun runtime, `bun test`, `Bun.spawn` and `bun:sqlite`: [Bun](https://bun.com/llms.txt). Reach for the Bun API before a `node:` one, and say why beside any `node:` import that remains.
+- Oxlint and Oxfmt: [Oxc](https://oxc.rs/llms.txt).
+- Boundary schemas: [Zod](https://zod.dev/llms.txt).
+- Device state queries and migrations: [Drizzle](https://orm.drizzle.team/llms.txt).
+- The Claude Agent SDK: [Claude docs](https://platform.claude.com/llms.txt).
+
 ## Pick the task
 
-- Using a Bun API, `bun test` or a Bun script: `/bun`.
 - Writing or changing a test: `docs/agents/testing/writing-tests.md`.
 - Checking a test with mutation testing, or killing a survivor: `docs/agents/testing/mutation-testing.md`.
 - Sorting, filtering or looping over an array, a Set, a Map or an object: `/collections-and-iteration`.
