@@ -1,0 +1,22 @@
+{
+  "name": "@fveracoechea/operator",
+  "license": "MIT",
+  "nodeModulesDir": "none",
+  "exports": {
+    "./server": "./src/opencode-server.ts",
+    "./opencode": "./src/opencode-server.ts",
+    "./oxfmt": "./src/oxfmt.ts",
+    "./oxlint": "./src/oxlint.ts",
+    "./oxlint-plugin": "./src/oxlint-plugin.ts"
+  },
+  "publish": {
+    "include": ["package.json", "src/**", "opencode/agents/**", "skills/**"],
+    "exclude": [
+      "src/**/*.test.ts",
+      "src/**/fixtures/**",
+      "src/lib/effect-test.ts",
+      "src/lib/git-test.ts",
+      "src/lib/opencode-test.ts"
+    ]
+  }
+}

@@ -30,3 +30,6 @@ release.lock
 # Nix build links.
 /result
 /result-*
+
+# The release artifact that `bun run release` stages.
+/dist

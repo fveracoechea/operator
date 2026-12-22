@@ -30,44 +30,34 @@ Operator is one package and releases on one tag, so a skill that lands with no c
 
 A changeset with no released change is allowed: a version bump for its own sake is a judgement, not an error.
 
-### `release-pr.ts`
+### `release/`
 
-Step one of the package release, run by the `Version Packages` job on every push to main.
-It runs `changeset version` and, if that changed anything, puts the result on a branch and opens a pull request.
-Merging that pull request is what makes a release happen: main then holds a bumped version and no changesets, which is exactly the state `release-package.ts` publishes.
+`bun run release <command>` is the release of operator: one artifact, which JSR publishes and the Nix flake installs.
+It replaces a build: the artifact is the TypeScript sources as they are, since Bun runs them and nobody bundles the output.
 
-The bump is a pull request and not a push to main because an org-level ruleset protects main.
-A bot push would need a bypass actor.
-A pull request needs no exception, and it shows the version and the changelog entry to a human before either is published.
+`stage` writes the artifact.
+`jsr.json` decides what it holds through its `publish` rules, so one file names the shipped tree for both delivery paths.
+The stage adds `docs/jsr/README.md` as the page JSR shows, and `jsr.json` at the version `package.json` holds, so changesets bump one manifest.
+Its `nodeModulesDir: "none"` lets the JSR client resolve the dependencies `package.json` names without a `node_modules` folder in the artifact.
 
-The push carries the app token while the commit is authored by `github-actions[bot]`.
-That mismatch is deliberate: no ruleset covers `changeset-release/main`, so only the author shown on the commit is generic.
+`check` stages the artifact and runs the pinned official client on it as a dry run, with no credential and no upload.
+The client rejects a slow type, an export with no explicit type, so an exported function names its return type.
 
-The branch is disposable and always rebuilt from the tip of main, so `git checkout -B` recreates it: no merge, no rebase, no stale state.
+`smoke` installs the artifact the way JSR's npm registry serves it to Bun: a tarball under `@jsr/fveracoechea__operator`, with JSR's own `package.json`, which has no `bin`.
+A Bun consumer of JSR therefore runs the bin by its path, `bun node_modules/<package>/src/bin.ts`, and the smoke does the same with `--version`, `--help` and `workflow --help`.
+The emulated `package.json` names only `dependencies`, so a runtime import of a development dependency fails here and not on a consumer's machine.
 
-On an open pull request the script edits the title after the force-push.
-The force-push moves the branch, and the title carries the version, so the title has to move with it.
-Without the edit the title keeps whatever version was pending when the pull request first opened, and every release after the first advertises the wrong one.
+`publish` holds while a changeset is pending, since the version pull request has not merged.
+Otherwise it sends only what JSR and the remote lack: the JSR version first, then the `v<semver>` tag and its GitHub Release.
+The order is on purpose: a tag that points at a version nobody can install is worse than a published version with the tag one step behind, because the tag is immutable.
+Asking JSR and the remote for what they hold makes a retry safe with no record of earlier attempts.
 
-`changeset version` is a no-op on changesets it cannot apply, so the tree, not the file count, says whether a release exists.
-
-### `release-package.ts`
-
-Step two of the package release, run by the `Release` job.
-It publishes `@fveracoechea/operator` at whatever version the root manifest holds, then cuts the `v<semver>` tag and the GitHub Release.
-The order is on purpose: a tag that points at a version nobody can install is worse than a published version with the tag one step behind, because the tag is immutable and cannot be moved to correct it (ADR 0004).
-
-Publishing runs through `bun publish`, not `npm publish` (ADR 0007).
-The manifest carries a devEngines guard that fails every npm command in this directory, and mystique answers the same wall by stripping the field before releasing.
-Operator needs no such step: `bun publish` reads `publishConfig` for the registry and the access level, reads `.npmrc` for the token, and packs the `files` allowlist, so the guard stays intact.
-
-The script holds while a changeset is pending.
-The release pull request has not merged yet, so the manifest's version is the one already published, and publishing would re-publish it.
+`verify` installs the published version from `npm.jsr.io` and runs its bin, retrying while JSR builds the npm tarball.
 
 ### `run.ts`
 
-Running a command and reading its output, for the release scripts.
-The release path is a sequence of git, gh and bun invocations where a swallowed failure would publish the wrong thing, so the throwing form is the default and the tolerant form is named.
+Running a command and reading its output, for the scripts that shell out.
+A script that shells out to git, gh or bun, where a swallowed failure would act on the wrong thing, so the throwing form is the default and the tolerant form is named.
 
 ## Skill scripts
 
@@ -168,7 +158,7 @@ A run that touches only it reports no sources, which is the honest answer.
 `sources` is a parameter of `pullRequestBody` so a test can pin the refs it asserts on.
 Reading the live manifest would make every ref bump fail the test, and surfacing ref bumps is what this job is for.
 
-The commit identity is `github-actions[bot]`, matching `release-pr.ts`, and it is load-bearing, not cosmetic.
+The commit identity is `github-actions[bot]`, matching the release tag, and it is load-bearing, not cosmetic.
 Both of main's pull-request rules carry `require_extra_approval_for_unattributed_changes`, so a commit authored by anything that does not map to a GitHub account needs a second approval.
 
 The branch is rebuilt from the tip of main and never updated, so it can never sit behind its base and conflicts have nowhere to accumulate.
