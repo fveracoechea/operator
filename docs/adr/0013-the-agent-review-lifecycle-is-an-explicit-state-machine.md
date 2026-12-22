@@ -41,9 +41,6 @@ The decision is a nested Effect `Match`: an exhaustive match over the state, the
 No branch catches every state, so a new state does not compile until each event has a decision for it.
 A refusal is a typed error that names the state, the event and the reason.
 
-No Round is held for a malformed finding, because a Reviewer's report is decoded while its model can still fix it, so no finding of unknown tier reaches the decision (ADR-0015).
-No Reviewer asks a person for a diff too large to read, because the code-review Workflow has no size limit for a Reviewer to skip a diff at (ADR-0018).
-
 ## Consequences
 
 - A change to how a round concludes is a change to a row or to a named fact, and the table test shows it as one changed row.
@@ -62,4 +59,4 @@ Effect has no state machine module of its own.
 A catch-all branch across states.
 Rejected because a new state then compiles with no decision.
 
-Related: ADR-0018 (the code-review Workflow that runs the machine). ADR-0015 (a report decoded in its session, which leaves no malformed finding).
+Related: ADR-0018 (the code-review Workflow that runs the machine).

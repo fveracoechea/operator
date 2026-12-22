@@ -35,7 +35,7 @@ The mutate Command and the code-review Workflow's mutation testing Verification 
 
 The community Bun runner plugin, with per-test coverage.
 Rejected because it breaks the suites that mock a module the unit imports, which is a common pattern in the Consumer Projects.
-Revisit it when the runner runs the tests before it loads the mutated files, and installs beside TypeScript 7 with no older TypeScript peer.
+Revisit it when the runner runs the tests before it loads the mutated files, and has no peer dependency on an older TypeScript.
 
 The community Bun runner for Operator's own code only, which fakes with Effect Layers and no longer mocks modules.
 Rejected because two runners give one Command two behaviours: the `not tested` check reads Bun's summary of the beside-test run, and only one runner produces results with no coverage.

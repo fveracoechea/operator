@@ -13,7 +13,7 @@ The skills the two repos shared had drifted, and Operator held the newest edits.
 
 ## Decision
 
-Operator is a one-time fork of the work tooling at its 3.0.0 release, renamed to Operator everywhere a name shows: the command, the run folder, the settings key, the lint rule ids, the service keys and the environment variables.
+Operator is a one-time fork of the work tooling, taken at that release and renamed to Operator everywhere a name shows: the command, the run folder, the settings key, the lint rule ids, the service keys and the environment variables.
 The fork copies the files, not the history, and Operator's own CLI, orchestration and device state leave.
 Operator's version of every shared skill wins over the work tooling's, and the parts that only serve the employer leave.
 The ADRs start over at 0001: the records that still hold come over, renumbered, and the rest stay in the history before the fork.
@@ -25,7 +25,7 @@ A later change there reaches Operator only when Francisco ports it by hand, as a
 
 - Each idea worth sharing costs a hand port, and the two codebases drift wherever nobody ports.
 - A pre-fork decision's Status keeps its date and says it came from the work tooling; the discussion behind it is not linked from this repo.
-- Nothing migrates or reads the device state of Operator's old orchestration. The upgrade doc says what to remove by hand.
+- Nothing migrates or reads the device state of Operator's old orchestration, so its cleanup is by hand.
 
 ## Alternatives considered
 

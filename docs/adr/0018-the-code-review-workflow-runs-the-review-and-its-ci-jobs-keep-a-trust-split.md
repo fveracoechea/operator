@@ -61,7 +61,7 @@ The bot approves a pull request only when its author is on a list that ships ins
 Reviewers load skills, docs and ADRs themselves from a second worktree at the base commit, so a pull request cannot weaken its own review by editing them.
 The head worktree holds only the code under review.
 
-Review settings live in `.github/agent-review.json`, read at the base commit, so a CI run and a local run read the same values.
+Review settings live in one file in the project, read at the base commit, so a CI run and a local run read the same values.
 A CI input that duplicates a setting in the file still wins, with a warning that tells the consumer to move it.
 Settings that only publishing needs stay CI inputs.
 

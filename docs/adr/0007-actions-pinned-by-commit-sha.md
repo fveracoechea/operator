@@ -22,7 +22,7 @@ There the pull request that changes them is the review.
 ## Consequences
 
 - A reviewer cannot verify a SHA by reading it, so trust moves from the diff to whatever resolved the SHA.
-- A SHA has no upgrade path of its own, so a pinned action receives no fixes, security fixes included, until someone bumps it. Nothing automates that bump yet.
+- A SHA has no upgrade path of its own, so a pinned action receives no fixes, security fixes included, until someone bumps it.
 - A push to Operator's default branch changes every caller's CI on its next run, with no review on the caller's side.
 
 Related: ADR-0004 (the immutability Operator can enforce, on its own tags). ADR-0018 (the review's reusable workflows float at the default branch).

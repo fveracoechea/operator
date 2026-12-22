@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted - 2026-08-26, in the work tooling before the fork (ADR-0021).
+Accepted - 2026-08-26, in the work tooling before the fork (ADR-0021). Amended 2026-12-22: the suite restarted once, at the fork.
 
 ## Context
 
@@ -14,7 +14,7 @@ The one-paragraph form chosen first drifted: written in the same change as the i
 
 Operator is a single-context repo: one glossary at the root and one ADR directory.
 One file per decision, numbered sequentially from 0001 with no gaps.
-A number is never reused, and a superseded record stays in place.
+A number is never reused, and a superseded record stays in place, apart from the one restart at the fork, which left the earlier records in the history before it.
 The body follows the house shape the `adr` skill prescribes, which records the decision and not the implementation, so the record stays true when the code moves.
 A decision earns a record when it is hard to reverse, surprising without the context, and the result of a real trade-off.
 When one of the three is missing, it belongs in a commit message or an issue.
