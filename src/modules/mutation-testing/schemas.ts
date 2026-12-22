@@ -15,7 +15,7 @@ export const TimingsFile = Schema.Struct({
 
 const Count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))
 
-/** What a project may change, read from `jarvis.mutate` in its `package.json`. */
+/** What a project may change, read from `operator.mutate` in its `package.json`. */
 export const MutateSettings = Schema.Struct({
   ignore: Schema.Array(Schema.String).pipe(
     Schema.withDecodingDefaultKey(Effect.succeed([]))

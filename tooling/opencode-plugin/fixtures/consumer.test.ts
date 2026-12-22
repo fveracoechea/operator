@@ -6,7 +6,7 @@ import {join} from 'node:path'
 import {unpack} from './consumer.ts'
 
 test('unpack removes the folder pack made', () => {
-  const into = mkdtempSync(join(tmpdir(), 'jarvis-oc-pack-'))
+  const into = mkdtempSync(join(tmpdir(), 'operator-oc-pack-'))
   writeFileSync(join(into, 'plugin.tgz'), '')
 
   unpack(join(into, 'plugin.tgz'))
@@ -15,7 +15,7 @@ test('unpack removes the folder pack made', () => {
 })
 
 test('unpack leaves a folder pack did not make', () => {
-  const other = mkdtempSync(join(tmpdir(), 'jarvis-not-a-pack-'))
+  const other = mkdtempSync(join(tmpdir(), 'operator-not-a-pack-'))
   writeFileSync(join(other, 'kept.txt'), '')
   try {
     unpack(join(other, 'plugin.tgz'))

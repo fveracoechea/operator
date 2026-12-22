@@ -10,9 +10,9 @@ import {
   spreadConfig,
 } from '../../fixtures/lint-project.ts'
 
-const SELECT = 'jarvis(named-select)'
-const SUSPEND = 'jarvis(suspending-query)'
-const METHODS = 'jarvis(query-client-methods)'
+const SELECT = 'operator(named-select)'
+const SUSPEND = 'operator(suspending-query)'
+const METHODS = 'operator(query-client-methods)'
 
 describe('the TanStack Query rules', () => {
   let diagnostics: Diagnostic[] = []
@@ -36,7 +36,7 @@ describe('the TanStack Query rules', () => {
         'src/suspending.ts':
           'export const me = useSuspenseQuery(options)\nexport const pages = useSuspenseInfiniteQuery(options)\n',
         'src/disabled.ts':
-          '// oxlint-disable-next-line jarvis/suspending-query -- the chrome renders a fallback identity\nexport const me = useQuery(options)\n',
+          '// oxlint-disable-next-line operator/suspending-query -- the chrome renders a fallback identity\nexport const me = useQuery(options)\n',
         'src/deprecated.ts': [
           'export async function loader() {',
           '  await queryClient.ensureQueryData(a)',

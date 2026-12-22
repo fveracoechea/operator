@@ -10,7 +10,7 @@ import {
   spreadConfig,
 } from '../../fixtures/lint-project.ts'
 
-const MOCKS = 'jarvis(public-collaborator-mocks)'
+const MOCKS = 'operator(public-collaborator-mocks)'
 
 const MOVIE = {
   'src/modules/movie/main.ts': 'export const Movie = {}\n',
@@ -70,7 +70,7 @@ function mockOf(specifier: string) {
   return `import {mock} from 'bun:test'\nmock.module('${specifier}', () => ({}))\n`
 }
 
-describe('jarvis/public-collaborator-mocks, in the default layout', () => {
+describe('operator/public-collaborator-mocks, in the default layout', () => {
   let diagnostics: Diagnostic[] = []
 
   beforeAll(async () => {
@@ -129,12 +129,12 @@ describe('jarvis/public-collaborator-mocks, in the default layout', () => {
     ).toEndWith('See the `deep-modules` skill, topic `module-tests.md`.')
     expect(
       await Bun.file('skills/tooling/deep-modules/module-tests.md').text()
-    ).toContain('`jarvis/public-collaborator-mocks`')
+    ).toContain('`operator/public-collaborator-mocks`')
   })
 
   test('a mock of a file no module owns names the setting that allows it', async () => {
     const project = await consumerProject({
-      config: spreadConfig({settings: {jarvis: {aliases: {'@': 'src'}}}}),
+      config: spreadConfig({settings: {operator: {aliases: {'@': 'src'}}}}),
       files: {
         ...MOVIE,
         'src/env.server.ts': 'export const ServerEnv = {}\n',
@@ -151,7 +151,7 @@ describe('jarvis/public-collaborator-mocks, in the default layout', () => {
   })
 })
 
-describe('jarvis/public-collaborator-mocks, with test scopes and environment entries', () => {
+describe('operator/public-collaborator-mocks, with test scopes and environment entries', () => {
   const cases: [string, string, string | undefined][] = [
     ['setup.ts', "mock.module('external', () => ({}))", 'testScopes'],
     [
@@ -194,7 +194,7 @@ describe('jarvis/public-collaborator-mocks, with test scopes and environment ent
     const project = await consumerProject({
       config: spreadConfig({
         settings: {
-          jarvis: {
+          operator: {
             testScopes: {test: 'src/modules/movie'},
             environmentEntries: ['src/environment.ts'],
             aliases: {'@': 'src'},

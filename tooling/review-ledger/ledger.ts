@@ -17,7 +17,7 @@ export const THRESHOLDS = {
   rewrite: {count: 3, pulls: 2},
 }
 
-const JARVIS = 'terzo-ai/jarvis'
+const OPERATOR = 'fveracoechea/operator'
 
 export interface LedgerComment {
   author: string
@@ -63,7 +63,7 @@ export interface RuleRecord {
   kind: string
   label: string
   url: string
-  jarvis: boolean
+  operator: boolean
   fixed: Example[]
   disputed: Example[]
   forAuthor: number
@@ -96,7 +96,7 @@ export function ledgerOf(
         kind: rule.kind,
         label: rule.label,
         url: rule.url,
-        jarvis: rule.repo === JARVIS,
+        operator: rule.repo === OPERATOR,
         fixed: [],
         disputed: [],
         forAuthor: 0,
@@ -126,7 +126,7 @@ function passes(examples: Example[], input: Threshold) {
 
 function slugOf(kind: Proposal['kind'], key: string) {
   const path = key
-    .slice(`${JARVIS}/`.length)
+    .slice(`${OPERATOR}/`.length)
     .replace(/\.md(?=#|$)/, '')
     .replaceAll(/[^a-z0-9]+/gi, '-')
     .replaceAll(/^-|-$/g, '')
@@ -134,7 +134,7 @@ function slugOf(kind: Proposal['kind'], key: string) {
   return `${kind}-${path}`.slice(0, 120).replace(/-$/, '')
 }
 
-/** A proposal for each rule over a threshold, jarvis and project rules alike. */
+/** A proposal for each rule over a threshold, operator and project rules alike. */
 function overThreshold(records: RuleRecord[]): Proposal[] {
   return records.flatMap(record => [
     ...(passes(record.fixed, THRESHOLDS.lint)
@@ -152,9 +152,9 @@ function overThreshold(records: RuleRecord[]): Proposal[] {
   ])
 }
 
-/** A proposal for each jarvis rule over a threshold, which the job opens. */
+/** A proposal for each operator rule over a threshold, which the job opens. */
 export function proposalsOf(records: RuleRecord[]) {
-  return overThreshold(records).filter(p => p.record.jarvis)
+  return overThreshold(records).filter(p => p.record.operator)
 }
 
 /**
@@ -162,7 +162,7 @@ export function proposalsOf(records: RuleRecord[]) {
  * over a threshold, which needs a change in its own repository.
  */
 export function summaryOf(records: RuleRecord[]) {
-  const project = overThreshold(records).filter(p => !p.record.jarvis)
+  const project = overThreshold(records).filter(p => !p.record.operator)
   return [
     '## Review ledger',
     '',
@@ -182,7 +182,7 @@ export function summaryOf(records: RuleRecord[]) {
       ? []
       : [
           '',
-          'These project rules passed a threshold. The job opens no pull request outside jarvis, so propose the change in the project:',
+          'These project rules passed a threshold. The job opens no pull request outside operator, so propose the change in the project:',
           '',
           ...project.map(
             p => `- ${p.kind}: [${p.record.label}](${p.record.url})`
@@ -210,7 +210,7 @@ export function publishedLine(input: PublishedLineInput) {
  */
 export function proposalsSummary(proposals: Proposal[], publish: boolean) {
   if (proposals.length === 0)
-    return '## Proposals\n\nNo jarvis rule passed its threshold, so the job opens no proposal.\n'
+    return '## Proposals\n\nNo operator rule passed its threshold, so the job opens no proposal.\n'
   return [
     '## Proposals',
     '',

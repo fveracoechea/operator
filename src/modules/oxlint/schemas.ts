@@ -50,7 +50,7 @@ export type Override = typeof Override.Type
  * The rules a project turns on, with the override globs that turn each off and
  * why one is not enforced everywhere: built-in ones from `oxlint
  * --print-config`, which resolves `extends`, categories and presets, and JS
- * plugin rules, such as `jarvis/*`, from the top-level `rules` of the config
+ * plugin rules, such as `operator/*`, from the top-level `rules` of the config
  * file.
  */
 export class OxlintRules extends Schema.Class<

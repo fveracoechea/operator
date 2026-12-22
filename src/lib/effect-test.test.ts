@@ -19,7 +19,7 @@ interface CounterShape {
 }
 
 class Counter extends Context.Service<Counter, CounterShape>()(
-  'jarvis/lib/effect-test.test/Counter'
+  'operator/lib/effect-test.test/Counter'
 ) {}
 
 const counterLayer = Layer.effect(
@@ -35,7 +35,7 @@ interface StartedShape {
 }
 
 class Started extends Context.Service<Started, StartedShape>()(
-  'jarvis/lib/effect-test.test/Started'
+  'operator/lib/effect-test.test/Started'
 ) {}
 
 const startedLayer = Layer.effect(

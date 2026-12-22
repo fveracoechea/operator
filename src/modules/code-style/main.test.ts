@@ -44,7 +44,7 @@ async function found(input: CheckInput) {
 }
 
 function settingsJson(codeStyle: string) {
-  return `{"jarvis": {"codeStyle": ${codeStyle}}}`
+  return `{"operator": {"codeStyle": ${codeStyle}}}`
 }
 
 describe('the report', () => {
@@ -62,7 +62,7 @@ describe('the report', () => {
     expect(Check.report({check: 'code-style', findings})).toBe(
       [
         'CODE_STYLE.md: router-line-budget: The router has 8 lines, and the budget is 4. Move the detail into a topic file or a skill, and keep a pointer line here.',
-        'CODE_STYLE.md: skill-linked: The jarvis skill `bun` is installed, and the router does not name it. Link it as `/bun` where an agent needs it, or add it to `jarvis.codeStyle.ignore`.',
+        'CODE_STYLE.md: skill-linked: The operator skill `bun` is installed, and the router does not name it. Link it as `/bun` where an agent needs it, or add it to `operator.codeStyle.ignore`.',
         'CODE_STYLE.md:3: router-line-length: This line has 34 characters, and the limit is 30. Break it, or move the detail into a topic file.',
         'CODE_STYLE.md:3: skill-exists: No skill `nope` is installed, in `.claude/skills/nope/SKILL.md` or `.agents/skills/nope/SKILL.md`. Fix the name, or sync the skill.',
         'CODE_STYLE.md:5: enforced-by-rule: Could not read the oxlint config to check `eqeqeq`: no oxlint config, such as oxlint.config.ts, .oxlintrc.json, .oxlintrc.jsonc',
@@ -149,12 +149,12 @@ describe('the named skills', () => {
 })
 
 describe('the linked skills', () => {
-  test('an installed jarvis skill the router does not name fails, and one that is not from jarvis does not', async () => {
+  test('an installed operator skill the router does not name fails, and one that is not from operator does not', async () => {
     const findings = await check({
       files: {
         'CODE_STYLE.md': '# Code style\n',
         '.claude/skills/tanstack-tools/SKILL.md': SKILL,
-        '.claude/skills/not-from-jarvis/SKILL.md': SKILL,
+        '.claude/skills/not-from-operator/SKILL.md': SKILL,
         'docs/code-style/a.md': 'Load `/tanstack-tools`.\n',
       },
     })
@@ -163,7 +163,7 @@ describe('the linked skills', () => {
         file: 'CODE_STYLE.md',
         rule: 'skill-linked',
         message:
-          'The jarvis skill `tanstack-tools` is installed, and the router does not name it. Link it as `/tanstack-tools` where an agent needs it, or add it to `jarvis.codeStyle.ignore`.',
+          'The operator skill `tanstack-tools` is installed, and the router does not name it. Link it as `/tanstack-tools` where an agent needs it, or add it to `operator.codeStyle.ignore`.',
       },
     ])
   })
@@ -290,7 +290,7 @@ describe('settings', () => {
     expect(error._tag).toBe('Project.InvalidSettings')
     expect(Runtime.getErrorExitCode(error)).toBe(3)
     expect(error.message).toStartWith(
-      'The jarvis.codeStyle settings are not valid: '
+      'The operator.codeStyle settings are not valid: '
     )
   })
 

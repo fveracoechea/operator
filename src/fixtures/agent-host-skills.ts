@@ -34,7 +34,7 @@ const program = Effect.gen(function* () {
     .pipe(
       Effect.provideService(AgentHost.CreateHost, model.create),
       Effect.provideService(AgentHost.Skills, [skills]),
-      Effect.provideService(AgentHost.Logs, `${cwd}/.jarvis/agent-sessions`),
+      Effect.provideService(AgentHost.Logs, `${cwd}/.operator/agent-sessions`),
       Effect.provideService(DomainSpecificAgents.Directory, agents)
     )
   const requests = yield* model.requests

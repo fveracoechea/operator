@@ -10,7 +10,7 @@ import {
   spreadConfig,
 } from '../../fixtures/lint-project.ts'
 
-const INTERFACE = 'jarvis(module-interface)'
+const INTERFACE = 'operator(module-interface)'
 
 const SERVICE = `import type {MergeBaseInput} from './make.ts'
 
@@ -22,7 +22,7 @@ export interface GitShape {
   readonly mergeBase: (input: MergeBaseInput) => string
 }
 
-export class Git extends Context.Service<Git, GitShape>()('jarvis/modules/git/Git') {
+export class Git extends Context.Service<Git, GitShape>()('operator/modules/git/Git') {
   static readonly layer = Layer.effect(this, make)
 }
 
@@ -115,7 +115,7 @@ function modules(entries: Record<string, string>) {
   return files
 }
 
-describe('jarvis/module-interface, in the default layout', () => {
+describe('operator/module-interface, in the default layout', () => {
   let diagnostics: Diagnostic[] = []
 
   beforeAll(async () => {
@@ -162,16 +162,16 @@ describe('jarvis/module-interface, in the default layout', () => {
       ).toEndWith('See the `deep-modules` skill, topic `module-shape.md`.')
     expect(
       await Bun.file('skills/tooling/deep-modules/module-shape.md').text()
-    ).toContain('`jarvis/module-interface`')
+    ).toContain('`operator/module-interface`')
   })
 })
 
-describe('jarvis/module-interface, in a layout from settings.jarvis', () => {
+describe('operator/module-interface, in a layout from settings.operator', () => {
   test('it reads the entry names, module roots and exclusions', async () => {
     const project = await consumerProject({
       config: spreadConfig({
         settings: {
-          jarvis: {
+          operator: {
             projectRoot: 'web',
             moduleRoots: ['features'],
             libraryRoots: ['utils'],

@@ -334,7 +334,7 @@ function codeReview<I extends Codec, E, R>(
         yield* Console.log(`Draft: ${result.review}`)
         if (Option.isSome(config.pr))
           yield* Console.log(
-            `Approve and post: jarvis workflow ${name} --continue ${run.runId}`
+            `Approve and post: operator workflow ${name} --continue ${run.runId}`
           )
         return yield* Console.log(`Run folder: ${run.folder}`)
       })
@@ -367,7 +367,7 @@ function codeReview<I extends Codec, E, R>(
 }
 
 /**
- * The Workflows `jarvis workflow` runs, with rule-changes and adr-review
+ * The Workflows `operator workflow` runs, with rule-changes and adr-review
  * already built.
  */
 interface Workflows<
@@ -390,7 +390,7 @@ interface Workflows<
   readonly adrReview: AdrReview
 }
 
-/** `jarvis workflow <name>`: one hand-written subcommand per Workflow. */
+/** `operator workflow <name>`: one hand-written subcommand per Workflow. */
 export function workflow<
   I extends Codec,
   E,

@@ -20,7 +20,7 @@ The wire schemas and the module's expected failures live in private `schemas.ts`
 Framework-required server functions keep their named exports in `$functions.ts`.
 Internal sub-modules have their own export choices in [sub-modules.md](sub-modules.md).
 
-`jarvis/module-interface` reports a top-level module's entry that exports a function alone, a default export, `export *`, an unnamed or second interface, or a value re-exported from a file other than `schemas.ts` and `errors.ts`.
+`operator/module-interface` reports a top-level module's entry that exports a function alone, a default export, `export *`, an unnamed or second interface, or a value re-exported from a file other than `schemas.ts` and `errors.ts`.
 A type re-export from any file passes, such as `export type {MergeBaseInput} from './make.ts'`.
 
 | File                   | Holds                                                                                      | Environment                                     |
@@ -37,8 +37,8 @@ A server-only module is usually `main.ts`, because the HTTP routes that call it 
 An SPA module is `main.ts`, with a private `schemas.ts` for the responses it parses.
 `schemas.generated.ts` stays an entry file, because a generator writes it and nobody re-exports by hand.
 
-`jarvis structure` reports a folder under a module root that holds code and no object or framework entry as `missing-entry`, and a folder that holds only Schema entries passes.
-It reports code that no module, library, caller, route or tooling root of `settings.jarvis` holds as `misplaced-file`, such as a file directly in `src/modules/`, and `allowedFiles` lists an entry that sits outside them all, such as a bin.
+`operator structure` reports a folder under a module root that holds code and no object or framework entry as `missing-entry`, and a folder that holds only Schema entries passes.
+It reports code that no module, library, caller, route or tooling root of `settings.operator` holds as `misplaced-file`, such as a file directly in `src/modules/`, and `allowedFiles` lists an entry that sits outside them all, such as a bin.
 
 ### Let `$functions.ts` be the interface when every caller crosses the RPC
 
@@ -70,7 +70,7 @@ A `.generated.ts` suffix marks generated output, which nobody edits by hand.
 A `src/lib/` file owns nothing.
 It has no glossary noun, no Layer, no setting, no workflow step and no Schema that another file decodes, and it imports nothing from `src/modules/`.
 Anything with one of those is a module.
-`jarvis/lib-imports` reports a library file that imports any project file outside the library, a type import too.
+`operator/lib-imports` reports a library file that imports any project file outside the library, a type import too.
 It skips a library's test file, and an import of a file that holds no code, such as `package.json`.
 
 Each lib file exports one plain object, such as `Files` or `Subprocess`, the same shape a module's interface object has.
@@ -86,7 +86,7 @@ Avoid factories that only receive static imports and return methods around them.
 
 Construct genuine effect/IO adapters and initialize necessary data state where their ownership requires it.
 A database client constructor, a library class, or a `create`/`prepare` name is not itself a problem.
-The `jarvis/no-module-factory` lint rule that once banned every exported `create*` is retired for that reason, and an Effect service's `make` is this kind of constructor.
+The `operator/no-module-factory` lint rule that once banned every exported `create*` is retired for that reason, and an Effect service's `make` is this kind of constructor.
 [server-state.md](server-state.md) owns state lifetime and cleanup.
 [module-tests.md](module-tests.md) owns test seams.
 
@@ -234,10 +234,10 @@ The internal compound, its provider and its parts, follows the `react-compositio
 - An infrastructure module never imports a feature module.
 - A module imports the shared library (`src/lib`) and the app's shared components (`src/components`).
 - A module never imports a route or a handler. Routes and handlers are the callers.
-- A caller imports module entry files only, and never another caller. Jarvis's callers are its Commands, Hooks and Workflows, and only the CLI and OpenCode server targets import a Workflow.
+- A caller imports module entry files only, and never another caller. Operator's callers are its Commands, Hooks and Workflows, and only the CLI and OpenCode server targets import a Workflow.
 - A caller is one file. Every file under a caller root counts as its own caller, so code that a Command, a Hook or a Workflow shares with a second file moves into a module.
 
-`jarvis/caller-imports` holds the caller direction over the `callerRoots`, `workflowRoots` and `workflowCallers` that `settings.jarvis` lists, and a project that lists none gets no finding.
+`operator/caller-imports` holds the caller direction over the `callerRoots`, `workflowRoots` and `workflowCallers` that `settings.operator` lists, and a project that lists none gets no finding.
 A type import counts as an import, and so does a bare import of a root's folder, such as `import './workflows'`.
 
-`jarvis structure` reports a cycle between two modules, or between sibling sub-modules, as `module-cycle`, and names the import on each edge.
+`operator structure` reports a cycle between two modules, or between sibling sub-modules, as `module-cycle`, and names the import on each edge.

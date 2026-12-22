@@ -25,11 +25,11 @@ export interface ProjectShape {
 }
 
 /**
- * A Consumer Project: its root, its `jarvis` settings, its tool configs and
+ * A Consumer Project: its root, its `operator` settings, its tool configs and
  * its tests.
  */
 export class Project extends Context.Service<Project, ProjectShape>()(
-  'jarvis/modules/project/Project'
+  'operator/modules/project/Project'
 ) {
   static readonly layer = Layer.effect(
     this,

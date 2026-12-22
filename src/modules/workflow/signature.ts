@@ -11,7 +11,7 @@ const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Json))
  * A variable and never a flag, because every process on the machine can read
  * another's arguments.
  */
-const FromEnvironment = Config.option(Config.Redacted('JARVIS_RECORDS_KEY'))
+const FromEnvironment = Config.option(Config.Redacted('OPERATOR_RECORDS_KEY'))
 
 /**
  * The key that signs Step Records, or none when the variable is unset or

@@ -1,6 +1,6 @@
 # Vendor
 
-Skills that jarvis re-publishes to the Frontend team, unchanged: upstream ones, and Terzo ones another repo owns.
+Skills that operator re-publishes to the Frontend team, unchanged: upstream ones, and Terzo ones another repo owns.
 
 **This tree is generated. A hand edit is lost on the next sync.**
 `bun run sync:skills` deletes each `<slug>/` directory and writes it again from a pinned ref, so the only durable change is a change to `tooling/vendor-sources.ts`.
@@ -13,7 +13,7 @@ Every skill has exactly one home, so the upstream copy goes away in the same com
 That move changes the skill's published path, which a consumer project reads as a deletion, so it ships as a declared breaking change.
 
 A **source marked internal** is a Terzo repo rather than an upstream, and its entry below carries no licence link where every other one does.
-The requirement exists so jarvis cannot re-publish prose it has no right to or cannot attribute, and a Terzo repo vendored into a Terzo repo has no third party to attribute.
+The requirement exists so operator cannot re-publish prose it has no right to or cannot attribute, and a Terzo repo vendored into a Terzo repo has no third party to attribute.
 Change such a skill in the repo that owns it and bump the ref here; dropping it from the allowlist to author a copy would put the same prose in two Terzo repos.
 
 `bun run lint:skills` checks vendored skills for a hard-coded package runner the same way it checks authored ones, because a consumer may be on Bun or on npm.

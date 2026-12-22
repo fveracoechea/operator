@@ -120,8 +120,8 @@ export const make = Effect.gen(function* () {
       file: config.value,
       key: 'settings',
     })
-    if (!Predicate.hasProperty(settings, 'jarvis')) return Option.none()
-    const decoded = yield* decodeLayout(settings.jarvis).pipe(
+    if (!Predicate.hasProperty(settings, 'operator')) return Option.none()
+    const decoded = yield* decodeLayout(settings.operator).pipe(
       Effect.mapError(
         error =>
           new InvalidLayout({config: config.value, reason: error.message})

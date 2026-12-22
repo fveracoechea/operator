@@ -11,7 +11,7 @@ import {structure} from './structure.ts'
 
 const layer = Layer.mergeAll(Structure.layer, BunServices.layer)
 
-/** Each finding line of `jarvis structure` on `root`. */
+/** Each finding line of `operator structure` on `root`. */
 function structureFindings(root: string) {
   return findings({command: structure, argv: ['--project', root]})
 }
@@ -155,7 +155,7 @@ describe('module-name', () => {
           'src/modules/utils: module-name',
         ])
         expect(messages(found, 'module-name')).toEqual([
-          '`utils` is neither a glossary term nor a listed capability, and `GLOSSARY.md` has no such term. Name a feature by its glossary term in kebab case, singular or plural, or list a capability under `capabilities` in `settings.jarvis`. See the deep-modules skill, `domain-driven-design.md`.',
+          '`utils` is neither a glossary term nor a listed capability, and `GLOSSARY.md` has no such term. Name a feature by its glossary term in kebab case, singular or plural, or list a capability under `capabilities` in `settings.operator`. See the deep-modules skill, `domain-driven-design.md`.',
         ])
       }),
     }))

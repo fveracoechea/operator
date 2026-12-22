@@ -67,7 +67,7 @@ describe('the structure check, after a successful edit', () => {
       }),
     }))
 
-  test('an edit whose arguments are not the shape jarvis supports fails, naming the tool', async () =>
+  test('an edit whose arguments are not the shape operator supports fails, naming the tool', async () =>
     EffectTest.runLive({
       effect: Effect.gen(function* () {
         const got = yield* outcomes({
@@ -78,7 +78,7 @@ describe('the structure check, after a successful edit', () => {
         })
         expect(verdicts(got)).toEqual(['failed'])
         expect(reasons(got)).toContain(
-          'write arguments are not the shape jarvis supports: '
+          'write arguments are not the shape operator supports: '
         )
       }),
     }))
@@ -98,20 +98,22 @@ describe('the structure check, after a successful edit', () => {
   test('a check that cannot run is logged, and the result stays intact', async () =>
     EffectTest.runLive({
       effect: Effect.gen(function* () {
-        const {calls, jarvisLogs} = yield* served({
-          files: {'package.json': '{"jarvis": {"structure": {"exempt": "x"}}}'},
+        const {calls, operatorLogs} = yield* served({
+          files: {
+            'package.json': '{"operator": {"structure": {"exempt": "x"}}}',
+          },
         })
         const ran = yield* calls([write('src/lib/tests/b.test.ts')])
         expect(verdicts(ran.outcomes)).toEqual(['ran'])
         expect(texts(ran.outcomes)[0]).not.toContain('\n\n')
-        expect(jarvisLogs().map(entry => entry.level)).toEqual(['Warn'])
-        expect(jarvisLogs()[0]?.message).toStartWith(
-          'jarvis: structure: could not check: '
+        expect(operatorLogs().map(entry => entry.level)).toEqual(['Warn'])
+        expect(operatorLogs()[0]?.message).toStartWith(
+          'operator: structure: could not check: '
         )
       }),
     }))
 
-  test('an edit whose arguments are not the shape jarvis supports fails with both checks disabled too', async () =>
+  test('an edit whose arguments are not the shape operator supports fails with both checks disabled too', async () =>
     EffectTest.runLive({
       effect: Effect.gen(function* () {
         const got = yield* outcomes({
@@ -123,7 +125,7 @@ describe('the structure check, after a successful edit', () => {
         })
         expect(verdicts(got)).toEqual(['failed'])
         expect(reasons(got)).toContain(
-          'write arguments are not the shape jarvis supports: '
+          'write arguments are not the shape operator supports: '
         )
       }),
     }))
@@ -131,7 +133,7 @@ describe('the structure check, after a successful edit', () => {
   test('a check that dies of a defect is logged, and the edit does not fail', async () =>
     EffectTest.runLive({
       effect: Effect.gen(function* () {
-        const {directory, calls, jarvisLogs} = yield* served({
+        const {directory, calls, operatorLogs} = yield* served({
           files: {'package.json': '{}'},
           options: {disable: ['code-style']},
         })
@@ -142,9 +144,9 @@ describe('the structure check, after a successful edit', () => {
         const ran = yield* calls([write('src/lib/tests/b.test.ts')])
         expect(verdicts(ran.outcomes)).toEqual(['ran'])
         expect(texts(ran.outcomes)[0]).not.toContain('\n\n')
-        expect(jarvisLogs().map(entry => entry.level)).toEqual(['Warn'])
-        expect(jarvisLogs()[0]?.message).toStartWith(
-          'jarvis: structure: could not check: '
+        expect(operatorLogs().map(entry => entry.level)).toEqual(['Warn'])
+        expect(operatorLogs()[0]?.message).toStartWith(
+          'operator: structure: could not check: '
         )
       }),
     }))

@@ -224,7 +224,7 @@ describe('Files', () => {
             'real/../linked/inner',
             'loop/x.md',
             'loop',
-            '/jarvis-missing-top/x.md',
+            '/operator-missing-top/x.md',
             '/',
           ],
           path => Files.canonical({root, path}),
@@ -237,7 +237,7 @@ describe('Files', () => {
           `${top}/real/inner`,
           `${top}/loop/x.md`,
           `${top}/loop`,
-          '/jarvis-missing-top/x.md',
+          '/operator-missing-top/x.md',
           '/',
         ])
       }),
@@ -248,11 +248,11 @@ describe('Files', () => {
       effect: Effect.gen(function* () {
         const root = yield* Files.tempFolder
         yield* Files.writePrivate({
-          path: `${root}/state/jarvis/grant`,
+          path: `${root}/state/operator/grant`,
           text: '',
         })
         const modes = yield* Effect.forEach(
-          ['state', 'state/jarvis', 'state/jarvis/grant'],
+          ['state', 'state/operator', 'state/operator/grant'],
           path =>
             Effect.promise(async () => Bun.file(`${root}/${path}`).stat()).pipe(
               Effect.map(({mode}) => mode.toString(8).slice(-3))
@@ -328,7 +328,7 @@ describe('Files', () => {
         Bun.env.TMPDIR = system
         yield* Subprocess.run({cmd: ['chmod', '755', parent]})
         const folder = Exit.isSuccess(exit) ? exit.value : 'the work failed'
-        expect(folder).toStartWith(`${parent}/jarvis-`)
+        expect(folder).toStartWith(`${parent}/operator-`)
       }),
     }))
 })

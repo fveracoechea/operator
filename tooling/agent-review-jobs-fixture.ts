@@ -34,7 +34,7 @@ export function sh(cwd: string, script: string) {
 }
 
 export function manifest(version: string) {
-  return JSON.stringify({name: '@terzo-ai/jarvis', version})
+  return JSON.stringify({name: '@fveracoechea/operator', version})
 }
 
 /**
@@ -58,7 +58,7 @@ export interface ScriptInput {
 /** Runs one action script as its step does, with a fresh GITHUB_OUTPUT. */
 export async function runScript(input: ScriptInput): Promise<Script> {
   const {script, cwd, env, bin} = input
-  const dir = temp('jarvis-step-')
+  const dir = temp('operator-step-')
   const output = join(dir, 'output.txt')
   writeFileSync(output, '')
   const child = Bun.spawn(['bash', join(repoRoot, script)], {
@@ -89,7 +89,7 @@ export async function runScript(input: ScriptInput): Promise<Script> {
 
 /** A folder of fake programs, each a bash script. */
 export function fakes(programs: Record<string, string>) {
-  const bin = temp('jarvis-bin-')
+  const bin = temp('operator-bin-')
   for (const [name, body] of Object.entries(programs)) {
     const path = join(bin, name)
     writeFileSync(path, `#!/usr/bin/env bash\n${body}\n`)
@@ -99,8 +99,8 @@ export function fakes(programs: Record<string, string>) {
 }
 
 export function checkout(edit: boolean) {
-  const cwd = temp('jarvis-pull-')
-  const remote = temp('jarvis-pull-remote-')
+  const cwd = temp('operator-pull-')
+  const remote = temp('operator-pull-remote-')
   sh(
     cwd,
     [

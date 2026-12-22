@@ -41,14 +41,14 @@ function layerFor(seen: Recorded) {
   )
 }
 
-interface JarvisInput {
+interface OperatorInput {
   readonly cwd: string
   readonly argv: readonly string[]
 }
 
-/** `jarvis workflow <argv>` run in `cwd`. */
-const jarvis = Effect.fn('PullRequestCommandTest.jarvis')(function* (
-  input: JarvisInput
+/** `operator workflow <argv>` run in `cwd`. */
+const operator = Effect.fn('PullRequestCommandTest.operator')(function* (
+  input: OperatorInput
 ) {
   const {cwd, argv} = input
   yield* Command.runWith(
@@ -65,11 +65,11 @@ const jarvis = Effect.fn('PullRequestCommandTest.jarvis')(function* (
   )
 })
 
-/** The validation messages `jarvis workflow <argv>` fails with. */
+/** The validation messages `operator workflow <argv>` fails with. */
 const failure = Effect.fn('PullRequestCommandTest.failure')(function* (
-  input: JarvisInput
+  input: OperatorInput
 ) {
-  const error = yield* jarvis(input).pipe(Effect.flip)
+  const error = yield* operator(input).pipe(Effect.flip)
   return 'errors' in error
     ? error.errors.map(({message}) => message).join('\n')
     : String(error)
@@ -81,23 +81,23 @@ function recorded(): Recorded {
   return {calls: [], posted: []}
 }
 
-describe('jarvis workflow code-review --pr', () => {
+describe('operator workflow code-review --pr', () => {
   test('stops awaiting approval, and prints how to approve and post', async () => {
     const seen = recorded()
     await EffectTest.run({
       layer: layerFor(seen),
       effect: Effect.gen(function* () {
         const cwd = yield* pulled
-        yield* jarvis({
+        yield* operator({
           cwd,
           argv: ['code-review', '--pr', '7', '--run-id', 'r1'],
         })
         const lines = yield* TestConsole.logLines
         expect(lines).toEqual([
           'code-review found 1 blocker and 1 nice to have from 5 of 5 Reviewers, so the draft requests changes.',
-          `Draft: ${cwd}/.jarvis/runs/r1/review.md`,
-          'Approve and post: jarvis workflow code-review --continue r1',
-          `Run folder: ${cwd}/.jarvis/runs/r1`,
+          `Draft: ${cwd}/.operator/runs/r1/review.md`,
+          'Approve and post: operator workflow code-review --continue r1',
+          `Run folder: ${cwd}/.operator/runs/r1`,
         ])
         expect(seen.posted).toEqual([])
       }),
@@ -110,7 +110,7 @@ describe('jarvis workflow code-review --pr', () => {
       layer: layerFor(seen),
       effect: Effect.gen(function* () {
         const cwd = yield* pulled
-        yield* jarvis({
+        yield* operator({
           cwd,
           argv: [
             'code-review',
@@ -126,7 +126,7 @@ describe('jarvis workflow code-review --pr', () => {
         const lines = yield* TestConsole.logLines
         expect(lines).toEqual([
           'code-review posted a review that only comments, with 2 inline comments: https://github.com/o/r/pull/7#pullrequestreview-1',
-          `Run folder: ${cwd}/.jarvis/runs/r2`,
+          `Run folder: ${cwd}/.operator/runs/r2`,
         ])
         expect(seen.posted[0]?.review.event).toBe('COMMENT')
       }),
@@ -139,12 +139,12 @@ describe('jarvis workflow code-review --pr', () => {
       layer: layerFor(seen),
       effect: Effect.gen(function* () {
         const cwd = yield* pulled
-        yield* jarvis({
+        yield* operator({
           cwd,
           argv: ['code-review', '--pr', '7', '--run-id', 'r3'],
         })
         const result = yield* Files.readText(
-          `${cwd}/.jarvis/runs/r3/result.json`
+          `${cwd}/.operator/runs/r3/result.json`
         )
         const nice =
           /"fingerprint": "([0-9a-f]{12})"[^}]*"tier": "nice-to-have"/su.exec(
@@ -153,7 +153,7 @@ describe('jarvis workflow code-review --pr', () => {
         const approval = yield* encodeDecision({
           keep: nice === undefined ? [] : [FindingId.make(nice)],
         })
-        yield* jarvis({
+        yield* operator({
           cwd,
           argv: ['code-review', '--continue', 'r3', '--approval', approval],
         })
@@ -171,7 +171,7 @@ describe('jarvis workflow code-review --pr', () => {
       layer: layerFor(seen),
       effect: Effect.gen(function* () {
         const cwd = yield* pulled
-        yield* jarvis({
+        yield* operator({
           cwd,
           argv: ['code-review', '--pr', '7', '--run-id', 'r4'],
         })
@@ -179,7 +179,7 @@ describe('jarvis workflow code-review --pr', () => {
         yield* TestTerminal.inputKey('down')
         yield* TestTerminal.inputKey('enter')
         yield* TestTerminal.inputKey('enter')
-        yield* jarvis({cwd, argv: ['code-review', '--continue', 'r4']})
+        yield* operator({cwd, argv: ['code-review', '--continue', 'r4']})
         expect(seen.posted).toHaveLength(1)
         expect(seen.posted[0]?.review.event).toBe('REQUEST_CHANGES')
         expect(seen.posted[0]?.review.comments.map(({path}) => path)).toEqual([
@@ -190,7 +190,7 @@ describe('jarvis workflow code-review --pr', () => {
   })
 })
 
-describe('jarvis workflow code-review flag checks', () => {
+describe('operator workflow code-review flag checks', () => {
   test.each([
     [['--post'], '--post posts to a pull request, so it needs --pr.'],
     [['--pr', '7', '--base', 'main'], 'so it takes no --base'],
@@ -206,7 +206,7 @@ describe('jarvis workflow code-review flag checks', () => {
       effect: Effect.gen(function* () {
         const cwd = yield* pulled
         const text = yield* failure({cwd, argv: ['code-review', ...flags]})
-        const runs = yield* Files.exists(`${cwd}/.jarvis/runs`)
+        const runs = yield* Files.exists(`${cwd}/.operator/runs`)
         expect(text).toContain(message)
         expect(runs).toBe(false)
         expect(seen.calls).toEqual([])
@@ -228,7 +228,7 @@ describe('jarvis workflow code-review flag checks', () => {
             '{"target": {"_tag": "WorkingTree"}, "post": true}',
           ],
         })
-        const runs = yield* Files.exists(`${cwd}/.jarvis/runs`)
+        const runs = yield* Files.exists(`${cwd}/.operator/runs`)
         expect(text).toContain('--post posts to a pull request')
         expect(runs).toBe(false)
       }),

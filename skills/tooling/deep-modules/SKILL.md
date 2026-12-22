@@ -60,4 +60,4 @@ The entry files differ, and [module-shape.md](module-shape.md) lists the set for
 - **Naming a module from the glossary, drawing a bounded context, or choosing a Repository, Aggregate or Domain Event**: [domain-driven-design.md](domain-driven-design.md).
 
 A TanStack Start server function inside a module, with its `$` name, its validator and its envelope, is in the `tanstack-tools` skill, topic `start-server-functions.md`.
-Moving an existing repo onto this layout, and then onto Effect, one module at a time, is in jarvis's [`docs/migrating-modules.md`](https://github.com/terzo-ai/jarvis/blob/main/docs/migrating-modules.md).
+Moving an existing repo onto this layout, and then onto Effect, one module at a time, is in operator's [`docs/migrating-modules.md`](https://github.com/fveracoechea/operator/blob/main/docs/migrating-modules.md).

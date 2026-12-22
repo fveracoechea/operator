@@ -1,6 +1,6 @@
 name: oxlint rule drift
 
-# Jarvis dogfoods its own action. Not a required check: it runs the action from
+# Operator dogfoods its own action. Not a required check: it runs the action from
 # this pull request's tree, which is the one place the action's code is the
 # thing under review.
 

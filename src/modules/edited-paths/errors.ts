@@ -8,6 +8,6 @@ export class MalformedEdit extends Schema.TaggedError<MalformedEdit>()(
   }
 ) {
   override get message() {
-    return `${this.tool} arguments are not the shape jarvis supports: ${this.reason}`
+    return `${this.tool} arguments are not the shape operator supports: ${this.reason}`
   }
 }

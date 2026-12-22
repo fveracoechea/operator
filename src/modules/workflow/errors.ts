@@ -43,7 +43,7 @@ export class SpawnFailed extends Schema.TaggedError<SpawnFailed>()(
   }
 ) {
   override get message() {
-    return `jarvis workflow ${this.workflow} exited with ${this.exitCode}: ${this.stderr.trim()}`
+    return `operator workflow ${this.workflow} exited with ${this.exitCode}: ${this.stderr.trim()}`
   }
 }
 

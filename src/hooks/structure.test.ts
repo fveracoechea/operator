@@ -148,7 +148,7 @@ describe('the structure Hook', () => {
   test('bad settings allow the edit, with one line on stderr', async () => {
     const {contexts, stderr} = await printed({
       files: {
-        'package.json': '{"jarvis": {"structure": {"exempt": "x"}}}',
+        'package.json': '{"operator": {"structure": {"exempt": "x"}}}',
         'src/lib/tests/a.test.ts': '',
       },
       event: edited('src/lib/tests/a.test.ts'),

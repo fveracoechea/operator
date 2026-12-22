@@ -10,7 +10,7 @@ import {ModelSource} from './schemas.ts'
  * host that never sets it fails safe.
  */
 export const CurrentProfile = Context.Reference<ProfileName>(
-  'jarvis/modules/domain-specific-agents/Profile',
+  'operator/modules/domain-specific-agents/Profile',
   {defaultValue: () => 'ci'}
 )
 
@@ -19,21 +19,21 @@ export const CurrentProfile = Context.Reference<ProfileName>(
  * that never sets it runs the model its agent file names.
  */
 export const CurrentModelSource = Context.Reference<ModelSource>(
-  'jarvis/modules/domain-specific-agents/ModelSource',
+  'operator/modules/domain-specific-agents/ModelSource',
   {defaultValue: () => 'api-key'}
 )
 
 /**
- * `JARVIS_MODEL_SOURCE`, which fails on a value that is not a Model Source, so
- * a typo never picks who pays.
+ * `OPERATOR_MODEL_SOURCE`, which fails on a value that is not a Model Source,
+ * so a typo never picks who pays.
  */
 export const ModelSourceVariable = Config.Literals(
   ModelSource.literals,
-  'JARVIS_MODEL_SOURCE'
+  'OPERATOR_MODEL_SOURCE'
 )
 
-/** The folder of agent files, jarvis's own `opencode/agents/` by default. */
+/** The folder of agent files, operator's own `opencode/agents/` by default. */
 export const Directory = Context.Reference<string>(
-  'jarvis/modules/domain-specific-agents/Directory',
+  'operator/modules/domain-specific-agents/Directory',
   {defaultValue: () => `${PackageRoot.path}/opencode/agents`}
 )

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs one agent review job's Steps of the code-review Workflow, from the
-# installed jarvis release, in the pull request checkout, with the ci Profile.
+# installed operator release, in the pull request checkout, with the ci Profile.
 #
 # The run gets an empty HOME and no bunfig or .env from the checkout. Git
 # fetches through gh with GH_TOKEN, so no token lands in .git/config, where a
@@ -9,36 +9,36 @@
 # checks or after its last Round, passes the job with stopped=true.
 #
 # The checkout is the pull request's, and it must not supply what the job
-# trusts. A linked .jarvis, step-records or runs folder would put the Step
+# trusts. A linked .operator, step-records or runs folder would put the Step
 # Records where a mutation shard's artifact is downloaded, and a run folder
 # already there would pass its result.json for this run's. Either fails the
 # job.
 #
-# With JARVIS_RECORDS_KEY the run signs each Step Record it writes and replays
-# only a signed one. jarvis reads the key from the environment, never from a
+# With OPERATOR_RECORDS_KEY the run signs each Step Record it writes and replays
+# only a signed one. operator reads the key from the environment, never from a
 # flag. A release from before signed records would ignore the key and replay
 # any record, so it fails the job, as does a key short enough to guess.
 set -euo pipefail
 
-for path in .jarvis .jarvis/step-records .jarvis/runs; do
+for path in .operator .operator/step-records .operator/runs; do
 	if [ -L "$path" ]; then
-		echo "::error title=Agent review::The checkout holds $path as a link. A round keeps its Step Records and runs in the checkout's own .jarvis folder, so remove the link from the pull request."
+		echo "::error title=Agent review::The checkout holds $path as a link. A round keeps its Step Records and runs in the checkout's own .operator folder, so remove the link from the pull request."
 		exit 1
 	fi
 done
-folder=".jarvis/runs/$RUN_ID"
+folder=".operator/runs/$RUN_ID"
 if [ -e "$folder" ] || [ -L "$folder" ]; then
-	echo "::error title=Agent review::The checkout already holds $folder, which only the job's own run writes. Remove .jarvis/runs from the pull request."
+	echo "::error title=Agent review::The checkout already holds $folder, which only the job's own run writes. Remove .operator/runs from the pull request."
 	exit 1
 fi
 
-if [ -n "${JARVIS_RECORDS_KEY:-}" ]; then
-	if [ "${#JARVIS_RECORDS_KEY}" -lt 32 ]; then
+if [ -n "${OPERATOR_RECORDS_KEY:-}" ]; then
+	if [ "${#OPERATOR_RECORDS_KEY}" -lt 32 ]; then
 		echo "::error title=Agent review::AGENT_REVIEW_RECORDS_KEY is shorter than 32 characters. Set it to the output of: openssl rand -hex 32"
 		exit 1
 	fi
-	if ! grep -qsF JARVIS_RECORDS_KEY "$JARVIS_ROOT/src/modules/workflow/signature.ts"; then
-		echo "::error title=Agent review::AGENT_REVIEW_RECORDS_KEY is set, and this round's jarvis release is from before signed Step Records, so it would replay an unsigned record. Remove the secret from both callers until the round runs a release that signs."
+	if ! grep -qsF OPERATOR_RECORDS_KEY "$OPERATOR_ROOT/src/modules/workflow/signature.ts"; then
+		echo "::error title=Agent review::AGENT_REVIEW_RECORDS_KEY is set, and this round's operator release is from before signed Step Records, so it would replay an unsigned record. Remove the secret from both callers until the round runs a release that signs."
 		exit 1
 	fi
 fi
@@ -48,7 +48,7 @@ rm -rf "$home"
 mkdir -p "$home"
 bunfig="$RUNNER_TEMP/agent-review-bunfig.toml"
 : >"$bunfig"
-JARVIS="$JARVIS_ROOT/$(jq -r '.bin.jarvis' "$JARVIS_ROOT/package.json")"
+OPERATOR="$OPERATOR_ROOT/$(jq -r '.bin.operator' "$OPERATOR_ROOT/package.json")"
 
 flags=()
 if [ "$HAND_OFF" = true ]; then flags+=(--hand-off); fi
@@ -60,7 +60,7 @@ HOME="$home" \
 	GIT_CONFIG_COUNT=1 \
 	GIT_CONFIG_KEY_0=credential.helper \
 	GIT_CONFIG_VALUE_0='!gh auth git-credential' \
-	bun --no-env-file --config="$bunfig" "$JARVIS" workflow code-review --profile ci \
+	bun --no-env-file --config="$bunfig" "$OPERATOR" workflow code-review --profile ci \
 	--input "$INPUT" --run-id "$RUN_ID" --steps "$STEPS" ${flags[@]+"${flags[@]}"} ||
 	code=$?
 

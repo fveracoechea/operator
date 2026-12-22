@@ -8,7 +8,7 @@ import {PackageRoot} from '../../src/lib/package-root.ts'
 import {Review} from '../../src/modules/review/main.ts'
 import {Skills} from '../../src/modules/skills/main.ts'
 
-const JARVIS = 'terzo-ai/jarvis'
+const OPERATOR = 'fveracoechea/operator'
 const SERVER = 'https://github.com'
 
 /** A cited rule's key without a ref, its link, and the repository it is in. */
@@ -61,11 +61,11 @@ interface PlacedInput extends RuleOfInput {
 }
 
 /**
- * The jarvis file an Agent Directory's copy of a jarvis skill came from, and
- * none for a file jarvis's skill of that name does not hold, which is a
+ * The operator file an Agent Directory's copy of an operator skill came from,
+ * and none for a file operator's skill of that name does not hold, which is a
  * project's own skill.
  */
-function jarvisFile(known: Known, path: string) {
+function operatorFile(known: Known, path: string) {
   const directory = Skills.agentDirectories.find(dir =>
     path.startsWith(`${dir}/`)
   )
@@ -84,10 +84,10 @@ function placed(known: Known, input: PlacedInput): RuleLink {
       : rule.label === path
         ? ''
         : `#${known.anchors.get(rule.label) ?? ''}`
-  const jarvis = jarvisFile(known, path)
-  const repo = jarvis === undefined ? input.repo : JARVIS
-  const file = jarvis ?? path
-  const ref = jarvis === undefined ? 'HEAD' : 'main'
+  const operator = operatorFile(known, path)
+  const repo = operator === undefined ? input.repo : OPERATOR
+  const file = operator ?? path
+  const ref = operator === undefined ? 'HEAD' : 'main'
   return {
     key: `${repo}/${file}${anchor}`,
     url: `${SERVER}/${repo}/blob/${ref}/${encodePath(file)}${anchor}`,
@@ -117,7 +117,7 @@ function citedRules(pulls: readonly LedgerPull[]) {
   )
 }
 
-const jarvisSkills = Effect.gen(function* () {
+const operatorSkills = Effect.gen(function* () {
   const files = yield* Files.glob({
     cwd: `${PackageRoot.path}/skills`,
     pattern: '**/*',
@@ -134,9 +134,10 @@ const jarvisSkills = Effect.gen(function* () {
 })
 
 /**
- * The lookup of where each cited rule lives, which maps a jarvis skill a Round
- * cites from an Agent Directory back to its file in jarvis, so it keys as the
- * old poster's link to that file did and its counts join across the cutover.
+ * The lookup of where each cited rule lives, which maps an operator skill a
+ * Round cites from an Agent Directory back to its file in operator, so it keys
+ * as the old poster's link to that file did and its counts join across the
+ * cutover.
  *
  * @see tooling/README.md, section `review-ledger/rules.ts`
  */
@@ -155,7 +156,7 @@ export const ruleLinks = Effect.fn('ReviewLedger.ruleLinks')(function* (
     Effect.map(skills.anchor({heading}), anchor => [heading, anchor] as const)
   )
   const known: Known = {
-    ...(yield* jarvisSkills),
+    ...(yield* operatorSkills),
     anchors: new Map(anchors),
   }
   return ((input: RuleOfInput) => ruleOf(known, input)) satisfies RuleLinks

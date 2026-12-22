@@ -23,29 +23,29 @@ import {
 import {repoRoot} from './skill-tree.ts'
 
 /**
- * The file the run script reads to tell that a jarvis release signs Step
+ * The file the run script reads to tell that an operator release signs Step
  * Records.
  */
 const SIGNING = 'src/modules/workflow/signature.ts'
 
 describe('a job runs its Steps of the Workflow', () => {
   function release(files: Record<string, string>, exit: number) {
-    const root = temp('jarvis-release-')
+    const root = temp('operator-release-')
     writeFileSync(
       join(root, 'package.json'),
-      JSON.stringify({bin: {jarvis: './src/cli.ts'}})
+      JSON.stringify({bin: {operator: './src/cli.ts'}})
     )
     mkdirSync(dirname(join(root, SIGNING)), {recursive: true})
     const writes = Object.entries(files).map(
       ([name, text]) =>
-        `printf '%s\\n' '${text}' > ".jarvis/runs/$RUN_ID/${name}"`
+        `printf '%s\\n' '${text}' > ".operator/runs/$RUN_ID/${name}"`
     )
     const bin = fakes({
       bun: [
         'printf "%s\\n" "$@" > "$RUNNER_TEMP/argv"',
         'printf "%s" "$HOME" > "$RUNNER_TEMP/home"',
-        'printf "%s" "${JARVIS_RECORDS_KEY:-}" > "$RUNNER_TEMP/records-key"',
-        'mkdir -p ".jarvis/runs/$RUN_ID"',
+        'printf "%s" "${OPERATOR_RECORDS_KEY:-}" > "$RUNNER_TEMP/records-key"',
+        'mkdir -p ".operator/runs/$RUN_ID"',
         ...writes,
         `exit ${exit}`,
       ].join('\n'),
@@ -61,7 +61,7 @@ describe('a job runs its Steps of the Workflow', () => {
     RUN_ID: 'plan',
     GH_TOKEN: '',
     ANTHROPIC_API_KEY: '',
-    JARVIS_RECORDS_KEY: '',
+    OPERATOR_RECORDS_KEY: '',
   }
 
   const RECORDS_KEY = 'f'.repeat(64)
@@ -79,13 +79,13 @@ describe('a job runs its Steps of the Workflow', () => {
     if (input.signs === true)
       writeFileSync(
         join(root, SIGNING),
-        "Config.Redacted('JARVIS_RECORDS_KEY')\n"
+        "Config.Redacted('OPERATOR_RECORDS_KEY')\n"
       )
     return runScript({
       script: '.github/actions/agent-review-run/run.sh',
-      cwd: input.cwd ?? temp('jarvis-checkout-'),
+      cwd: input.cwd ?? temp('operator-checkout-'),
       bin,
-      env: {...ENV, JARVIS_ROOT: root, ...input.env},
+      env: {...ENV, OPERATOR_ROOT: root, ...input.env},
     }).then(result => ({...result, root}))
   }
 
@@ -145,27 +145,27 @@ describe('a job runs its Steps of the Workflow', () => {
     )
   })
 
-  test('a run folder the checkout already holds fails the job before jarvis runs, whatever its result.json says', async () => {
-    const cwd = temp('jarvis-checkout-')
-    mkdirSync(join(cwd, '.jarvis/runs/plan'), {recursive: true})
+  test('a run folder the checkout already holds fails the job before operator runs, whatever its result.json says', async () => {
+    const cwd = temp('operator-checkout-')
+    mkdirSync(join(cwd, '.operator/runs/plan'), {recursive: true})
     writeFileSync(
-      join(cwd, '.jarvis/runs/plan/result.json'),
+      join(cwd, '.operator/runs/plan/result.json'),
       '{"_tag":"Stopped","reason":{"_tag":"ChecksNotPassed"}}'
     )
     const result = await run({files: {}, exit: 1, cwd})
     expect(result.exitCode).toBe(1)
     expect(result.outputs).toEqual({})
     expect(result.stdout).toContain(
-      '::error title=Agent review::The checkout already holds .jarvis/runs/plan'
+      '::error title=Agent review::The checkout already holds .operator/runs/plan'
     )
     expect(existsSync(join(result.temp, 'argv'))).toBe(false)
   })
 
-  test.each(['.jarvis', '.jarvis/step-records', '.jarvis/runs'])(
-    'a checkout that holds %s as a link fails the job before jarvis runs',
+  test.each(['.operator', '.operator/step-records', '.operator/runs'])(
+    'a checkout that holds %s as a link fails the job before operator runs',
     async path => {
-      const cwd = temp('jarvis-checkout-')
-      const elsewhere = temp('jarvis-elsewhere-')
+      const cwd = temp('operator-checkout-')
+      const elsewhere = temp('operator-elsewhere-')
       mkdirSync(join(cwd, path, '..'), {recursive: true})
       symlinkSync(elsewhere, join(cwd, path))
       const result = await run({files: {}, exit: 0, cwd})
@@ -181,7 +181,7 @@ describe('a job runs its Steps of the Workflow', () => {
     const result = await run({
       files: {},
       exit: 0,
-      env: {JARVIS_RECORDS_KEY: RECORDS_KEY},
+      env: {OPERATOR_RECORDS_KEY: RECORDS_KEY},
       signs: true,
     })
     expect(result.exitCode).toBe(0)
@@ -194,25 +194,25 @@ describe('a job runs its Steps of the Workflow', () => {
     expect(result.stdout).not.toContain(RECORDS_KEY)
   })
 
-  test('with a records key, a jarvis release from before signed records fails the job before jarvis runs', async () => {
+  test('with a records key, an operator release from before signed records fails the job before operator runs', async () => {
     const result = await run({
       files: {},
       exit: 0,
-      env: {JARVIS_RECORDS_KEY: RECORDS_KEY},
+      env: {OPERATOR_RECORDS_KEY: RECORDS_KEY},
     })
     expect(result.exitCode).toBe(1)
     expect(result.stdout).toContain(
-      "::error title=Agent review::AGENT_REVIEW_RECORDS_KEY is set, and this round's jarvis release is from before signed Step Records"
+      "::error title=Agent review::AGENT_REVIEW_RECORDS_KEY is set, and this round's operator release is from before signed Step Records"
     )
     expect(result.stdout).not.toContain(RECORDS_KEY)
     expect(existsSync(join(result.temp, 'argv'))).toBe(false)
   })
 
-  test('a records key shorter than 32 characters fails the job before jarvis runs', async () => {
+  test('a records key shorter than 32 characters fails the job before operator runs', async () => {
     const result = await run({
       files: {},
       exit: 0,
-      env: {JARVIS_RECORDS_KEY: 'f'.repeat(31)},
+      env: {OPERATOR_RECORDS_KEY: 'f'.repeat(31)},
       signs: true,
     })
     expect(result.exitCode).toBe(1)
@@ -244,16 +244,16 @@ describe('a job runs its Steps of the Workflow', () => {
 })
 
 describe('a job that holds the records key', () => {
-  test('this checkout is a jarvis release that signs, where the run script looks for it', () => {
+  test('this checkout is an operator release that signs, where the run script looks for it', () => {
     expect(readFileSync(join(repoRoot, SIGNING), 'utf8')).toContain(
-      "Config.Redacted('JARVIS_RECORDS_KEY')"
+      "Config.Redacted('OPERATOR_RECORDS_KEY')"
     )
     expect(
       readFileSync(
         join(repoRoot, '.github/actions/agent-review-run/run.sh'),
         'utf8'
       )
-    ).toContain(`grep -qsF JARVIS_RECORDS_KEY "$JARVIS_ROOT/${SIGNING}"`)
+    ).toContain(`grep -qsF OPERATOR_RECORDS_KEY "$OPERATOR_ROOT/${SIGNING}"`)
   })
 })
 
@@ -265,7 +265,7 @@ describe('the plan job builds the input every job of the round passes', () => {
     RUN_ID: '9001',
     BASE_SHA: pull.base,
     HEAD_SHA: pull.head,
-    JARVIS_VERSION: '3.0.0',
+    OPERATOR_VERSION: '3.0.0',
     ACTION_ROOT: repoRoot,
     PROJECT_CONTEXT: '',
     ACCESSIBILITY_PROJECT_CONTEXT: String(
@@ -291,7 +291,7 @@ describe('the plan job builds the input every job of the round passes', () => {
   }
 
   function plan(env: Record<string, string>) {
-    const out = join(temp('jarvis-plan-'), 'plan')
+    const out = join(temp('operator-plan-'), 'plan')
     return runScript({
       script: '.github/actions/agent-review-plan/input.sh',
       cwd: pull.cwd,
@@ -311,7 +311,7 @@ describe('the plan job builds the input every job of the round passes', () => {
     expect(readFileSync(join(result.out, 'input.json'), 'utf8')).toBe(
       `${result.outputs.input}\n`
     )
-    expect(readFileSync(join(result.out, 'jarvis-version'), 'utf8')).toBe(
+    expect(readFileSync(join(result.out, 'operator-version'), 'utf8')).toBe(
       '3.0.0\n'
     )
   })
@@ -341,14 +341,14 @@ describe('the plan job builds the input every job of the round passes', () => {
 
   test("it runs none of the pull request's code: no bunfig preload and no .env from the checkout", async () => {
     const hostile = checkout(false)
-    const pwned = join(temp('jarvis-pwned-'), 'pwned')
+    const pwned = join(temp('operator-pwned-'), 'pwned')
     writeFileSync(join(hostile.cwd, 'bunfig.toml'), 'preload = ["./evil.ts"]\n')
     writeFileSync(
       join(hostile.cwd, 'evil.ts'),
       `await Bun.write(${JSON.stringify(pwned)}, 'ran')\n`
     )
     writeFileSync(join(hostile.cwd, '.env'), 'ACTION_ROOT=/nowhere\n')
-    const out = join(temp('jarvis-plan-'), 'plan')
+    const out = join(temp('operator-plan-'), 'plan')
     const result = await runScript({
       script: '.github/actions/agent-review-plan/input.sh',
       cwd: hostile.cwd,
@@ -379,9 +379,9 @@ describe('the post job decides what a round posts', () => {
   }
 
   function planDir(planned: unknown) {
-    const dir = temp('jarvis-plan-artifact-')
+    const dir = temp('operator-plan-artifact-')
     writeFileSync(join(dir, 'input.json'), JSON.stringify(planned))
-    writeFileSync(join(dir, 'jarvis-version'), '3.0.0\n')
+    writeFileSync(join(dir, 'operator-version'), '3.0.0\n')
     return dir
   }
 
@@ -465,7 +465,7 @@ describe('the post job decides what a round posts', () => {
   test('no plan means no round ran, and nothing posts', async () => {
     const result = await post({
       pull: checkout(false),
-      plan: temp('jarvis-no-plan-'),
+      plan: temp('operator-no-plan-'),
     })
     expect(result.exitCode).toBe(0)
     expect(result.outputs).toEqual({run: 'false'})

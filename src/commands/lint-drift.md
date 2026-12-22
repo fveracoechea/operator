@@ -4,7 +4,7 @@ Fails on an oxlint bump nobody reviewed, and warns when oxlint is falling behind
 oxlint ships new rules most weeks, and a bump that nobody reads turns the linter into a stranger.
 
 ```sh
-jarvis lint-drift [--project <dir>] [--minor-threshold <n>] [--latest <version>]
+operator lint-drift [--project <dir>] [--minor-threshold <n>] [--latest <version>]
 ```
 
 ## The reviewed version
@@ -47,8 +47,8 @@ Nothing is installed: the lockfile is the record.
 ## Wire a consumer project
 
 ```json
-"lint:drift": "bun run jarvis lint-drift",
-"lint:rule-changes": "bun run jarvis lint-rule-changes"
+"lint:drift": "bun run operator lint-drift",
+"lint:rule-changes": "bun run operator lint-rule-changes"
 ```
 
 Add the field, then run `lint:rule-changes` after each oxlint bump and set the reviewed version to match.

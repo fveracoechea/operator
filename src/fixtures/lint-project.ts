@@ -35,20 +35,20 @@ export interface ConsumerProjectInput {
 }
 
 /**
- * A Consumer Project with `@terzo-ai/jarvis` installed as a link to this
+ * A Consumer Project with `@fveracoechea/operator` installed as a link to this
  * checkout, so oxlint resolves the shared config and the plugin by their
  * package names, the way a consumer does.
  */
 export async function consumerProject(
   input: ConsumerProjectInput
 ): Promise<ConsumerProject> {
-  const dir = mkdtempSync(join(tmpdir(), 'jarvis-lint-'))
-  mkdirSync(join(dir, 'node_modules', '@terzo-ai'), {recursive: true})
+  const dir = mkdtempSync(join(tmpdir(), 'operator-lint-'))
+  mkdirSync(join(dir, 'node_modules', '@fveracoechea'), {recursive: true})
   symlinkSync(
     join(repo, 'node_modules', 'oxlint'),
     join(dir, 'node_modules', 'oxlint')
   )
-  symlinkSync(repo, join(dir, 'node_modules', '@terzo-ai', 'jarvis'))
+  symlinkSync(repo, join(dir, 'node_modules', '@fveracoechea', 'operator'))
   const files = {
     'package.json': '{"type": "module"}\n',
     'oxlint.config.ts': input.config,
@@ -137,7 +137,7 @@ export function spreadConfig(own: OwnConfig = {}) {
     .join('')
   return `import {defineConfig} from 'oxlint'
 
-import {oxlintConfig} from '@terzo-ai/jarvis/oxlint'
+import {oxlintConfig} from '@fveracoechea/operator/oxlint'
 
 export default defineConfig({
   ...oxlintConfig,${lists}

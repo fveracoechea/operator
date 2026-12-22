@@ -46,7 +46,7 @@ Strength: opinion
 ## Validate configuration at startup, with no silent fallback
 
 Configuration is validated at startup and fails loudly, with no silent fallback.
-`jarvis/env-through-schema` makes the app read env through its schema. It does not see a schema that hides a missing or bad value.
+`operator/env-through-schema` makes the app read env through its schema. It does not see a schema that hides a missing or bad value.
 Evidence: the diff gives an env schema field a `.default()`, a `.catch()` or an `.optional()` that the code then fills with a guess.
 Not a finding: a required field with no default, which fails at startup when it is missing.
 Strength: opinion

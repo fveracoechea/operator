@@ -7,8 +7,8 @@ It takes its tactical half only where the table below says, because most of thos
 
 `GLOSSARY.md` is the Ubiquitous Language: the words the people who own the product use, defined once.
 A feature is a core or supporting subdomain, and its module's folder is a glossary term in kebab case, singular or plural, such as `review` or `mutation-testing`.
-A capability is a generic subdomain, such as `git` or `http`, and the project lists its folder name under `capabilities` in `settings.jarvis`.
-`jarvis structure` reports a module that is neither as `module-name`.
+A capability is a generic subdomain, such as `git` or `http`, and the project lists its folder name under `capabilities` in `settings.operator`.
+`operator structure` reports a module that is neither as `module-name`.
 
 When the noun a change needs is not in the glossary, add the term first, with the `domain-modeling` skill, and then name the module.
 
@@ -16,7 +16,7 @@ When the noun a change needs is not in the glossary, add the term first, with th
 
 A capability that reads a foreign model, such as a REST API, a linter's config or a tool's event payload, is an Anti-Corruption Layer.
 It decodes the foreign shape where it enters and returns only the domain's own Schemas, so no feature learns the wire shape.
-In jarvis, `GitHub`, `Oxlint`, `AgentHost` and `Hook` are such capabilities.
+In operator, `GitHub`, `Oxlint`, `AgentHost` and `Hook` are such capabilities.
 
 ## Draw a bounded context around one app or workspace package
 

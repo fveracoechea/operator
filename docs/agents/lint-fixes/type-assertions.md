@@ -10,10 +10,10 @@ Parse untrusted input at its boundary instead. For trusted values, keep the orig
 
 ```ts
 // Wrong
-const draft = JSON.parse(text) as unknown as Draft;
+const draft = JSON.parse(text) as unknown as Draft
 
 // Right
-const draft = draftSchema.parse(JSON.parse(text));
+const draft = draftSchema.parse(JSON.parse(text))
 ```
 
 ## `anti-slop/no-widen-then-assert`
@@ -23,10 +23,10 @@ Keep the precise type through the flow, and use `satisfies` to check a shape wit
 
 ```ts
 // Wrong
-const options: Record<string, unknown> = { depth: 1 };
-const depth = options.depth as number;
+const options: Record<string, unknown> = {depth: 1}
+const depth = options.depth as number
 
 // Right
-const options = { depth: 1 } satisfies Record<string, number>;
-const depth = options.depth;
+const options = {depth: 1} satisfies Record<string, number>
+const depth = options.depth
 ```

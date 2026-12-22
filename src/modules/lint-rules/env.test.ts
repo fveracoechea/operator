@@ -10,16 +10,16 @@ import {
   spreadConfig,
 } from '../../fixtures/lint-project.ts'
 
-const RULE = 'jarvis(env-through-schema)'
+const RULE = 'operator(env-through-schema)'
 
-describe('jarvis/env-through-schema', () => {
+describe('operator/env-through-schema', () => {
   let diagnostics: Diagnostic[] = []
 
   beforeAll(async () => {
     const project = await consumerProject({
       config: spreadConfig({
         rules: {
-          'jarvis/env-through-schema': [
+          'operator/env-through-schema': [
             'error',
             {allowFiles: ['production.server.ts', 'src/env.*.ts']},
           ],
@@ -76,17 +76,17 @@ describe('jarvis/env-through-schema', () => {
   })
 })
 
-const CI_RULE = 'jarvis(no-ci-env)'
+const CI_RULE = 'operator(no-ci-env)'
 
-describe('jarvis/no-ci-env', () => {
+describe('operator/no-ci-env', () => {
   let diagnostics: Diagnostic[] = []
 
   beforeAll(async () => {
     const project = await consumerProject({
       config: spreadConfig({
         rules: {
-          'jarvis/env-through-schema': 'off',
-          'jarvis/no-ci-env': ['error', {allowFiles: ['src/cli.ts']}],
+          'operator/env-through-schema': 'off',
+          'operator/no-ci-env': ['error', {allowFiles: ['src/cli.ts']}],
         },
       }),
       files: {

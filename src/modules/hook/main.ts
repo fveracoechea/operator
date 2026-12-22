@@ -48,7 +48,7 @@ export interface HookShape {
  * stdout.
  */
 export class Hook extends Context.Service<Hook, HookShape>()(
-  'jarvis/modules/hook/Hook'
+  'operator/modules/hook/Hook'
 ) {
   static readonly layer = Layer.effect(this, make).pipe(
     Layer.provide(Git.layer)

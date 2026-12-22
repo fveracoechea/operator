@@ -25,7 +25,7 @@ export interface ShellCommandsShape {
 export class ShellCommands extends Context.Service<
   ShellCommands,
   ShellCommandsShape
->()('jarvis/modules/shell-commands/ShellCommands') {
+>()('operator/modules/shell-commands/ShellCommands') {
   static readonly layerNoDeps = Layer.effect(this, make)
   static readonly layer = this.layerNoDeps.pipe(Layer.provide(Project.layer))
 }

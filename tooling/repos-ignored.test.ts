@@ -76,7 +76,7 @@ async function lines(command: string[]) {
  * copy.
  */
 async function copyOfTrackedTree() {
-  const root = await mkdtemp(join(tmpdir(), 'jarvis-repos-ignored-'))
+  const root = await mkdtemp(join(tmpdir(), 'operator-repos-ignored-'))
   const [tracked, deleted] = await Promise.all([
     lines(['git', 'ls-files', '-z']),
     lines(['git', 'ls-files', '-z', '--deleted']),
@@ -174,7 +174,7 @@ describe('the vendored repos/ folder', () => {
     expect(output).not.toContain('orphan')
   })
 
-  test('jarvis structure reports no test in it', async () => {
+  test('operator structure reports no test in it', async () => {
     const copy = tree
     const {output, exitCode} = await run([
       'bun',
@@ -187,14 +187,14 @@ describe('the vendored repos/ folder', () => {
     expect(exitCode).toBe(0)
   }, 60_000)
 
-  test('jarvis mutate never mutates a file in it', async () => {
+  test('operator mutate never mutates a file in it', async () => {
     const {stderr, exitCode} = await run([
       'bun',
       'src/cli.ts',
       'mutate',
       `${PROBE}/broken.ts`,
     ])
-    expect(stderr).toContain('jarvis.mutate.ignore names it')
+    expect(stderr).toContain('operator.mutate.ignore names it')
     expect(exitCode).toBe(1)
   }, 120_000)
 })

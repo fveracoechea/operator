@@ -71,7 +71,7 @@ export function withCi(input: WithCiInput) {
  * checks.
  */
 export const GateTimeout = Context.Reference<Duration.Duration>(
-  'jarvis/modules/review/GateTimeout',
+  'operator/modules/review/GateTimeout',
   {defaultValue: () => Duration.minutes(20)}
 )
 
@@ -80,6 +80,6 @@ export const GateTimeout = Context.Reference<Duration.Duration>(
  * `--continue` sets.
  */
 export const Approval = Context.Reference<Approver>(
-  'jarvis/modules/review/Approval',
+  'operator/modules/review/Approval',
   {defaultValue: () => ({_tag: 'Await'})}
 )

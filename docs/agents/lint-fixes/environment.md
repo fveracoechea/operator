@@ -8,9 +8,9 @@ Never change the parent environment. Give CLI children isolated `HOME`, `XDG_CON
 
 ```ts
 // Wrong
-const home = process.env.HOME;
+const home = process.env.HOME
 
 // Right
-const home = Environment.read().HOME;
-Bun.spawn(command, { env: Environment.child({ HOME: `${root}/home` }) });
+const home = Environment.read().HOME
+Bun.spawn(command, {env: Environment.child({HOME: `${root}/home`})})
 ```

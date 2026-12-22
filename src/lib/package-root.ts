@@ -21,7 +21,7 @@ const versionAt = Effect.fnUntraced(function* (root: string) {
 
 /**
  * The version, plus the commit when the root is the top of a git checkout,
- * since jarvis run from source changes with every commit and not its version.
+ * since operator run from source changes with every commit and not its version.
  */
 const buildAt = Effect.fnUntraced(function* (root: string) {
   const version = yield* versionAt(root)
@@ -35,7 +35,7 @@ const buildAt = Effect.fnUntraced(function* (root: string) {
 })
 
 /**
- * The one place that finds jarvis's own package root, so no other file climbs
+ * The one place that finds operator's own package root, so no other file climbs
  * out of its folder with `import.meta`.
  *
  * @see https://github.com/terzo-ai/jarvis/issues/371#issuecomment-7360447808

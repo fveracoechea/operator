@@ -8,9 +8,9 @@ import {
   spreadConfig,
 } from '../../fixtures/lint-project.ts'
 
-const LIB = 'jarvis(lib-imports)'
+const LIB = 'operator(lib-imports)'
 
-test('jarvis/lib-imports keeps library code to the library and packages', async () => {
+test('operator/lib-imports keeps library code to the library and packages', async () => {
   const project = await consumerProject({
     config: spreadConfig(),
     files: {
@@ -53,10 +53,10 @@ test('jarvis/lib-imports keeps library code to the library and packages', async 
   )
   expect(
     await Bun.file('skills/tooling/deep-modules/module-shape.md').text()
-  ).toContain('`jarvis/lib-imports`')
+  ).toContain('`operator/lib-imports`')
 })
 
-test('jarvis/lib-imports leaves a test file and an import of a file with no code alone', async () => {
+test('operator/lib-imports leaves a test file and an import of a file with no code alone', async () => {
   const project = await consumerProject({
     config: spreadConfig(),
     files: {

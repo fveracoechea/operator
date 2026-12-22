@@ -187,7 +187,7 @@ async function replaceVendorTree(
 async function syncSource(source: VendorSource, allowRemoval: boolean) {
   await assertNoSilentRemoval(source, allowRemoval)
 
-  const clone = await mkdtemp(join(tmpdir(), `jarvis-vendor-${source.slug}-`))
+  const clone = await mkdtemp(join(tmpdir(), `operator-vendor-${source.slug}-`))
   try {
     await cloneSource(source, clone)
     const selected = await selectSkills(source, clone)
@@ -258,7 +258,7 @@ const sync = Effect.gen(function* () {
     return yield* Effect.fail(
       new Error(
         'skills-lock.json exists at the repo root. While it names our skills, ' +
-          '`skills add terzo-ai/jarvis` reports "No skills found". Find what wrote it, then delete it.'
+          '`skills add fveracoechea/operator` reports "No skills found". Find what wrote it, then delete it.'
       )
     )
 

@@ -24,8 +24,8 @@ inputs:
 runs:
   using: composite
   steps:
-    # The same jarvis root the adr-review action resolves (ADR 0013).
-    - id: jarvis
+    # The same operator root the adr-review action resolves (ADR 0013).
+    - id: operator
       shell: bash
       run: |
         set -euo pipefail
@@ -38,12 +38,12 @@ runs:
 
     - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       with:
-        bun-version-file: ${{ steps.jarvis.outputs.root }}/.bun-version
+        bun-version-file: ${{ steps.operator.outputs.root }}/.bun-version
 
     # --ignore-scripts: the root prepare script must not run in the job that
     # holds the write token.
     - shell: bash
-      working-directory: ${{ steps.jarvis.outputs.root }}
+      working-directory: ${{ steps.operator.outputs.root }}
       run: bun install --frozen-lockfile --production --ignore-scripts
 
     # gh reads the token from GH_TOKEN and the repository from GH_REPO, so
@@ -51,7 +51,7 @@ runs:
     - shell: bash
       env:
         JOB: post
-        JARVIS_ROOT: ${{ steps.jarvis.outputs.root }}
+        OPERATOR_ROOT: ${{ steps.operator.outputs.root }}
         GH_TOKEN: ${{ inputs.github-token }}
         GH_REPO: ${{ github.repository }}
         BASE_SHA: ${{ inputs.base-sha }}

@@ -35,7 +35,7 @@ A project's documented code style overrides an opinion here where the two disagr
 
 ## Change an opinion
 
-Add, change or remove an opinion only in a jarvis pull request that the team reviews, with a changeset, so the release notes list the change.
+Add, change or remove an opinion only in an operator pull request that the team reviews, with a changeset, so the release notes list the change.
 The agent review asks a person for every pull request that changes this skill.
-Run the jarvis `lint:skills` script, and fix what it reports.
+Run the operator `lint:skills` script, and fix what it reports.
 Add the `opinion-fixtures` label to the pull request, and fix each opinion that its run reports.

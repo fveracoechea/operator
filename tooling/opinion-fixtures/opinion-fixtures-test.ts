@@ -231,7 +231,7 @@ function reviewLayer(input: HostInput) {
 }
 
 const directory = GitTest.repo([
-  "printf 'jarvis\\n' > README.md",
+  "printf 'operator\\n' > README.md",
   'git add -A',
   'git commit -q -m init',
 ])

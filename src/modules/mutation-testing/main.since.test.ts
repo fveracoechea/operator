@@ -103,7 +103,7 @@ describe('MutationTesting.run, the lines changed since a ref', () => {
       effect: Effect.gen(function* () {
         const root = yield* consumer({
           'package.json':
-            '{"scripts": {"test": "bun test"}, "jarvis": {"mutate": {"ignore": ["src/legacy/**"]}}}',
+            '{"scripts": {"test": "bun test"}, "operator": {"mutate": {"ignore": ["src/legacy/**"]}}}',
         })
         yield* onFeature(root)
         yield* Effect.forEach(

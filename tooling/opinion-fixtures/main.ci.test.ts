@@ -98,12 +98,12 @@ describe('.github/workflows/opinion-fixtures.yml', () => {
     const restore = stepUsing('actions/cache/restore@')
     const save = stepUsing('actions/cache/save@')
     expect(restore?.with).toEqual({
-      path: '.jarvis/step-records',
+      path: '.operator/step-records',
       key: `opinion-fixtures-${ATTEMPT}`,
       'restore-keys': `opinion-fixtures-${gh('github.run_id')}-`,
     })
     expect(save?.with).toEqual({
-      path: '.jarvis/step-records',
+      path: '.operator/step-records',
       key: `opinion-fixtures-${ATTEMPT}`,
     })
     expect(save?.if).toBe('!cancelled()')
@@ -118,13 +118,13 @@ describe('.github/workflows/opinion-fixtures.yml', () => {
     const upload = stepUsing('actions/upload-artifact@')
     expect(summary?.if).toBe('!cancelled()')
     expect(summary?.env).toEqual({
-      REPORT: `.jarvis/runs/${ATTEMPT}/report.md`,
+      REPORT: `.operator/runs/${ATTEMPT}/report.md`,
     })
     expect(upload?.if).toBe('!cancelled()')
     expect(String(upload?.with?.path).split('\n').filter(Boolean)).toEqual([
-      `.jarvis/runs/${ATTEMPT}`,
-      '.jarvis/step-records',
-      '.jarvis/agent-sessions',
+      `.operator/runs/${ATTEMPT}`,
+      '.operator/step-records',
+      '.operator/agent-sessions',
     ])
   })
 })

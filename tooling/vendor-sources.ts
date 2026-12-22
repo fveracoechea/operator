@@ -1,5 +1,5 @@
 // The vendor manifest. Hand-edited, and the only place that says which
-// upstream skills jarvis re-publishes.
+// upstream skills operator re-publishes.
 //
 // TypeScript rather than JSON so a typo is a type error, so each entry can
 // carry a comment saying why we vendor it, and so the file can never be
@@ -61,10 +61,10 @@ export interface VendorSource {
    * Whether this source is a Terzo repo rather than an upstream.
    *
    * An internal source ships no licence beside its tree and is not held to
-   * having one. The requirement exists so jarvis cannot re-publish third-party
-   * prose it has no right to or cannot attribute; a Terzo repo vendored into a
-   * Terzo repo has no third party, so there is nothing to attribute and no
-   * file to carry.
+   * having one. The requirement exists so operator cannot re-publish
+   * third-party prose it has no right to or cannot attribute; a Terzo repo
+   * vendored into a Terzo repo has no third party, so there is nothing to
+   * attribute and no file to carry.
    *
    * It changes nothing else. An internal source is still pinned, still
    * allowlisted by name, and still fails the run if it stops publishing one.

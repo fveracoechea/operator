@@ -10,7 +10,7 @@ import {ChildRunJson} from './schemas.ts'
 const EFFECT_NAMES = `${import.meta.dir}/effect-names.ts`
 
 /** Under the project's `node_modules`, so a run writes nothing git tracks. */
-const CACHE = 'node_modules/.cache/jarvis-mutate'
+const CACHE = 'node_modules/.cache/operator-mutate'
 
 /**
  * The command runner, with incremental mode off, and a `tsconfigFile` that

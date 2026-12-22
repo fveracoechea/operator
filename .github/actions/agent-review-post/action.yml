@@ -37,7 +37,7 @@ inputs:
     required: false
     default: ''
   plan-dir:
-    description: "The folder of the plan job's artifact, with input.json and jarvis-version. A missing folder means no round ran."
+    description: "The folder of the plan job's artifact, with input.json and operator-version. A missing folder means no round ran."
     required: true
 
 outputs:
@@ -48,7 +48,7 @@ outputs:
     description: 'The code-review input the post job runs with.'
     value: ${{ steps.publish.outputs.input }}
   version:
-    description: 'The jarvis release the round recorded, which the post job installs only from its release tag.'
+    description: 'The operator release the round recorded, which the post job installs only from its release tag.'
     value: ${{ steps.publish.outputs.version }}
 
 runs:

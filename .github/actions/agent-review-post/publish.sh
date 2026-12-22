@@ -2,7 +2,7 @@
 # Decides whether the post job posts a round, and builds the input it posts
 # with. Every value that decides what posts comes from the workflow_run event
 # or the App: the plan's artifact gives only its input's CI settings and the
-# jarvis release, which agent-review-jarvis checks is published.
+# operator release, which agent-review-operator checks is published.
 #
 # A pull request runs its own copy of the round workflow, so a round whose
 # workflow the pull request, or the branch it merges into, changed since the
@@ -104,4 +104,4 @@ input="$(jq -c \
 
 out run=true
 out "input=$input"
-out "version=$(head -n 1 "$PLAN_DIR/jarvis-version")"
+out "version=$(head -n 1 "$PLAN_DIR/operator-version")"

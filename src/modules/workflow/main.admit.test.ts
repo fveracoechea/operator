@@ -73,7 +73,7 @@ const Stored = Schema.fromJsonString(
 )
 
 function recordsOf(folder: string) {
-  return `${folder}/.jarvis/step-records`
+  return `${folder}/.operator/step-records`
 }
 
 /** The text of each record file in a project, by its Step's name. */
@@ -293,7 +293,7 @@ const trusted = Effect.fn('WorkflowAdmitTest.trusted')(function* () {
     Layer.build,
     Effect.provideService(
       ConfigProvider.ConfigProvider,
-      ConfigProvider.fromUnknown({JARVIS_RECORDS_KEY: 'k'.repeat(64)})
+      ConfigProvider.fromUnknown({OPERATOR_RECORDS_KEY: 'k'.repeat(64)})
     )
   )
   return Context.get(context, Workflow)

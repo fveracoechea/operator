@@ -9,7 +9,7 @@ interface UpstreamShape {
 }
 
 class Upstream extends Context.Service<Upstream, UpstreamShape>()(
-  'jarvis/lib/effect-operations.test/Upstream'
+  'operator/lib/effect-operations.test/Upstream'
 ) {}
 
 interface AuthShape {
@@ -17,7 +17,7 @@ interface AuthShape {
 }
 
 class Auth extends Context.Service<Auth, AuthShape>()(
-  'jarvis/lib/effect-operations.test/Auth'
+  'operator/lib/effect-operations.test/Auth'
 ) {}
 
 class ThreadsFailed extends Schema.TaggedError<ThreadsFailed>()(
@@ -61,7 +61,7 @@ interface ChatShape {
 }
 
 class Chat extends Context.Service<Chat, ChatShape>()(
-  'jarvis/lib/effect-operations.test/Chat'
+  'operator/lib/effect-operations.test/Chat'
 ) {
   static readonly layerNoDeps = Layer.effect(
     this,

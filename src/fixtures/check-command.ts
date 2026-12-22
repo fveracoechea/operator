@@ -27,7 +27,7 @@ export interface LayoutProjectInput {
 }
 
 /**
- * A project whose `.oxlintrc.json` sets `settings.jarvis` to `layout`, or no
+ * A project whose `.oxlintrc.json` sets `settings.operator` to `layout`, or no
  * settings when none is given.
  */
 export const layoutProject = Effect.fn('CheckCommandTest.layoutProject')(
@@ -39,7 +39,7 @@ export const layoutProject = Effect.fn('CheckCommandTest.layoutProject')(
       schema: Oxlintrc,
       value: {
         ignorePatterns: ['.claude/**'],
-        settings: layout === undefined ? {} : {jarvis: layout},
+        settings: layout === undefined ? {} : {operator: layout},
       },
     })
     return root
@@ -51,7 +51,7 @@ export interface RunInput<N extends string, I, CI, E, R> {
   readonly argv: readonly string[]
 }
 
-/** Runs the Command on `argv`, the way `jarvis <name> <argv>` does. */
+/** Runs the Command on `argv`, the way `operator <name> <argv>` does. */
 export const run = Effect.fn('CheckCommandTest.run')(function* <
   N extends string,
   I,

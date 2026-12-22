@@ -10,14 +10,14 @@ import {
   spreadConfig,
 } from '../../fixtures/lint-project.ts'
 
-const RULE = 'jarvis(no-dom-expect-in-wait-for)'
+const RULE = 'operator(no-dom-expect-in-wait-for)'
 
 /** A test body, one per fixture file. */
 function suite(body: string) {
   return `test('t', async () => {\n${body}\n})\n`
 }
 
-describe('jarvis/no-dom-expect-in-wait-for', () => {
+describe('operator/no-dom-expect-in-wait-for', () => {
   let diagnostics: Diagnostic[] = []
 
   beforeAll(async () => {

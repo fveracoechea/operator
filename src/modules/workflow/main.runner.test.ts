@@ -108,7 +108,7 @@ describe('Workflow runner flags', () => {
     expect(ci.seen.map(({modelSource}) => modelSource)).toEqual(['api-key'])
   })
 
-  test('take --model-source over the Profile, and JARVIS_MODEL_SOURCE when it is left out', async () => {
+  test('take --model-source over the Profile, and OPERATOR_MODEL_SOURCE when it is left out', async () => {
     const flagged = await run([
       '--profile',
       'ci',
@@ -117,7 +117,7 @@ describe('Workflow runner flags', () => {
     ])
     const fromEnvironment = await runIn({
       argv: [],
-      environment: {JARVIS_MODEL_SOURCE: 'api-key'},
+      environment: {OPERATOR_MODEL_SOURCE: 'api-key'},
     })
 
     expect(flagged.seen.map(({modelSource}) => modelSource)).toEqual([

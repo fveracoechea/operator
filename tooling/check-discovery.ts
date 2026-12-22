@@ -6,7 +6,7 @@ import {join} from 'node:path'
 
 import {readSkillTree, repoRoot} from './skill-tree.ts'
 
-const REPO = 'terzo-ai/jarvis'
+const REPO = 'fveracoechea/operator'
 
 /**
  * Outside the repo, so a change here that drops `--list` cannot write a

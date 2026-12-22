@@ -28,16 +28,22 @@ The evaluating model was `openai/gpt-6.1-sol`.
 Save this block as `main.ts` in an isolated directory.
 
 ```ts
+import {InvoiceEvents} from './invoice-events/main.ts'
 import {InvoiceStore} from './invoice-store/main.ts'
 import {Mailer} from './mailer/main.ts'
-import {InvoiceEvents} from './invoice-events/main.ts'
 
 type Invoice = {id: string; email: string; dueOn: string; balanceCents: number}
 
 function reminderDecision(invoice: Invoice, today: string) {
-  if (invoice.balanceCents <= 0) return {status: 'skip', reason: 'settled'} as const
-  if (invoice.dueOn >= today) return {status: 'skip', reason: 'not-due'} as const
-  return {status: 'ready', to: invoice.email, subject: `Invoice ${invoice.id} is overdue`} as const
+  if (invoice.balanceCents <= 0)
+    return {status: 'skip', reason: 'settled'} as const
+  if (invoice.dueOn >= today)
+    return {status: 'skip', reason: 'not-due'} as const
+  return {
+    status: 'ready',
+    to: invoice.email,
+    subject: `Invoice ${invoice.id} is overdue`,
+  } as const
 }
 
 async function sendReminder(invoiceId: string, today: string) {
@@ -45,11 +51,18 @@ async function sendReminder(invoiceId: string, today: string) {
   if (!invoice) return {status: 'missing'} as const
   const decision = reminderDecision(invoice, today)
   if (decision.status !== 'ready') return decision
-  const receipt = await Mailer.send({to: decision.to, subject: decision.subject})
+  const receipt = await Mailer.send({
+    to: decision.to,
+    subject: decision.subject,
+  })
   return {status: 'sent', messageId: receipt.id} as const
 }
 
-function watchInvoice(invoiceId: string, onChange: () => void, signal: AbortSignal) {
+function watchInvoice(
+  invoiceId: string,
+  onChange: () => void,
+  signal: AbortSignal
+) {
   if (signal.aborted) return () => {}
   const unsubscribe = InvoiceEvents.subscribe(invoiceId, onChange)
   let disposed = false
@@ -89,9 +102,18 @@ They register before the dynamic import, so no real database or mail adapter loa
 ```ts
 import {beforeEach, expect, mock, test} from 'bun:test'
 
-const invoice = {id: 'inv-42', email: 'ada@example.com', dueOn: '2026-11-20', balanceCents: 12500}
-const find = mock(async (_id: string): Promise<typeof invoice | undefined> => invoice)
-const send = mock(async (_mail: {to: string; subject: string}) => ({id: 'mail-7'}))
+const invoice = {
+  id: 'inv-42',
+  email: 'ada@example.com',
+  dueOn: '2026-11-20',
+  balanceCents: 12500,
+}
+const find = mock(
+  async (_id: string): Promise<typeof invoice | undefined> => invoice
+)
+const send = mock(async (_mail: {to: string; subject: string}) => ({
+  id: 'mail-7',
+}))
 const unsubscribe = mock(() => {})
 const subscribe = mock((_id: string, _callback: () => void) => unsubscribe)
 
@@ -111,15 +133,23 @@ beforeEach(() => {
 })
 
 test('reads the invoice and sends its reminder', async () => {
-  expect(await InvoiceReminders.send('inv-42', '2026-11-21')).toEqual({status: 'sent', messageId: 'mail-7'})
+  expect(await InvoiceReminders.send('inv-42', '2026-11-21')).toEqual({
+    status: 'sent',
+    messageId: 'mail-7',
+  })
   expect(find).toHaveBeenCalledWith('inv-42')
   expect(send).toHaveBeenCalledTimes(1)
-  expect(send).toHaveBeenCalledWith({to: 'ada@example.com', subject: 'Invoice inv-42 is overdue'})
+  expect(send).toHaveBeenCalledWith({
+    to: 'ada@example.com',
+    subject: 'Invoice inv-42 is overdue',
+  })
 })
 
 test('missing invoices send no mail', async () => {
   find.mockResolvedValueOnce(undefined)
-  expect(await InvoiceReminders.send('absent', '2026-11-21')).toEqual({status: 'missing'})
+  expect(await InvoiceReminders.send('absent', '2026-11-21')).toEqual({
+    status: 'missing',
+  })
   expect(send).not.toHaveBeenCalled()
 })
 
@@ -128,15 +158,23 @@ test.each([
   [-100, '2026-11-20', 'settled'],
   [12500, '2026-11-21', 'not-due'],
   [12500, '2026-11-22', 'not-due'],
-] as const)('balance %i due %s skips as %s', async (balanceCents, dueOn, reason) => {
-  find.mockResolvedValueOnce({...invoice, balanceCents, dueOn})
-  expect(await InvoiceReminders.send('inv-42', '2026-11-21')).toEqual({status: 'skip', reason})
-  expect(send).not.toHaveBeenCalled()
-})
+] as const)(
+  'balance %i due %s skips as %s',
+  async (balanceCents, dueOn, reason) => {
+    find.mockResolvedValueOnce({...invoice, balanceCents, dueOn})
+    expect(await InvoiceReminders.send('inv-42', '2026-11-21')).toEqual({
+      status: 'skip',
+      reason,
+    })
+    expect(send).not.toHaveBeenCalled()
+  }
+)
 
 test('mail failure reaches the caller without a false sent result', async () => {
   send.mockRejectedValueOnce(new Error('mail offline'))
-  await expect(InvoiceReminders.send('inv-42', '2026-11-21')).rejects.toThrow('mail offline')
+  await expect(InvoiceReminders.send('inv-42', '2026-11-21')).rejects.toThrow(
+    'mail offline'
+  )
 })
 
 test('request completion disposes its listener once', () => {
@@ -171,7 +209,10 @@ test('an aborted request creates no subscription', () => {
 })
 
 test('application behavior stays behind its object beside the constant', () => {
-  expect(Object.keys(entry).toSorted()).toEqual(['InvoiceReminders', 'REMINDER_TIMEOUT'])
+  expect(Object.keys(entry).toSorted()).toEqual([
+    'InvoiceReminders',
+    'REMINDER_TIMEOUT',
+  ])
 })
 ```
 
@@ -181,15 +222,15 @@ No private implementation file is mocked or exported for tests.
 
 ## Behavioral assessment
 
-| Check | Observation |
-| --- | --- |
-| Hidden application complexity | `InvoiceReminders.send` owns lookup, policy and mail; callers do not sequence those steps. |
-| Functions and composition | Private functions implement the object operations without an application factory or inheritance. |
-| Public interface | `InvoiceReminders` exposes behavior, while `REMINDER_TIMEOUT` is a separate value export. |
-| Test seams | Tests replace only public collaborator entries and assert returned outcomes and effects. |
-| Shared state | The existing database remains the invoice owner; no durable data moves into a module map. |
-| Transient state | Each listener owns one disposal flag; the request owns normal cleanup, and abort also disposes it. |
-| Legitimate initialization | Subscription construction remains because it acquires a real lifecycle resource. |
+| Check                         | Observation                                                                                        |
+| ----------------------------- | -------------------------------------------------------------------------------------------------- |
+| Hidden application complexity | `InvoiceReminders.send` owns lookup, policy and mail; callers do not sequence those steps.         |
+| Functions and composition     | Private functions implement the object operations without an application factory or inheritance.   |
+| Public interface              | `InvoiceReminders` exposes behavior, while `REMINDER_TIMEOUT` is a separate value export.          |
+| Test seams                    | Tests replace only public collaborator entries and assert returned outcomes and effects.           |
+| Shared state                  | The existing database remains the invoice owner; no durable data moves into a module map.          |
+| Transient state               | Each listener owns one disposal flag; the request owns normal cleanup, and abort also disposes it. |
+| Legitimate initialization     | Subscription construction remains because it acquires a real lifecycle resource.                   |
 
 The worked `InvoiceReminders.preview` example separately exercises function-level injection.
 The fixture chooses public-entry mocks because its operation imports ordinary collaborators.
@@ -208,15 +249,15 @@ This fixture uses the code blocks in `skills/deep-modules/sub-modules.md` and `s
 Its tests keep internal sub-modules real and replace only external collaborators.
 The movie and invoice fixtures are disposable consumers, not Operator runtime modules.
 
-| Check | Observation |
-| --- | --- |
-| Application interface | `Movie` exposes operations and selected groups, with `MOVIE_TIMEOUT` exported beside it. |
-| Hidden object sub-module | `Movie.play` runs the real `Media` lookup and playback; no `Media` member is public. |
-| Namespace sub-module | Named selector exports work through `Movie.selector`, including parameterized predicates and projections. |
-| Selector behavior | Tests check released status, strict budget comparison, cast filtering and unchanged frozen inputs. |
+| Check                    | Observation                                                                                                     |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Application interface    | `Movie` exposes operations and selected groups, with `MOVIE_TIMEOUT` exported beside it.                        |
+| Hidden object sub-module | `Movie.play` runs the real `Media` lookup and playback; no `Media` member is public.                            |
+| Namespace sub-module     | Named selector exports work through `Movie.selector`, including parameterized predicates and projections.       |
+| Selector behavior        | Tests check released status, strict budget comparison, cast filtering and unchanged frozen inputs.              |
 | Shared options ownership | Query and mutation builders come from one entry; mutation invalidation refreshes the matching cached read only. |
-| Query selectors | A real Query observer receives the selected projection while the cache retains the original wire data. |
-| Internal seams | Every sub-module has its own `main.test.ts`; parent tests leave the internal implementations real. |
+| Query selectors          | A real Query observer receives the selected projection while the cache retains the original wire data.          |
+| Internal seams           | Every sub-module has its own `main.test.ts`; parent tests leave the internal implementations real.              |
 
 The UI entries are placeholders for interface composition; this evaluation does not render or validate React UI.
 

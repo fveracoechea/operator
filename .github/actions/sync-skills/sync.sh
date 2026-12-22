@@ -1,40 +1,40 @@
 #!/usr/bin/env bash
-# The copy half of the jarvis `sync-skills` composite action.
+# The copy half of the operator `sync-skills` composite action.
 #
 # Pure bash on purpose. A subscriber's toolchain is its own business, so this
-# action installs nothing and runs no jarvis TypeScript (#23). `find`,
+# action installs nothing and runs no operator TypeScript (#23). `find`,
 # `rm -rf` and `cp` are enough.
 #
 # It lives in its own file, rather than inline in action.yml, so a test can run
 # the same code against a throwaway destination.
 #
-# Usage: sync.sh <jarvis-skills-dir> <destination-repo-root> <agents> [skip]
+# Usage: sync.sh <operator-skills-dir> <destination-repo-root> <agents> [skip]
 #
 # Logs to stderr. Writes `key=value` lines to stdout, ready to append to
 # $GITHUB_OUTPUT: changed, added, updated, removed, dirs.
 
 set -euo pipefail
 
-USAGE='usage: sync.sh <jarvis-skills-dir> <destination-repo-root> <agents> [skip]'
+USAGE='usage: sync.sh <operator-skills-dir> <destination-repo-root> <agents> [skip]'
 
 SOURCE_DIR="${1:?$USAGE}"
 DEST_ROOT="${2:?$USAGE}"
 AGENTS="${3:?$USAGE}"
 SKIP="${4:-}"
 
-SENTINEL='.jarvis-managed'
+SENTINEL='.operator-managed'
 
 # Ownership marker, written into every copied directory. A run deletes each
 # destination child that carries one, then copies the published set fresh, so a
-# retired jarvis skill disappears and a subscriber's own skills survive.
+# retired operator skill disappears and a subscriber's own skills survive.
 #
 # The content is fixed prose, with no ref, no commit SHA and no date. Any of
 # those would change on every run, so a weekly cron would open a pull request
 # with no real change in it, every week (#23).
 sentinel_body() {
   cat <<'EOF'
-This directory is a copy, written by the jarvis sync-skills action.
-Every file in it is replaced on the next run, so change the skill in terzo-ai/jarvis instead of changing it here.
+This directory is a copy, written by the operator sync-skills action.
+Every file in it is replaced on the next run, so change the skill in fveracoechea/operator instead of changing it here.
 The action reads this file to know which directories it owns, and leaves a directory that has no such file alone.
 EOF
 }
@@ -47,7 +47,7 @@ skipped="$(printf '%s' "$SKIP" | tr ',' '\n' | tr -d '[:blank:]' | sed '/^$/d')"
 
 # A skipped name belongs to the destination repo, not to this action. The
 # contract is unconditional: the run neither writes over it nor deletes it,
-# whatever jarvis publishes and whatever is already on disk under that name.
+# whatever operator publishes and whatever is already on disk under that name.
 is_skipped() {
   printf '%s\n' "$skipped" | grep -qxF -- "$1"
 }
@@ -146,7 +146,7 @@ for agent in "${agent_list[@]}"; do
       continue
     else
       # Overwrite always, with no divergence check. The copy is never a source
-      # of truth, so the fix for a local edit is to change the skill in jarvis
+      # of truth, so the fix for a local edit is to change the skill in operator
       # (#23). The edit is visible in the pull request diff.
       updated="$updated $name"
       echo "updated $rel_dir/$name" >&2

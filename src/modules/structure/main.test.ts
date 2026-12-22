@@ -57,7 +57,7 @@ async function failure(input: CheckInput) {
 }
 
 const BESIDE_UNIT =
-  'No unit sits beside this test. Name it `<unit>.test.ts` beside `<unit>.ts`, or `<unit>.<variant>.test.ts` for a second suite of one unit. A suite with no single unit, such as a route-level suite, goes in `jarvis.structure.exempt`.'
+  'No unit sits beside this test. Name it `<unit>.test.ts` beside `<unit>.ts`, or `<unit>.<variant>.test.ts` for a second suite of one unit. A suite with no single unit, such as a route-level suite, goes in `operator.structure.exempt`.'
 
 describe('the report', () => {
   test("matches today's report byte for byte on a fixture", async () => {
@@ -129,7 +129,7 @@ describe('test placement', () => {
       await check({
         files: {
           'package.json':
-            '{"jarvis": {"structure": {"exempt": ["src/routes/**/-*/*.test.tsx"]}}}',
+            '{"operator": {"structure": {"exempt": ["src/routes/**/-*/*.test.tsx"]}}}',
           'src/routes/hub/-hub/route.test.tsx': '',
         },
       })
@@ -256,7 +256,7 @@ describe('the stylesheet', () => {
     const findings = await check({
       files: {
         'package.json':
-          '{"jarvis": {"structure": {"stylesheet": "app/app.css"}}}',
+          '{"operator": {"structure": {"stylesheet": "app/app.css"}}}',
         'app/app.css': '.card {\n}\n',
         'src/styles.css': '.ignored {\n}\n',
       },
@@ -268,7 +268,7 @@ describe('the stylesheet', () => {
 test('a ./ source root or stylesheet names the same path', async () => {
   const files = {
     'package.json':
-      '{"jarvis": {"structure": {"sourceRoot": "./app", "stylesheet": "./app/app.css"}}}',
+      '{"operator": {"structure": {"sourceRoot": "./app", "stylesheet": "./app/app.css"}}}',
     'app/a.ts': '',
     'app/a.test.ts': '',
     'app/app.css': '.card {\n}\n',
@@ -330,7 +330,7 @@ describe('settings', () => {
   test('a flag beats the package.json field, and an undefined flag is no flag', async () => {
     const files = {
       'package.json':
-        '{"jarvis": {"structure": {"sourceRoot": "app", "exempt": ["other/**"]}}}',
+        '{"operator": {"structure": {"sourceRoot": "app", "exempt": ["other/**"]}}}',
       'app/a.ts': '',
       'app/a.test.ts': '',
       'lib/b.ts': '',
@@ -348,13 +348,13 @@ describe('settings', () => {
   test('a bad field fails with InvalidSettings, exit code 3', async () => {
     const error = await failure({
       files: {
-        'package.json': '{"jarvis": {"structure": {"exempt": "x"}}}',
+        'package.json': '{"operator": {"structure": {"exempt": "x"}}}',
       },
     })
     expect(error._tag).toBe('Project.InvalidSettings')
     expect(Runtime.getErrorExitCode(error)).toBe(3)
     expect(error.message).toStartWith(
-      'The jarvis.structure settings are not valid: '
+      'The operator.structure settings are not valid: '
     )
   })
 

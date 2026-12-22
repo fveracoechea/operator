@@ -23,7 +23,7 @@ const script = resolve(
   '../.github/actions/sync-skills/sync.sh'
 )
 
-const SENTINEL = '.jarvis-managed'
+const SENTINEL = '.operator-managed'
 
 const scratch: string[] = []
 
@@ -33,7 +33,7 @@ async function names(dir: string) {
 }
 
 async function tempDir(prefix: string) {
-  const dir = await mkdtemp(join(tmpdir(), `jarvis-${prefix}-`))
+  const dir = await mkdtemp(join(tmpdir(), `operator-${prefix}-`))
   scratch.push(dir)
   return dir
 }
@@ -42,7 +42,7 @@ afterEach(async () => {
   await Promise.all(scratch.splice(0).map(dir => rm(dir, {recursive: true})))
 })
 
-/** A skill tree of `<category>/<name>/SKILL.md`, as jarvis publishes it. */
+/** A skill tree of `<category>/<name>/SKILL.md`, as operator publishes it. */
 async function sourceTree(skills: Record<string, string>) {
   const dir = await tempDir('source')
   await Promise.all(
@@ -116,7 +116,7 @@ describe('sync.sh', () => {
       ['.claude/skills', '.agents/skills'].map(async tree => {
         expect(await names(join(dest, tree))).toEqual(['alpha', 'beta'])
         const sentinel = Bun.file(join(dest, tree, 'alpha', SENTINEL))
-        expect(await sentinel.text()).toContain('terzo-ai/jarvis')
+        expect(await sentinel.text()).toContain('fveracoechea/operator')
       })
     )
   })
@@ -253,7 +253,7 @@ describe('sync.sh', () => {
     expect(await Bun.file(join(link, SENTINEL)).exists()).toBe(true)
   })
 
-  test('the sweep leaves a skipped name alone once jarvis retires it', async () => {
+  test('the sweep leaves a skipped name alone once operator retires it', async () => {
     const dest = await tempDir('dest')
     await sync(await sourceTree(twoSkills), dest, 'claude-code')
 
@@ -289,7 +289,7 @@ describe('sync.sh', () => {
     expect(await names(join(dest, '.claude/skills'))).toEqual([])
   })
 
-  test('a skip name jarvis does not publish changes nothing', async () => {
+  test('a skip name operator does not publish changes nothing', async () => {
     const dest = await tempDir('dest')
 
     const result = await sync(

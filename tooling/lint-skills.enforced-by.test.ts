@@ -18,7 +18,7 @@ const TOPIC = {
     '',
     'The intro.',
     '',
-    '## Declare it directly (Enforced by: `jarvis/no-module-factory`)',
+    '## Declare it directly (Enforced by: `operator/no-module-factory`)',
     '',
     'The lint message says how.',
     '',
@@ -58,7 +58,7 @@ test('an Enforced by rule that lint does not turn on everywhere fails', async ()
     count: 1,
     lines: [
       'lint:skills found 1 problem(s):',
-      `  - ${PATH}:5: \`jarvis/no-module-factory\` is not on in oxlint.config.ts. Turn the rule on, or write the section as prose with no \`Enforced by:\` mark.`,
+      `  - ${PATH}:5: \`operator/no-module-factory\` is not on in oxlint.config.ts. Turn the rule on, or write the section as prose with no \`Enforced by:\` mark.`,
     ],
   })
 })
@@ -70,7 +70,7 @@ test('a config that cannot be read fails each Enforced by section', async () => 
     count: 1,
     lines: [
       'lint:skills found 1 problem(s):',
-      `  - ${PATH}:5: Could not read the oxlint config to check \`jarvis/no-module-factory\`: no oxlint config, such as oxlint.config.ts`,
+      `  - ${PATH}:5: Could not read the oxlint config to check \`operator/no-module-factory\`: no oxlint config, such as oxlint.config.ts`,
     ],
   })
 })

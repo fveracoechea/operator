@@ -10,7 +10,7 @@ import {
   spreadConfig,
 } from '../../fixtures/lint-project.ts'
 
-const SELECTORS = 'jarvis(synchronous-selectors)'
+const SELECTORS = 'operator(synchronous-selectors)'
 
 const GOOD = `interface Movie {
   status: string
@@ -67,7 +67,7 @@ const FAILS = {
     'async function isReleased(movie: {id: string}) {\n  return movie.id\n}\nexport {isReleased}\n',
 }
 
-describe('jarvis/synchronous-selectors', () => {
+describe('operator/synchronous-selectors', () => {
   let diagnostics: Diagnostic[] = []
 
   beforeAll(async () => {
@@ -135,6 +135,6 @@ describe('jarvis/synchronous-selectors', () => {
       ).toEndWith('See the `deep-modules` skill, topic `sub-modules.md`.')
     expect(
       await Bun.file('skills/tooling/deep-modules/sub-modules.md').text()
-    ).toContain('`jarvis/synchronous-selectors`')
+    ).toContain('`operator/synchronous-selectors`')
   })
 })

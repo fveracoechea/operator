@@ -46,27 +46,27 @@ function withStdin(text: string) {
   )
 }
 
-function jarvis(argv: readonly string[]) {
+function operator(argv: readonly string[]) {
   return run({command, argv})
 }
 
 const exitCode = Effect.fn('ClaudeHooksCommandTest.exitCode')(function* (
   argv: readonly string[]
 ) {
-  return yield* Effect.match(jarvis(argv), {
+  return yield* Effect.match(operator(argv), {
     onFailure: error => Runtime.getErrorExitCode(error),
     onSuccess: () => 0,
   })
 })
 
-describe('jarvis claude-hooks list', () => {
+describe('operator claude-hooks list', () => {
   test('prints each Hook in order, with the settings.json fragment that runs it through the pinned package', async () =>
     EffectTest.run({
       layer: withStdin(''),
       effect: Effect.gen(function* () {
         const version = yield* PackageRoot.version
-        const launcher = `bunx @terzo-ai/jarvis@${version} claude-hooks`
-        yield* jarvis(['list'])
+        const launcher = `bunx @fveracoechea/operator@${version} claude-hooks`
+        yield* operator(['list'])
         const text = yield* stdout()
         expect(text).toBe(
           [
@@ -131,12 +131,12 @@ describe('jarvis claude-hooks list', () => {
     }))
 })
 
-describe('jarvis claude-hooks --help', () => {
+describe('operator claude-hooks --help', () => {
   test('names the Command and its argument, and lists every Hook it runs', async () =>
     EffectTest.run({
       layer: withStdin(''),
       effect: Effect.gen(function* () {
-        yield* jarvis(['--help'])
+        yield* operator(['--help'])
         const text = yield* stdout()
         expect(text).toContain('claude-hooks [flags] <hook>')
         expect(text).toContain('One of: list, deny-bash, quiet')
@@ -144,14 +144,14 @@ describe('jarvis claude-hooks --help', () => {
     }))
 })
 
-describe('jarvis claude-hooks <hook>', () => {
+describe('operator claude-hooks <hook>', () => {
   test('answers the event on stdin with the Hook decision on stdout, and succeeds', async () =>
     EffectTest.run({
       layer: withStdin(
         '{"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "ls"}}'
       ),
       effect: Effect.gen(function* () {
-        yield* jarvis(['deny-bash'])
+        yield* operator(['deny-bash'])
         const lines = yield* TestConsole.logLines
         const outputs = yield* Effect.forEach(
           lines,
@@ -176,7 +176,7 @@ describe('jarvis claude-hooks <hook>', () => {
         '{"hook_event_name": "PostToolUse", "tool_name": "Write"}'
       ),
       effect: Effect.gen(function* () {
-        yield* jarvis(['quiet'])
+        yield* operator(['quiet'])
         const out = yield* TestConsole.logLines
         const err = yield* TestConsole.errorLines
         expect(out).toEqual([])
@@ -188,7 +188,7 @@ describe('jarvis claude-hooks <hook>', () => {
     EffectTest.run({
       layer: withStdin(''),
       effect: Effect.gen(function* () {
-        yield* jarvis(['deny-bash'])
+        yield* operator(['deny-bash'])
         const out = yield* TestConsole.logLines
         const err = yield* TestConsole.errorLines
         expect(out).toEqual([])

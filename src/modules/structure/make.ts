@@ -154,7 +154,7 @@ const walk = Effect.fnUntraced(function* (
 })
 
 const BESIDE_UNIT =
-  'No unit sits beside this test. Name it `<unit>.test.ts` beside `<unit>.ts`, or `<unit>.<variant>.test.ts` for a second suite of one unit. A suite with no single unit, such as a route-level suite, goes in `jarvis.structure.exempt`.'
+  'No unit sits beside this test. Name it `<unit>.test.ts` beside `<unit>.ts`, or `<unit>.<variant>.test.ts` for a second suite of one unit. A suite with no single unit, such as a route-level suite, goes in `operator.structure.exempt`.'
 
 const stylesheetFindings = Effect.fnUntraced(function* (input: FileInput) {
   const {root, file} = input
@@ -171,7 +171,7 @@ const stylesheetFindings = Effect.fnUntraced(function* (input: FileInput) {
 })
 
 /**
- * The checks of the `settings.jarvis` Layout, which see the whole project, so
+ * The checks of the `settings.operator` Layout, which see the whole project, so
  * only a run over every file makes them.
  */
 const layoutFindings = Effect.fnUntraced(function* (input: LayoutInput) {

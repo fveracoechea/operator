@@ -54,7 +54,9 @@ export const opinionFixtures = Command.make(
     ),
     runId: Flag.String('run-id').pipe(
       Flag.withSchema(RunId),
-      Flag.withDescription('The id of the run, its folder under .jarvis/runs'),
+      Flag.withDescription(
+        'The id of the run, its folder under .operator/runs'
+      ),
       Flag.optional
     ),
   },

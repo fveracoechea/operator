@@ -2,7 +2,7 @@
 import {Effect} from 'effect'
 
 /**
- * Claude Code runs a Hook on every tool call, so `jarvis claude-hooks <hook>`
+ * Claude Code runs a Hook on every tool call, so `operator claude-hooks <hook>`
  * loads the Hooks alone; every other call loads the whole of `src/cli.ts`.
  */
 const dispatch = Effect.gen(function* () {

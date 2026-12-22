@@ -1,16 +1,16 @@
-import type {Run} from '../jarvis.ts'
+import type {Run} from '../operator.ts'
 
 import {join} from 'node:path'
 
-import {REPO, spawn} from '../jarvis.ts'
+import {REPO, spawn} from '../operator.ts'
 
-export {project} from '../jarvis.ts'
+export {project} from '../operator.ts'
 
 export const repo = REPO
 
 interface PackageJson {
   version: string
-  bin: {jarvis: string}
+  bin: {operator: string}
   exports: Record<string, {default: string}>
 }
 
@@ -18,20 +18,20 @@ export const packageJson: PackageJson = await Bun.file(
   join(repo, 'package.json')
 ).json()
 
-/** The `bin.jarvis` path, relative to the repo, as `package.json` names it. */
-export const binPath = packageJson.bin.jarvis.replace(/^\.\//, '')
+/** The `bin.operator` path, relative to the repo, as `package.json` names it. */
+export const binPath = packageJson.bin.operator.replace(/^\.\//, '')
 
 export type Ran = Run
 
-export interface JarvisInput {
+export interface OperatorInput {
   args: string[]
   stdin?: string
   cwd?: string
   env?: Record<string, string>
 }
 
-/** Runs the `jarvis` bin under Bun, the way the packed package's shebang does. */
-export async function jarvis(input: JarvisInput): Promise<Ran> {
+/** Runs the `operator` bin under Bun, the way the packed package's shebang does. */
+export async function operator(input: OperatorInput): Promise<Ran> {
   const {args, stdin = '', cwd = repo, env = {}} = input
   return spawn(['bun', join(repo, binPath), ...args], {
     cwd,
@@ -89,7 +89,7 @@ export interface RunHookInput {
 /** Runs one Hook on one event in `project`, as Claude Code does. */
 export async function runHook(input: RunHookInput) {
   const {hook, event, dir, env = {}} = input
-  const ran = await jarvis({
+  const ran = await operator({
     args: ['claude-hooks', hook],
     stdin: JSON.stringify(event),
     cwd: dir,

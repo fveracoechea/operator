@@ -41,14 +41,14 @@ type Directive = ReturnType<
 >['directives'][number]
 
 /**
- * A disable with no reason, unless it names a jarvis rule, which
- * `jarvis/disable-reason` reports instead.
+ * A disable with no reason, unless it names an operator rule, which
+ * `operator/disable-reason` reports instead.
  */
 function lacksReason(directive: Directive) {
   return (
     directive.type !== 'enable' &&
     directive.justification === '' &&
-    !directive.value.includes('jarvis/')
+    !directive.value.includes('operator/')
   )
 }
 

@@ -11,7 +11,7 @@ import {Skills} from '../skills/main.ts'
 import {make} from './make.ts'
 
 /**
- * `check` reads `jarvis.codeStyle` with the flags on top and answers with the
+ * `check` reads `operator.codeStyle` with the flags on top and answers with the
  * findings in file order, or fails when the settings do not decode.
  */
 export interface CodeStyleShape {
@@ -26,7 +26,7 @@ export interface CodeStyleShape {
  * `skill-linked`, `enforced-by-rule` and `enforced-by-prose`.
  */
 export class CodeStyle extends Context.Service<CodeStyle, CodeStyleShape>()(
-  'jarvis/modules/code-style/CodeStyle'
+  'operator/modules/code-style/CodeStyle'
 ) {
   static readonly layer = Layer.effect(this, make).pipe(
     Layer.provide([Project.layer, Skills.layer, Oxlint.layer])

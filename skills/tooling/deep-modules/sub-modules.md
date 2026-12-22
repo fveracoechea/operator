@@ -35,7 +35,7 @@ The parent and sibling sub-modules import only these entry files.
 Imports point downward; a sub-module never imports the parent's interface object.
 It may parse the parent's schemas, fail with the parent's errors from `errors.ts`, or use a sibling through that sibling's entry file.
 A child's entry belongs to its parent, so a caller outside the parent never imports it.
-`jarvis/module-entry-imports` reports every other import, whether a static or dynamic import, a re-export, an `import()` type or a `require`.
+`operator/module-entry-imports` reports every other import, whether a static or dynamic import, a re-export, an `import()` type or a `require`.
 
 ## Start each options or selectors group as a file, and make it a folder on its second file
 
@@ -111,7 +111,7 @@ export function toCast(predicate: (person: Person) => boolean) {
 
 Callers can use `movies.filter(Movie.selectors.isReleased)` or `movies.filter(Movie.selectors.budgetIsBiggerThan(5_000_000))`.
 `movies.flatMap(Movie.selectors.toCast(person => person.age > 21))` returns the matching cast members.
-A selector with no parameter that returns a function hides nothing, and `jarvis/synchronous-selectors` reports it.
+A selector with no parameter that returns a function hides nothing, and `operator/synchronous-selectors` reports it.
 It also reports an exported function in `selectors.ts` or a `selectors/` folder that is `async`, or that declares a `Promise` return type, or that returns such a function.
 A selector belongs to the feature whose data it reads, and one over two features' data lives in the feature that already depends on the other.
 Keep these rules independent of UI and storage.
@@ -124,7 +124,7 @@ Expose them separately on the parent's object while keeping their implementation
 That group owns the query keys, the cache policy, and which of the feature's reads each mutation invalidates.
 Every `mutationOptions` entry carries a `mutationKey`.
 Callers use `useQuery(Movie.queryOptions.findOne({id}))` and `useMutation(Movie.mutationOptions.publish({id}))`, and never assemble invalidation keys.
-`jarvis/query-options-owner` reports a module entry whose interface object takes `queryOptions` or `mutationOptions` from anywhere but its own `query-options.ts` or `query-options/main.ts`, an inline object too.
+`operator/query-options-owner` reports a module entry whose interface object takes `queryOptions` or `mutationOptions` from anywhere but its own `query-options.ts` or `query-options/main.ts`, an inline object too.
 
 For builder and callback details, use the `tanstack-tools` skill, topic `query-mutations.md`.
 
@@ -167,7 +167,7 @@ const form = Form.useAppForm({
 })
 ```
 
-`jarvis/form-options-owner` reports a `formOptions()` call, or an inline `defaultValues` in `useForm` or `useAppForm`, outside the group.
+`operator/form-options-owner` reports a `formOptions()` call, or an inline `defaultValues` in `useForm` or `useAppForm`, outside the group.
 It skips a test file, and a `useForm` that another package exports, such as `react-hook-form`.
 The app's `useAppForm` and `withForm` come from a `form` capability module, and their field components stay private to it.
 

@@ -164,7 +164,7 @@ describe('MutationTesting.run, named units', () => {
         effect: Effect.gen(function* () {
           const root = yield* consumer({
             'package.json':
-              '{"scripts": {"test": "bun test"}, "jarvis": {"mutate": {"break": 75}}}',
+              '{"scripts": {"test": "bun test"}, "operator": {"mutate": {"break": 75}}}',
             'src/adult.test.ts': WEAK_TEST,
           })
           const {mutated, stdout} = yield* mutate({
@@ -206,14 +206,14 @@ describe('MutationTesting.run, named units', () => {
       layer,
       effect: Effect.gen(function* () {
         const root = yield* consumer({
-          'package.json': '{"jarvis": {"mutate": {"break": "all"}}}',
+          'package.json': '{"operator": {"mutate": {"break": "all"}}}',
         })
         const error = yield* Effect.flip(
           mutate({root, files: ['src/adult.ts']})
         )
         expect(error._tag).toBe('Project.InvalidSettings')
         expect(error.message).toStartWith(
-          'The jarvis.mutate settings are not valid: '
+          'The operator.mutate settings are not valid: '
         )
       }),
     }))
@@ -300,7 +300,7 @@ describe('MutationTesting.run, named units', () => {
           {concurrency: 'unbounded'}
         )
         expect(errors.map(error => error.message)).toEqual([
-          "jarvis mutate never mutates 'src/schemas.generated.ts': it is generated.",
+          "operator mutate never mutates 'src/schemas.generated.ts': it is generated.",
           "no file 'src/gone.ts' in the project",
           "no file 'src/lonely.test.ts' in the project",
         ])

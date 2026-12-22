@@ -11,7 +11,7 @@ export class InvalidSettings extends Schema.TaggedError<InvalidSettings>()(
   readonly [Runtime.errorExitCode] = INVALID_SETTINGS_EXIT
 
   override get message() {
-    return `The jarvis.${this.key} settings are not valid: ${this.reason}`
+    return `The operator.${this.key} settings are not valid: ${this.reason}`
   }
 
   get [CliError.userMessage]() {

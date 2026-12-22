@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs'
 import {join, resolve} from 'node:path'
 
 /**
- * The jarvis checkout, the tree a consumer gets when it calls jarvis at
+ * The operator checkout, the tree a consumer gets when it calls operator at
  * `@main`.
  */
 export const ROOT = resolve(import.meta.dir, '../..')
@@ -32,7 +32,7 @@ export function readYaml(path: string): Tree {
   return treeOf(Bun.YAML.parse(readFileSync(join(ROOT, path), 'utf8')))
 }
 
-/** Every GitHub workflow and every action file in jarvis, as repo paths. */
+/** Every GitHub workflow and every action file in operator, as repo paths. */
 export function githubFiles() {
   return [
     ...new Bun.Glob('.github/workflows/*.{yml,yaml}').scanSync({

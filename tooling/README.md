@@ -1,12 +1,12 @@
 # Tooling
 
-The scripts and tests that build, check and release jarvis itself.
+The scripts and tests that build, check and release operator itself.
 Nothing here ships to a Consumer Project.
 
 Lint allows one JSDoc sentence above a top-level declaration in this folder, so the reasons that need more room live here.
 Each section is named for one file and holds what its code cannot show: why the script works the way it does, and what a test relies on.
 Where a file has a main declaration, its JSDoc names the section with `@see tooling/README.md`.
-`vendor-sources.ts` is the exception: lint leaves it alone, because each entry of the manifest carries the reason jarvis vendors it.
+`vendor-sources.ts` is the exception: lint leaves it alone, because each entry of the manifest carries the reason operator vendors it.
 
 ## Release scripts
 
@@ -26,7 +26,7 @@ This check closes that direction, and it is the only place the rule is enforced.
 The release trigger deliberately has no second path filter.
 
 A released file is one that `package.json` `files` ships, or any file under `skills/`.
-Jarvis is one package and releases on one tag, so a skill that lands with no changeset waits for an unrelated change to carry it out (ADR 0011).
+Operator is one package and releases on one tag, so a skill that lands with no changeset waits for an unrelated change to carry it out (ADR 0011).
 
 A changeset with no released change is allowed: a version bump for its own sake is a judgement, not an error.
 
@@ -54,12 +54,12 @@ Without the edit the title keeps whatever version was pending when the pull requ
 ### `release-package.ts`
 
 Step two of the package release, run by the `Release` job.
-It publishes `@terzo-ai/jarvis` at whatever version the root manifest holds, then cuts the `v<semver>` tag and the GitHub Release.
+It publishes `@fveracoechea/operator` at whatever version the root manifest holds, then cuts the `v<semver>` tag and the GitHub Release.
 The order is on purpose: a tag that points at a version nobody can install is worse than a published version with the tag one step behind, because the tag is immutable and cannot be moved to correct it (ADR 0004).
 
 Publishing runs through `bun publish`, not `npm publish` (ADR 0007).
 The manifest carries a devEngines guard that fails every npm command in this directory, and mystique answers the same wall by stripping the field before releasing.
-Jarvis needs no such step: `bun publish` reads `publishConfig` for the registry and the access level, reads `.npmrc` for the token, and packs the `files` allowlist, so the guard stays intact.
+Operator needs no such step: `bun publish` reads `publishConfig` for the registry and the access level, reads `.npmrc` for the token, and packs the `files` allowlist, so the guard stays intact.
 
 The script holds while a changeset is pending.
 The release pull request has not merged yet, so the manifest's version is the one already published, and publishing would re-publish it.
@@ -79,7 +79,7 @@ The frontmatter `name` is read by hand because the frontmatter floor is five fla
 ### `link-skills.ts`
 
 `bun run link:skills` rebuilds the dogfood links.
-Jarvis uses its own skills through symlinks, so the prose is stored once.
+Operator uses its own skills through symlinks, so the prose is stored once.
 The links are relative and committed, so a fresh clone has working agents with no setup step (#17).
 
 An agent directory is flat while `skills/` is nested by category, so the links flatten the categories: one link per skill, never one per directory.
@@ -103,7 +103,7 @@ Use `EXEMPT_MARKER` for one line, and rarely.
 
 ### `check-discovery.ts`
 
-`bun run check:discovery <ref>` is the end-to-end gate on the thing jarvis exists to do: a consumer runs `skills add terzo-ai/jarvis#<ref>` and finds every skill in the tree.
+`bun run check:discovery <ref>` is the end-to-end gate on the thing operator exists to do: a consumer runs `skills add fveracoechea/operator#<ref>` and finds every skill in the tree.
 It runs the real CLI against the real remote, so it catches what a tree lint cannot see: a path the walker never reaches (#15).
 
 It asserts the set and never a total.
@@ -134,7 +134,7 @@ The CLI lists whatever it finds, so the check asserts only about what `skills/` 
 ### `sync-skills.ts`
 
 `bun run sync:skills` regenerates `skills/vendor/**` from the manifest.
-Jarvis is a re-publisher, not a consumer, so the mechanism is `git clone` of a pinned ref and not the skills CLI: the CLI flattens the upstream path this script filters on, and it writes a `skills-lock.json` (#20).
+Operator is a re-publisher, not a consumer, so the mechanism is `git clone` of a pinned ref and not the skills CLI: the CLI flattens the upstream path this script filters on, and it writes a `skills-lock.json` (#20).
 
 The script fails loudly and never guesses.
 It leaves nothing behind inside the repo: no temp directory, and no lock file.
@@ -198,7 +198,7 @@ These tests spawn the script.
 What each fixture stands for:
 
 - In the sweep test, `mine` is a skill the subscriber wrote itself. It carries no sentinel, so the action does not own it.
-- In the first skip test, `alpha` is the subscriber's own copy under a name jarvis publishes. It has no sentinel and different bytes, so a run that touched it at all would show.
+- In the first skip test, `alpha` is the subscriber's own copy under a name operator publishes. It has no sentinel and different bytes, so a run that touched it at all would show.
 - In the symlink test, the destination has the shape of a repo that authors its own skill: the canonical copy in its tree, and a link to it in the agent directory.
 - In the retired-name test, `beta` carries a sentinel and is no longer published, which is the sweep's exact deletion case. Skip outranks it.
 
@@ -211,7 +211,7 @@ It shows what `skip` exists to stop, and it is there so the two skip tests above
 
 ### `github-yaml.test.ts`
 
-Guards on the `.github` YAML: no embedded script (ADR 0013), and every jarvis workflow, action and file it names exists.
+Guards on the `.github` YAML: no embedded script (ADR 0013), and every operator workflow, action and file it names exists.
 
 A reusable workflow is named by its file, an action by its directory.
 
@@ -240,16 +240,16 @@ Helpers for the agent review job tests: temporary folders, fake programs, and th
 
 The agent review job scripts: the run of a job's Steps, the plan's input, and what the post job posts.
 
-`release` builds a jarvis release whose bin records its arguments and HOME, writes the run folder files the test gives, and exits with `exit`.
+`release` builds an operator release whose bin records its arguments and HOME, writes the run folder files the test gives, and exits with `exit`.
 The `gh` fake answers the reviews list from `GH_REVIEWS` and logs every call.
 
 ### `agent-review-release.test.ts`
 
-The agent review jobs each install one published jarvis release, and the post job refuses any version that is not one.
+The agent review jobs each install one published operator release, and the post job refuses any version that is not one.
 
 ### `adr-review-action.test.ts`
 
-The ADR review job script, as the review and post jobs run it, with a fake bun that records what jarvis was asked to run.
+The ADR review job script, as the review and post jobs run it, with a fake bun that records what operator was asked to run.
 
 ## Review ledger
 
@@ -257,7 +257,7 @@ The ADR review job script, as the review and post jobs run it, with a fake bun t
 
 The review ledger is the outcome of each agent review finding, rebuilt from the finding markers and the threads that GitHub stores.
 It counts each outcome under its reviewer and category, and under the rule that the finding cites.
-A jarvis rule that people fix again and again gets a proposal for a lint rule, and one that people dispute again and again gets a proposal for a rewrite.
+An operator rule that people fix again and again gets a proposal for a lint rule, and one that people dispute again and again gets a proposal for a rewrite.
 
 Fields whose names do not say everything:
 
@@ -265,7 +265,7 @@ Fields whose names do not say everything:
 - `LedgerPull.closed` says whether the pull request is closed, merged or not.
 - `LedgerPull.labeled` holds each label that was added to the pull request, as its timeline shows.
 - `RuleRecord.key` is the repository and the path of the rule, with its anchor.
-- `RuleRecord.jarvis` says whether the rule lives in jarvis, where the job can propose a change.
+- `RuleRecord.operator` says whether the rule lives in operator, where the job can propose a change.
 - `RuleRecord.disputed` holds disputed answers, and escalations decided for the author.
 - `RuleRecord.forAuthor` counts escalations that a person decided for the author.
 
@@ -291,15 +291,15 @@ The count includes a finding that cites no rule, such as a correctness defect.
 ### `review-ledger/rules.ts`
 
 - `RuleOfInput.repo` is the repository of the pull request the finding is on, as owner/name.
-- `Known.folders` maps each jarvis skill's name to its folder in jarvis.
-- `Known.files` holds every file of jarvis's skills, from the root of jarvis.
+- `Known.folders` maps each operator skill's name to its folder in operator.
+- `Known.files` holds every file of operator's skills, from the root of operator.
 - `Known.anchors` holds the anchor GitHub gives each cited heading.
 
 ### `review-ledger/github.ts`
 
 - `ReadPullsInput.repo` is the repository, as owner/name, and `since` is the first day of the window, as YYYY-MM-DD.
-- `Publish.repo` is the jarvis repository, as owner/name.
-- `Publish.jobLogin` is the login that the job's commits carry, such as `jarvis-cron[bot]`.
+- `Publish.repo` is the operator repository, as owner/name.
+- `Publish.jobLogin` is the login that the job's commits carry, such as `operator-cron[bot]`.
 - `Publish.since` is the first day of the ledger window, as YYYY-MM-DD.
 
 A branch that holds a commit by anyone else keeps its commits, and its pull request gets the new counts as a comment.

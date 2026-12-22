@@ -4,12 +4,12 @@ Runs one Claude Code Hook per process.
 Claude Code pipes the hook event as JSON on stdin, and the Hook answers on stdout.
 
 ```sh
-jarvis claude-hooks <hook>
-jarvis claude-hooks list
+operator claude-hooks <hook>
+operator claude-hooks list
 ```
 
 `list` prints each Hook with the `settings.json` fragment that wires it.
-The fragment pins the running version, `bunx @terzo-ai/jarvis@<version>`, because an unpinned `bunx` re-checks the registry once a day and exits 1 offline when its cache is stale.
+The fragment pins the running version, `bunx @fveracoechea/operator@<version>`, because an unpinned `bunx` re-checks the registry once a day and exits 1 offline when its cache is stale.
 
 ## Hooks
 
@@ -28,11 +28,11 @@ They are a nudge, not a boundary: a program reached through `$(...)`, `eval`, `x
 `bun run test` passes: the two differ only by the `run` word, so this Hook reads the word rather than collapsing it the way `block-prettier` does.
 A project whose `package.json` publishes no `test` script has nothing to bypass, and passes.
 When the `test` script passes `bun test` a path root, such as `bun test .`, the reason says so: `bun test` runs a file that matches any path, so `bun run test <file>` still runs every file under the root and cannot narrow to one.
-The reason then names `bun run test:file <file>` when `package.json` publishes a `test:file` script with no root, and otherwise says to drop the root, which `jarvis structure` reports as `test-script-no-roots`.
+The reason then names `bun run test:file <file>` when `package.json` publishes a `test:file` script with no root, and otherwise says to drop the root, which `operator structure` reports as `test-script-no-roots`.
 Matcher: `Bash` on `PreToolUse`.
 
 **`adr-gate`**: denies a `Write`, `Edit`, `MultiEdit` or `NotebookEdit` under `docs/adr/` unless the `adr` skill ran in the same session.
-The Hook records the skill run as a marker file named by the session id under `$XDG_STATE_HOME/jarvis/adr-gate/`, by default `~/.local/state/jarvis/adr-gate/`, and removes it on `SessionEnd`.
+The Hook records the skill run as a marker file named by the session id under `$XDG_STATE_HOME/operator/adr-gate/`, by default `~/.local/state/operator/adr-gate/`, and removes it on `SessionEnd`.
 The directory is owner-only, never the shared OS temp directory, so no other local user can plant or read a marker.
 `docs/adr` and the skill name `adr` are fixed; the `adr` skill and ADR 0001 fix both for every consumer.
 Bash is not gated on purpose. Enforcement is the ADR review workflow, and this Hook is the nudge.
@@ -46,12 +46,12 @@ OpenCode has no counterpart in the Plugin: it formats through its own `formatter
 Matcher: `Write|Edit|MultiEdit|NotebookEdit` on `PostToolUse`.
 
 **`structure`**: runs the [`structure`](structure.md) check on the file a `Write`, `Edit`, `MultiEdit` or `NotebookEdit` touched, and gives its findings to the agent as `additionalContext`.
-It checks that one file, never the whole project, and reads the same `jarvis.structure` settings as the Command, so both give the same findings for the same file.
+It checks that one file, never the whole project, and reads the same `operator.structure` settings as the Command, so both give the same findings for the same file.
 A check that cannot run, for example on invalid settings, gets one line on stderr and allows.
 Matcher: `Write|Edit|MultiEdit|NotebookEdit` on `PostToolUse`.
 
 **`code-style`**: runs the [`code-style`](code-style.md) check when a `Write`, `Edit`, `MultiEdit` or `NotebookEdit` touched the code style router or a topic file, and gives its findings to the agent as `additionalContext`.
-It checks that one file, and runs the router checks only when the file is the router. It reads the same `jarvis.codeStyle` settings as the Command, so both give the same findings for the same file.
+It checks that one file, and runs the router checks only when the file is the router. It reads the same `operator.codeStyle` settings as the Command, so both give the same findings for the same file.
 An edit of any other file costs one settings read and nothing more.
 A check that cannot run, for example on invalid settings, gets one line on stderr and allows.
 Matcher: `Write|Edit|MultiEdit|NotebookEdit` on `PostToolUse`.
@@ -66,7 +66,7 @@ Matcher: `Write|Edit|MultiEdit|NotebookEdit` on `PostToolUse`.
 
 ## Wire a consumer project
 
-Run `jarvis claude-hooks list` and paste the fragment for each Hook into `.claude/settings.json`.
-A machine that runs `bunx @terzo-ai/jarvis` needs both the token line and the `@terzo-ai` scope line in `~/.npmrc`; see the root README.
+Run `operator claude-hooks list` and paste the fragment for each Hook into `.claude/settings.json`.
+A machine that runs `bunx @fveracoechea/operator` needs both the token line and the `@terzo-ai` scope line in `~/.npmrc`; see the root README.
 
-Jarvis itself runs every Hook from source through its committed `.claude/settings.json`.
+Operator itself runs every Hook from source through its committed `.claude/settings.json`.

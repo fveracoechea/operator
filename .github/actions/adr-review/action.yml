@@ -1,5 +1,5 @@
 name: ADR review
-description: Run the adr-review Workflow's Diff, Numbering and Judge Steps on the pull request's changes under docs/adr, with the adr-critic and the jarvis adr skill, and leave Publish to the poster job. Called only by the adr-review.yml reusable workflow.
+description: Run the adr-review Workflow's Diff, Numbering and Judge Steps on the pull request's changes under docs/adr, with the adr-critic and the operator adr skill, and leave Publish to the poster job. Called only by the adr-review.yml reusable workflow.
 
 inputs:
   anthropic-api-key:
@@ -24,10 +24,10 @@ inputs:
 runs:
   using: composite
   steps:
-    # The runner unpacks the whole jarvis repo beside this file, so the
-    # Workflow, the adr-critic, the adr skill and jarvis's .bun-version are on
+    # The runner unpacks the whole operator repo beside this file, so the
+    # Workflow, the adr-critic, the adr skill and operator's .bun-version are on
     # disk with no checkout (ADR 0013).
-    - id: jarvis
+    - id: operator
       shell: bash
       run: |
         set -euo pipefail
@@ -40,12 +40,12 @@ runs:
 
     - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       with:
-        bun-version-file: ${{ steps.jarvis.outputs.root }}/.bun-version
+        bun-version-file: ${{ steps.operator.outputs.root }}/.bun-version
 
-    # From jarvis, so a bunfig.toml or .npmrc the PR supplies cannot choose
+    # From operator, so a bunfig.toml or .npmrc the PR supplies cannot choose
     # the registry for the code that holds the key.
     - shell: bash
-      working-directory: ${{ steps.jarvis.outputs.root }}
+      working-directory: ${{ steps.operator.outputs.root }}
       run: bun install --frozen-lockfile --production --ignore-scripts
 
     # The working directory stays the consumer's checkout, whose tree keys
@@ -53,7 +53,7 @@ runs:
     - shell: bash
       env:
         JOB: review
-        JARVIS_ROOT: ${{ steps.jarvis.outputs.root }}
+        OPERATOR_ROOT: ${{ steps.operator.outputs.root }}
         ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
         BASE_SHA: ${{ inputs.base-sha }}
         PR_NUMBER: ${{ inputs.pr-number }}

@@ -11,7 +11,7 @@ name: Vendor sync
 # when someone edits the manifest.
 #
 # To pull a bump right now, run this workflow by hand from the Actions tab. The
-# urgent path is manual end to end: this job, then cerebro's `jarvis-skills.yml`.
+# urgent path is manual end to end: this job, then cerebro's `operator-skills.yml`.
 # ─────────────────────────────────────────────────────────────────────────────
 
 on:

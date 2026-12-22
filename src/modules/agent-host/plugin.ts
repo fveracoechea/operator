@@ -50,15 +50,15 @@ const NO_TOOLS: ReadonlySet<string> = new Set()
 
 /**
  * Registers each Domain-specific Agent and its report tool, and closes what
- * deny rules leave open in a jarvis session: tools a rule cannot remove, such
- * as `opencode_worktree_remove` under an `edit` allow, and nested `AGENTS.md`
- * messages from reads, where a subagent's session takes the tools of the
- * session that started it and any other session takes none.
+ * deny rules leave open in an operator session: tools a rule cannot remove,
+ * such as `opencode_worktree_remove` under an `edit` allow, and nested
+ * `AGENTS.md` messages from reads, where a subagent's session takes the tools
+ * of the session that started it and any other session takes none.
  */
 export function hostPlugin(input: HostPluginInput): HostPlugin {
   const {sdk, definitions, sessions} = input
   return {
-    id: 'jarvis-agent-host',
+    id: 'operator-agent-host',
     effect: context =>
       Effect.gen(function* () {
         yield* context.agent.transform(editor => {

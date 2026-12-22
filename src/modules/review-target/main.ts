@@ -40,7 +40,7 @@ export interface ReviewTargetShape {
 export class ReviewTarget extends Context.Service<
   ReviewTarget,
   ReviewTargetShape
->()('jarvis/modules/review-target/ReviewTarget') {
+>()('operator/modules/review-target/ReviewTarget') {
   static readonly layerNoDeps = Layer.effect(this, make)
   static readonly layer = this.layerNoDeps.pipe(
     Layer.provide([Git.layer, GitHub.layer])

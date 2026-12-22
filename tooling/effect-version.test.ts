@@ -34,7 +34,7 @@ async function effectPin() {
   return pins.find(pin => pin.name === 'effect')?.version
 }
 
-test('jarvis pins effect and its platform package to one exact version', async () => {
+test('operator pins effect and its platform package to one exact version', async () => {
   const ours = await effectPin()
   const pins = await effectPins(join(REPO, 'package.json'))
 
@@ -42,7 +42,7 @@ test('jarvis pins effect and its platform package to one exact version', async (
   expect(pins.filter(pin => pin.version !== ours)).toEqual([])
 })
 
-test('every effect package an OpenCode package pins is the exact effect jarvis pins, so a consumer installs one copy', async () => {
+test('every effect package an OpenCode package pins is the exact effect operator pins, so a consumer installs one copy', async () => {
   const ours = await effectPin()
   const opencode = join(NODE_MODULES, '@opencode')
   const pins = await Promise.all(

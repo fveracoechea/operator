@@ -7,7 +7,7 @@ import {PackageRoot} from '../../lib/package-root.ts'
 import {Subprocess} from '../../lib/subprocess.ts'
 import {FormatResult, Formatting} from './main.ts'
 
-/** A project with jarvis's oxfmt and its shared config installed. */
+/** A project with operator's oxfmt and its shared config installed. */
 const installed = Effect.gen(function* () {
   const root = yield* Files.tempFolder
   yield* Subprocess.run({

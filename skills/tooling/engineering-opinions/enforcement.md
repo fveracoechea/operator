@@ -37,7 +37,7 @@ Strength: opinion
 ## State the reason in a lint disable comment, through the linter's own check
 
 A lint disable comment states its reason, so a reader sees why this place is an exception.
-Turn on the linter's own check for it, not a bespoke branch in a custom rule. Today `jarvis/disable-reason` checks only the disables of `jarvis/` rules.
+Turn on the linter's own check for it, not a bespoke branch in a custom rule. Today `operator/disable-reason` checks only the disables of `operator/` rules.
 Evidence: the diff adds a disable comment with no reason, or adds a reason check to one custom rule in place of a check that covers every rule.
 Not a finding: a disable comment with its reason after `--`.
 Strength: opinion

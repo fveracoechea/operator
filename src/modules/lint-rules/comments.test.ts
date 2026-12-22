@@ -13,8 +13,8 @@ import {
 } from '../../fixtures/lint-project.ts'
 import {PackageRoot} from '../../lib/package-root.ts'
 
-const JSDOC_ONLY = 'jarvis(jsdoc-only)'
-const ONE_SENTENCE = 'jarvis(one-sentence-jsdoc)'
+const JSDOC_ONLY = 'operator(jsdoc-only)'
+const ONE_SENTENCE = 'operator(one-sentence-jsdoc)'
 
 const SKILL = readFileSync(
   join(PackageRoot.path, 'skills/tooling/no-comments/SKILL.md'),
@@ -74,7 +74,7 @@ const VALID: Record<string, string> = {
     '/** Wraps @tanstack/react-query. */\nexport const q = 1\n',
   'jsx-pragma.tsx': '/** @jsxImportSource react */\nexport const a = 1\n',
   'wrapped.ts':
-    '/**\n * Reads jarvis from the copy beside the action, and the project from\n * git objects at the base commit.\n */\nexport const read = 1\n',
+    '/**\n * Reads operator from the copy beside the action, and the project from\n * git objects at the base commit.\n */\nexport const read = 1\n',
   'abbreviation.ts':
     '/** Reads a key, e.g. `a.b`, from the store. */\nexport const key = 1\n',
   'ts-ignore.ts':
@@ -167,15 +167,15 @@ function section(name: string) {
   return SKILL.slice(start, end === -1 ? undefined : end)
 }
 
-describe('jarvis/jsdoc-only and jarvis/one-sentence-jsdoc', () => {
+describe('operator/jsdoc-only and operator/one-sentence-jsdoc', () => {
   let diagnostics: Diagnostic[] = []
 
   beforeAll(async () => {
     const project = await consumerProject({
       config: spreadConfig({
         rules: {
-          'jarvis/jsdoc-only': 'error',
-          'jarvis/one-sentence-jsdoc': 'error',
+          'operator/jsdoc-only': 'error',
+          'operator/one-sentence-jsdoc': 'error',
           'func-style': 'off',
           'no-console': 'off',
         },
@@ -256,7 +256,7 @@ describe('jarvis/jsdoc-only and jarvis/one-sentence-jsdoc', () => {
     for (const {code, message} of reported) {
       const name = /section `([^`]+)`\.$/u.exec(message)?.[1]
       expect([message, name === undefined]).toEqual([message, false])
-      const rule = `jarvis/${code.slice('jarvis('.length, -1)}`
+      const rule = `operator/${code.slice('operator('.length, -1)}`
       expect([name, section(name ?? '')?.includes(rule)]).toEqual([name, true])
     }
   })

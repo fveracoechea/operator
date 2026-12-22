@@ -12,10 +12,10 @@ Use a scoped public-interface spy, function injection or a controlled external t
 
 ```ts
 // Wrong
-mock.module("./github.ts", () => ({ readPullRequest: async () => facts }));
+mock.module('./github.ts', () => ({readPullRequest: async () => facts}))
 
 // Right: run the real module against a controlled `gh` on PATH.
-await Bun.write(`${bin}/gh`, fakeGh, { mode: 0o755 });
+await Bun.write(`${bin}/gh`, fakeGh, {mode: 0o755})
 ```
 
 ## `custom-tests/no-fixture-assertion`
@@ -25,9 +25,9 @@ Call the code under test, then assert on its result or on its effects.
 
 ```ts
 // Wrong
-const draft = { id: "a" };
-expect(draft.id).toBe("a");
+const draft = {id: 'a'}
+expect(draft.id).toBe('a')
 
 // Right
-expect(readDraft(file)).toEqual({ id: "a" });
+expect(readDraft(file)).toEqual({id: 'a'})
 ```

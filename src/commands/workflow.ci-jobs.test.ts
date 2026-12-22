@@ -34,7 +34,7 @@ import {adrReview} from './adr-review.ts'
 import {workflowRuleChanges} from './lint-rule-changes.ts'
 import {workflow} from './workflow.ts'
 
-const {jarvis, job} = ciJobs(
+const {operator, job} = ciJobs(
   workflow({
     commentCleanup: CommentCleanup,
     codeReview: CodeReview,
@@ -110,9 +110,9 @@ describe('the CI jobs of a Round', () => {
           /^Ran the selected Steps of code-review\. review-[a-z-]+ has no Step Record yet, so a later job runs it\.$/u
         )
         expect(lines.slice(1, 4)).toEqual([
-          `Run folder: ${cwd}/.jarvis/runs/plan`,
+          `Run folder: ${cwd}/.operator/runs/plan`,
           'Ran the selected Steps of code-review. verify has no Step Record yet, so a later job runs it.',
-          `Run folder: ${cwd}/.jarvis/runs/reviewers`,
+          `Run folder: ${cwd}/.operator/runs/reviewers`,
         ])
         expect(calls).toHaveLength(5)
         expect(reviewsIn(writes).map(({event}) => event)).toEqual(['APPROVE'])
@@ -298,7 +298,7 @@ describe('the CI jobs of a Round', () => {
       layer: layerFor({calls, writes, seed: {}}),
       effect: Effect.gen(function* () {
         const cwd = yield* pulled
-        const error = yield* jarvis({
+        const error = yield* operator({
           cwd,
           argv: ['code-review', '--input', INPUT, '--hand-off'],
         }).pipe(Effect.flip)

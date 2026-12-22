@@ -140,7 +140,7 @@ describe('the code-style Hook', () => {
     const {contexts, wholeRun} = await printed({
       files: {
         'package.json':
-          '{"jarvis": {"codeStyle": {"router": "./CODE_STYLE.md", "topics": "./docs/code-style"}}}',
+          '{"operator": {"codeStyle": {"router": "./CODE_STYLE.md", "topics": "./docs/code-style"}}}',
         'CODE_STYLE.md': 'Load `/nope`.\n',
         'docs/code-style/a.md': 'Load `/nope`.\n',
       },
@@ -174,7 +174,7 @@ describe('the code-style Hook', () => {
   test('bad settings allow the edit, with one line on stderr', async () => {
     const {contexts, stderr} = await printed({
       files: {
-        'package.json': '{"jarvis": {"codeStyle": {"ignore": "x"}}}',
+        'package.json': '{"operator": {"codeStyle": {"ignore": "x"}}}',
         'CODE_STYLE.md': 'Load `/nope`.\n',
       },
       events: [edited('CODE_STYLE.md')],

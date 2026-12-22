@@ -13,7 +13,7 @@ async function guideConfigs() {
 }
 
 describe('docs/opencode-setup.md', () => {
-  test("its formatter entry is the one jarvis's opencode.json runs and the e2e test proves", async () => {
+  test("its formatter entry is the one operator's opencode.json runs and the e2e test proves", async () => {
     const {formatter} = await Bun.file(join(repo, 'opencode.json')).json()
     const withFormatter = (await guideConfigs()).filter(
       config => 'formatter' in config

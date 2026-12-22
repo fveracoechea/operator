@@ -59,7 +59,7 @@ function toTitle(item: Item, index: number) {
 items.map(toTitle)
 ```
 
-`jarvis/no-parameter-destructuring` reports a destructured parameter in a named signature, and `oxlint --fix` moves the pattern into the body.
+`operator/no-parameter-destructuring` reports a destructured parameter in a named signature, and `oxlint --fix` moves the pattern into the body.
 The parameter count is a standard that review checks.
 
 ## Name each object type in a signature `<Operation>Input` or `<Operation>Result`
@@ -71,7 +71,7 @@ Primitive and Schema types stay as they are.
 - Declare it in the file that declares its function. The entry file re-exports the public ones with `export type {MergeBaseInput} from './make'`, and a private helper's input stays unexported.
 - An input decoded from outside data, such as flags, JSON or a wire format, is a Schema in `schemas.ts`, with its type inferred from the Schema.
 
-`jarvis/no-inline-object-type` reports an object type literal in a named function's parameter and in a method of an interface whose name ends in `Shape`. It has no autofix, because the name is the author's choice.
+`operator/no-inline-object-type` reports an object type literal in a named function's parameter and in a method of an interface whose name ends in `Shape`. It has no autofix, because the name is the author's choice.
 A named function's result type is a standard that review checks.
 
 ## Pull decisions down into the module

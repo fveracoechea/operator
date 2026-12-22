@@ -5,7 +5,10 @@ import {Files} from '../lib/files.ts'
 import {Oxlint, OxlintVersion} from '../modules/oxlint/main.ts'
 import {ProjectRoot} from '../modules/project/main.ts'
 
-/** `jarvis lint-drift`: an unreviewed oxlint bump fails, and a stale one warns. */
+/**
+ * `operator lint-drift`: an unreviewed oxlint bump fails, and a stale one
+ * warns.
+ */
 export const lintDrift = Command.make(
   'lint-drift',
   {

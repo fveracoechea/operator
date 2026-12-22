@@ -38,13 +38,13 @@ async function run(input: RunInput) {
   const cwd = temp('adr-review-checkout-')
   const folder = join(
     cwd,
-    '.jarvis/runs',
+    '.operator/runs',
     input.runId ?? `adr-review-${env.JOB ?? ''}`
   )
   if (input.reviewed !== undefined) {
-    mkdirSync(join(cwd, '.jarvis/step-records'), {recursive: true})
+    mkdirSync(join(cwd, '.operator/step-records'), {recursive: true})
     writeFileSync(
-      join(cwd, '.jarvis/step-records/jarvis-version'),
+      join(cwd, '.operator/step-records/operator-version'),
       `${input.reviewed}\n`
     )
   }
@@ -66,7 +66,7 @@ async function run(input: RunInput) {
     script: SCRIPT,
     cwd,
     bin,
-    env: {JARVIS_ROOT: '/jarvis', ANTHROPIC_API_KEY: '', ...EVENT, ...env},
+    env: {OPERATOR_ROOT: '/operator', ANTHROPIC_API_KEY: '', ...EVENT, ...env},
   })
   const argv = readFileSync(join(result.temp, 'argv'), 'utf8').split('\n')
   const summary = (() => {
@@ -98,7 +98,7 @@ describe('the review job', () => {
     expect(result.argv).toEqual([
       '--no-env-file',
       `--config=${result.temp}/adr-review-bunfig.toml`,
-      '/jarvis/src/cli.ts',
+      '/operator/src/cli.ts',
       'workflow',
       'adr-review',
       '--profile',
@@ -199,9 +199,9 @@ describe('the post job', () => {
   })
 })
 
-/** A jarvis root that holds only the manifest of the given release. */
-function jarvisAt(version: string) {
-  const root = temp('adr-review-jarvis-')
+/** An operator root that holds only the manifest of the given release. */
+function operatorAt(version: string) {
+  const root = temp('adr-review-operator-')
   writeFileSync(join(root, 'package.json'), JSON.stringify({version}))
   return root
 }
@@ -225,20 +225,20 @@ describe('a run in GitHub Actions', () => {
     expect(result.summary).toBe('# ADR review\n')
   })
 
-  test('the review job leaves its jarvis release beside its Step Records', async () => {
+  test('the review job leaves its operator release beside its Step Records', async () => {
     const result = await run({
-      env: {JOB: 'review', JARVIS_ROOT: jarvisAt('3.0.0')},
+      env: {JOB: 'review', OPERATOR_ROOT: operatorAt('3.0.0')},
     })
     expect(
       readFileSync(
-        join(result.cwd, '.jarvis/step-records/jarvis-version'),
+        join(result.cwd, '.operator/step-records/operator-version'),
         'utf8'
       )
     ).toBe('3.0.0\n')
   })
 
-  test('the post job says a jarvis release landed between the jobs when that is why it replays nothing', async () => {
-    const env = {JOB: 'post', JARVIS_ROOT: jarvisAt('3.0.1')}
+  test('the post job says an operator release landed between the jobs when that is why it replays nothing', async () => {
+    const env = {JOB: 'post', OPERATOR_ROOT: operatorAt('3.0.1')}
     const released = await run({
       env,
       files: NOT_RUN,
@@ -247,17 +247,17 @@ describe('a run in GitHub Actions', () => {
     })
     const same = await run({env, files: NOT_RUN, exit: 1, reviewed: '3.0.1'})
     const line =
-      "::error title=ADR review did not run::The review job ran jarvis 3.0.0 and this job runs jarvis 3.0.1, so it cannot replay that job's Step Records. A jarvis release landed between the two jobs. Re-run the workflow."
+      "::error title=ADR review did not run::The review job ran operator 3.0.0 and this job runs operator 3.0.1, so it cannot replay that job's Step Records. An operator release landed between the two jobs. Re-run the workflow."
     expect(released.stdout).toContain(line)
     expect(released.exitCode).toBe(1)
-    expect(same.stdout).not.toContain('A jarvis release landed')
+    expect(same.stdout).not.toContain('An operator release landed')
   })
 })
 
-test('the script runs only jarvis files that exist', () => {
+test('the script runs only operator files that exist', () => {
   const named = [
     ...readFileSync(join(repoRoot, SCRIPT), 'utf8').matchAll(
-      /\$JARVIS_ROOT\/([^\s'"]+)/g
+      /\$OPERATOR_ROOT\/([^\s'"]+)/g
     ),
   ].map(([, path = '']) => path)
   expect(named).toEqual(['src/cli.ts', 'package.json'])

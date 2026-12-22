@@ -120,6 +120,6 @@ export class HeadMoved extends Schema.TaggedError<HeadMoved>()(
   {number: Schema.Int, reviewed: Sha, head: Sha}
 ) {
   override get message() {
-    return `Pull request #${this.number} is now at ${this.head.slice(0, 7)}, and the draft reviewed ${this.reviewed.slice(0, 7)}, so nothing was posted. Run the review again: jarvis workflow code-review --pr ${this.number} --records fresh`
+    return `Pull request #${this.number} is now at ${this.head.slice(0, 7)}, and the draft reviewed ${this.reviewed.slice(0, 7)}, so nothing was posted. Run the review again: operator workflow code-review --pr ${this.number} --records fresh`
   }
 }

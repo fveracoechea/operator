@@ -8,9 +8,9 @@ const TITLE = 'chore(release): version packages'
 
 const BODY = `This pull request was opened by the \`Version Packages\` job, and it is rebuilt from scratch on every push to \`main\`.
 
-Merging it publishes \`@terzo-ai/jarvis\` at the version below and cuts the matching \`v<semver>\` tag. Closing it holds the release; the changesets stay pending and the next push reopens it.
+Merging it publishes \`@fveracoechea/operator\` at the version below and cuts the matching \`v<semver>\` tag. Closing it holds the release; the changesets stay pending and the next push reopens it.
 
-Jarvis releases once, on one tag, so this covers the CLI and the skills together. The \`v<semver>\` it cuts is the ref a consumer project pins (ADR 0011).`
+Operator releases once, on one tag, so this covers the CLI and the skills together. The \`v<semver>\` it cuts is the ref a consumer project pins (ADR 0011).`
 
 /**
  * Commits the versioned tree onto the release branch and force-pushes it, with

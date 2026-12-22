@@ -10,7 +10,7 @@ import {
   spreadConfig,
 } from '../../fixtures/lint-project.ts'
 
-const ENTRY = 'jarvis(module-entry-imports)'
+const ENTRY = 'operator(module-entry-imports)'
 
 const MOVIE = {
   'src/modules/movie/main.ts':
@@ -72,7 +72,7 @@ const FORMS = {
     "function require(path: string) {\n  return path\n}\nexport const value = require('../movie/private')\n",
 }
 
-describe('jarvis/module-entry-imports, in the default layout', () => {
+describe('operator/module-entry-imports, in the default layout', () => {
   let diagnostics: Diagnostic[] = []
 
   beforeAll(async () => {
@@ -123,11 +123,11 @@ describe('jarvis/module-entry-imports, in the default layout', () => {
     )
     expect(
       await Bun.file('skills/tooling/deep-modules/sub-modules.md').text()
-    ).toContain('`jarvis/module-entry-imports`')
+    ).toContain('`operator/module-entry-imports`')
   })
 })
 
-describe('jarvis/module-entry-imports, in a layout from settings.jarvis', () => {
+describe('operator/module-entry-imports, in a layout from settings.operator', () => {
   test('aliases, the package name and the entry names cannot bypass privacy', async () => {
     const importers = [
       './web/features/movie/play',
@@ -139,7 +139,7 @@ describe('jarvis/module-entry-imports, in a layout from settings.jarvis', () => 
     const project = await consumerProject({
       config: spreadConfig({
         settings: {
-          jarvis: {
+          operator: {
             projectRoot: 'web',
             moduleRoots: ['features'],
             libraryRoots: ['shared'],
@@ -176,7 +176,7 @@ describe('jarvis/module-entry-imports, in a layout from settings.jarvis', () => 
   test('modulesRoot from before the Layout still names the module root', async () => {
     const project = await consumerProject({
       config: spreadConfig({
-        settings: {jarvis: {modulesRoot: 'app/features'}},
+        settings: {operator: {modulesRoot: 'app/features'}},
       }),
       files: {
         'app/features/billing/rows.ts': 'export const rows = 1\n',
@@ -191,14 +191,14 @@ describe('jarvis/module-entry-imports, in a layout from settings.jarvis', () => 
 
   test('an unknown key fails the run with the key in the error', async () => {
     const project = await consumerProject({
-      config: spreadConfig({settings: {jarvis: {moduleRoot: 'src/modules'}}}),
+      config: spreadConfig({settings: {operator: {moduleRoot: 'src/modules'}}}),
       files: {'src/modules/movie/main.ts': 'export const Movie = {}\n'},
     })
     const failure = await lint(project)
       .then(() => 'oxlint ran')
       .catch((error: unknown) => (error instanceof Error ? error.message : ''))
     expect(failure).toMatch(
-      /settings\.jarvis in the oxlint config is invalid(?:.|\n)*moduleRoot/u
+      /settings\.operator in the oxlint config is invalid(?:.|\n)*moduleRoot/u
     )
   })
 })

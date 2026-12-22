@@ -5,7 +5,7 @@ import {ProjectPath} from '../project/main.ts'
 const PositiveInt = Schema.Int.check(Schema.isGreaterThan(0))
 
 /**
- * What a project may change, read from `jarvis.codeStyle` in its
+ * What a project may change, read from `operator.codeStyle` in its
  * `package.json`.
  */
 export const CodeStyleSettings = Schema.Struct({

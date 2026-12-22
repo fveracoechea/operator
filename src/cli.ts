@@ -46,7 +46,7 @@ import {CodeReview} from './workflows/code-review.ts'
 import {CommentCleanup} from './workflows/comment-cleanup.ts'
 import {RuleChanges} from './workflows/rule-changes.ts'
 
-const jarvis = Command.make('jarvis').pipe(
+const operator = Command.make('operator').pipe(
   Command.withDescription('Terzo frontend tooling'),
   Command.withSubcommands([
     claudeHooks({hooks}),
@@ -127,7 +127,7 @@ const githubToken = Effect.gen(function* () {
 const main = Effect.gen(function* () {
   const version = yield* PackageRoot.version
   const token = yield* githubToken
-  const command = Command.runWith(jarvis, {version})(Bun.argv.slice(2))
+  const command = Command.runWith(operator, {version})(Bun.argv.slice(2))
   return yield* command.pipe(Effect.provideService(Oxlint.GitHubToken, token))
 })
 

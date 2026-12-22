@@ -7,7 +7,7 @@ import {EffectTest} from './lib/effect-test.ts'
 import {Files} from './lib/files.ts'
 import {OpencodeTest} from './lib/opencode-test.ts'
 import {DomainSpecificAgents} from './modules/domain-specific-agents/main.ts'
-import {jarvisPlugin} from './opencode-server.ts'
+import {operatorPlugin} from './opencode-server.ts'
 
 describe('the Plugin, when its agents cannot register', () => {
   test('the Policies still apply', async () =>
@@ -20,7 +20,7 @@ describe('the Plugin, when its agents cannot register', () => {
         const logger = Logger.make(({message}) => {
           logged.push(String(message))
         })
-        const plugin = jarvisPlugin({
+        const plugin = operatorPlugin({
           layer: Layer.mergeAll(
             Logger.layer([logger]),
             Layer.mock(DomainSpecificAgents, {
@@ -53,12 +53,12 @@ describe('the Plugin, when its agents cannot register', () => {
         })
         expect(verdicts(ran.outcomes)).toEqual(['failed'])
         expect(logged.join('\n')).toContain(
-          'jarvis: agents: could not register, and the Policies stay on'
+          'operator: agents: could not register, and the Policies stay on'
         )
       }),
     }))
 
-  test('a JARVIS_MODEL_SOURCE that is no Model Source registers no agent, and the Policies still apply', async () =>
+  test('a OPERATOR_MODEL_SOURCE that is no Model Source registers no agent, and the Policies still apply', async () =>
     EffectTest.runLive({
       effect: Effect.gen(function* () {
         const directory = yield* Files.tempFolder
@@ -68,11 +68,11 @@ describe('the Plugin, when its agents cannot register', () => {
         const logger = Logger.make(({message}) => {
           logged.push(String(message))
         })
-        const plugin = jarvisPlugin({
+        const plugin = operatorPlugin({
           layer: Layer.mergeAll(
             Logger.layer([logger]),
             ConfigProvider.layer(
-              ConfigProvider.fromUnknown({JARVIS_MODEL_SOURCE: 'apikey'})
+              ConfigProvider.fromUnknown({OPERATOR_MODEL_SOURCE: 'apikey'})
             )
           ),
         })
@@ -101,7 +101,7 @@ describe('the Plugin, when its agents cannot register', () => {
         })
         expect(verdicts(ran.outcomes)).toEqual(['failed'])
         expect(logged.join('\n')).toContain(
-          'jarvis: agents: could not register, and the Policies stay on'
+          'operator: agents: could not register, and the Policies stay on'
         )
       }),
     }))

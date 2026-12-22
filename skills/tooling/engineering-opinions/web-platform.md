@@ -34,7 +34,7 @@ Strength: opinion
 ## Render dates on the viewer's clock and zone
 
 A date renders on the viewer's clock and zone, so the server never evaluates a date on the viewer's behalf.
-`jarvis/no-time-zone` reports a formatter that pins a zone. It does not see a server that formats a date or compares one with its own clock.
+`operator/no-time-zone` reports a formatter that pins a zone. It does not see a server that formats a date or compares one with its own clock.
 Evidence: the diff formats a date for the viewer, or compares a date with the current time to decide what the viewer sees, in a loader, a server function or other server code.
 Not a finding: server code that sends an ISO timestamp, which the client formats and compares on the viewer's clock.
 Strength: opinion

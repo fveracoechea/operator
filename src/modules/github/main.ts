@@ -95,7 +95,7 @@ export interface GitHubShape {
  * through `gh api` in a folder of the repo, and returns only domain Schemas.
  */
 export class GitHub extends Context.Service<GitHub, GitHubShape>()(
-  'jarvis/modules/github/GitHub'
+  'operator/modules/github/GitHub'
 ) {
   static readonly layer = Layer.effect(this, make)
   static readonly layerTest = (pulls: TestPullRequests) =>

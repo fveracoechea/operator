@@ -27,14 +27,14 @@ export interface MutationTestingShape {
 /**
  * Mutates a Consumer Project's units with Stryker, each against the tests
  * beside it, and reports the mutants they let through in the three line
- * formats `jarvis mutate` prints and the Mutation Testing Row lists.
+ * formats `operator mutate` prints and the Mutation Testing Row lists.
  *
  * @see docs/adr/0017-mutation-testing-runs-the-project-test-script-on-beside-tests.md
  */
 export class MutationTesting extends Context.Service<
   MutationTesting,
   MutationTestingShape
->()('jarvis/modules/mutation-testing/MutationTesting') {
+>()('operator/modules/mutation-testing/MutationTesting') {
   static readonly layer = Layer.effect(this, make).pipe(
     Layer.provide([Git.layer, Project.layer])
   )

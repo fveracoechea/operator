@@ -124,7 +124,7 @@ interface Store {
  */
 export function makeTest(input: TestPullRequests) {
   const {pulls, posted = [], writes = [], reject} = input
-  const viewer = input.viewer ?? 'jarvis-review[bot]'
+  const viewer = input.viewer ?? 'operator-review[bot]'
   return Effect.gen(function* () {
     const store: Store = {
       conversations: yield* Ref.make<ReadonlyMap<number, Conversation>>(

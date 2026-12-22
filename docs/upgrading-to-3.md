@@ -1,21 +1,21 @@
-# Upgrading to jarvis 3.0.0
+# Upgrading to operator 3.0.0
 
-Jarvis 3.0.0 rebuilds the CLI, the Hooks, the OpenCode plugin and the code review on Effect and an embedded OpenCode host.
-The `jarvis` bin, its Commands, flags and exit codes, the seven Claude Code Hooks, the five export paths, every `jarvis/<rule>` id but one, `options.disable`, the reusable workflows' inputs, secrets and permissions, and the skill layout stay as they were.
+Operator 3.0.0 rebuilds the CLI, the Hooks, the OpenCode plugin and the code review on Effect and an embedded OpenCode host.
+The `operator` bin, its Commands, flags and exit codes, the seven Claude Code Hooks, the five export paths, every `operator/<rule>` id but one, `options.disable`, the reusable workflows' inputs, secrets and permissions, and the skill layout stay as they were.
 This page lists every change a Consumer Project must make, once, with the migration for each.
 
-Try the `next` prerelease in your project first: install `@terzo-ai/jarvis@next`, run your lint and your Claude Code or OpenCode session, and open a pull request to see a Round.
+Try the `next` prerelease in your project first: install `@fveracoechea/operator@next`, run your lint and your Claude Code or OpenCode session, and open a pull request to see a Round.
 
 ## Checklist
 
 1. [Paste the built-in rules the shared oxlint config drops](#the-shared-oxlint-config-drops-its-built-in-rules).
 2. [Fix or turn off the new lint failures](#new-lint-failures).
-3. [Remove `jarvis/no-module-factory`](#jarvisno-module-factory-is-gone) from your config and disable comments.
+3. [Remove `operator/no-module-factory`](#operatorno-module-factory-is-gone) from your config and disable comments.
 4. [Add OpenCode's `formatter` entry](#opencode-formats-through-its-own-formatter).
 5. [Expect OpenCode to deny a bare `bun test`](#opencode-denies-a-bare-bun-test), or disable `bun-run-test`.
 6. [Rewrite `.github/agent-review.json`](#githubagent-reviewjson-decodes-strictly) for the strict decode.
 7. [Set `bot-login`](#the-review-workflows-require-bot-login) on the round caller.
-8. [Give your App read access to terzo-ai/jarvis](#your-github-app-reads-terzo-aijarvis).
+8. [Give your App read access to fveracoechea/operator](#your-github-app-reads-fveracoecheaoperator).
 9. [Move the Mystique facts into `.github/agent-review.json`](#the-mystique-facts-come-only-from-the-settings-file).
 10. [Read the ADR review's verdict from its check](#the-adr-review-comment-has-no-verdict-line), not from a `VERDICT:` line.
 11. [Replace `nuke-comments` with `no-comments`](#no-comments-replaces-nuke-comments).
@@ -24,7 +24,7 @@ Try the `next` prerelease in your project first: install `@terzo-ai/jarvis@next`
 
 ### The shared oxlint config drops its built-in rules
 
-`@terzo-ai/jarvis/oxlint` now holds only the `jarvis/*` rules, with the module rules first.
+`@fveracoechea/operator/oxlint` now holds only the `operator/*` rules, with the module rules first.
 It no longer turns on `complexity`, `func-style` and `unicorn/no-abusive-eslint-disable`, and a project that spreads it loses them with no failure and no warning.
 Paste them into your own `oxlint.config.ts` to keep them, with the settings they had:
 
@@ -37,44 +37,44 @@ rules: {
 }
 ```
 
-Keep `unicorn/no-abusive-eslint-disable` above all. A disable comment that names no rule turns off every rule in its range, the `jarvis/*` rules too, and this rule is what catches it.
-The Effect rules come from `@effect/tsgo`, not from jarvis, so install them there if your project uses Effect.
+Keep `unicorn/no-abusive-eslint-disable` above all. A disable comment that names no rule turns off every rule in its range, the `operator/*` rules too, and this rule is what catches it.
+The Effect rules come from `@effect/tsgo`, not from operator, so install them there if your project uses Effect.
 
 ### New lint failures
 
 The shared config turns on these rules at error, so a project sees new failures on upgrade:
 
-- `jarvis/jsdoc-only` and `jarvis/one-sentence-jsdoc`: a comment that is not a JSDoc block above a top-level declaration or a directive, and a JSDoc of more than one sentence or with tags outside the allowed ones. `jarvis workflow comment-cleanup --paths <folder>` sweeps a folder, and the `no-comments` skill holds the rules.
-- The deep-module rules: `jarvis/module-interface`, `jarvis/lib-imports`, `jarvis/public-collaborator-mocks`, `jarvis/query-options-owner` and `jarvis/synchronous-selectors`.
-- The module shape rules: `jarvis/no-parameter-destructuring`, which `oxlint --fix` rewrites, `jarvis/no-inline-object-type`, `jarvis/form-options-owner`, `jarvis/module-qualified-names` and `jarvis/no-service-make`.
-- `jarvis/provide-at-entry` and `jarvis/caller-imports`, which read the new `callerRoots`, `workflowRoots` and `workflowCallers` keys of `settings.jarvis`. A project that sets none of them, or uses no Effect, sees no finding.
+- `operator/jsdoc-only` and `operator/one-sentence-jsdoc`: a comment that is not a JSDoc block above a top-level declaration or a directive, and a JSDoc of more than one sentence or with tags outside the allowed ones. `operator workflow comment-cleanup --paths <folder>` sweeps a folder, and the `no-comments` skill holds the rules.
+- The deep-module rules: `operator/module-interface`, `operator/lib-imports`, `operator/public-collaborator-mocks`, `operator/query-options-owner` and `operator/synchronous-selectors`.
+- The module shape rules: `operator/no-parameter-destructuring`, which `oxlint --fix` rewrites, `operator/no-inline-object-type`, `operator/form-options-owner`, `operator/module-qualified-names` and `operator/no-service-make`.
+- `operator/provide-at-entry` and `operator/caller-imports`, which read the new `callerRoots`, `workflowRoots` and `workflowCallers` keys of `settings.operator`. A project that sets none of them, or uses no Effect, sees no finding.
 
 Two rules a project already has report more:
 
-- `jarvis/module-entry-imports` now holds the full deep-module import rules: a sub-module never imports its parent's entry or private files, and a caller outside the parent never imports a child's entry. Type imports, re-exports, `import()` types and `require` calls count as imports.
-- `jarvis/badge-variant` also reports a `MonoTag`, a `StatusTag` or a `CountPill` colored through `className`. The fix is the label's own prop: `tone`, `status` or `variant`.
+- `operator/module-entry-imports` now holds the full deep-module import rules: a sub-module never imports its parent's entry or private files, and a caller outside the parent never imports a child's entry. Type imports, re-exports, `import()` types and `require` calls count as imports.
+- `operator/badge-variant` also reports a `MonoTag`, a `StatusTag` or a `CountPill` colored through `className`. The fix is the label's own prop: `tone`, `status` or `variant`.
 
 Three of the new rules report more than their names say:
 
-- `jarvis/public-collaborator-mocks` also reads `vi.mock` and `jest.mock` of a private file.
-- `jarvis/provide-at-entry` follows the `effect` import, so it reports an aliased or destructured `Effect.provide` or run call, and it reports `ManagedRuntime` and a `Layer.provide` outside a service class under a module root.
-- `jarvis/caller-imports` reports a bare `import './workflows'`.
+- `operator/public-collaborator-mocks` also reads `vi.mock` and `jest.mock` of a private file.
+- `operator/provide-at-entry` follows the `effect` import, so it reports an aliased or destructured `Effect.provide` or run call, and it reports `ManagedRuntime` and a `Layer.provide` outside a service class under a module root.
+- `operator/caller-imports` reports a bare `import './workflows'`.
 
-An unknown or invalid key in `settings.jarvis` now fails the lint run instead of being ignored.
-`jarvis structure` checks the `settings.jarvis` Layout in a project that sets it, with `missing-entry`, `missing-entry-test`, `misplaced-file`, `module-cycle` and `module-name`, and exits 3 on an invalid Layout.
-An empty `settings: {jarvis: {}}` already turns these five checks on, with the default Layout.
-Two keys of `settings.jarvis` clear their most common findings: list a bin or a package export in `allowedFiles` for `misplaced-file`, and list a module folder that is a capability, not a `GLOSSARY.md` term, in `capabilities` for `module-name`.
+An unknown or invalid key in `settings.operator` now fails the lint run instead of being ignored.
+`operator structure` checks the `settings.operator` Layout in a project that sets it, with `missing-entry`, `missing-entry-test`, `misplaced-file`, `module-cycle` and `module-name`, and exits 3 on an invalid Layout.
+An empty `settings: {operator: {}}` already turns these five checks on, with the default Layout.
+Two keys of `settings.operator` clear their most common findings: list a bin or a package export in `allowedFiles` for `misplaced-file`, and list a module folder that is a capability, not a `GLOSSARY.md` term, in `capabilities` for `module-name`.
 
 To move one folder at a time, turn the new rules off with an override for each folder that has not moved yet, and turn them back on as each one does. The `deep-modules` skill explains each fix.
 
-### `jarvis/no-module-factory` is gone
+### `operator/no-module-factory` is gone
 
 The rule reported every exported `create*` function in a module, though an Effect service's `make` is a real constructor.
-oxlint fails on a rule that its plugin does not have, so delete `jarvis/no-module-factory` from your `rules`, your overrides and every disable comment that names it.
+oxlint fails on a rule that its plugin does not have, so delete `operator/no-module-factory` from your `rules`, your overrides and every disable comment that names it.
 
-### `jarvis lint-rule-changes` runs on an embedded OpenCode host, not `claude -p`
+### `operator lint-rule-changes` runs on an embedded OpenCode host, not `claude -p`
 
-`jarvis lint-rule-changes` no longer calls `claude -p`: it runs on jarvis's embedded OpenCode host.
+`operator lint-rule-changes` no longer calls `claude -p`: it runs on operator's embedded OpenCode host.
 On a developer's machine it still bills the Claude Code login, through OpenCode's Claude Agent provider, so it needs `claude auth login` as before.
 With `--profile ci`, as the `oxlint-drift` action runs it, it needs `ANTHROPIC_API_KEY`.
 Its flags and exit codes stay, and stdout is still the Markdown report alone, now four fixed lists, the rules added, updated, fixed and deprecated, with no streaming and no "Total time taken" line.
@@ -118,7 +118,7 @@ To keep the old behavior, add `bun-run-test` to the plugin's `options.disable`:
 {
   "plugins": [
     {
-      "package": "@terzo-ai/jarvis@3.0.0",
+      "package": "@fveracoechea/operator@3.0.0",
       "options": {"disable": ["bun-run-test"]}
     }
   ]
@@ -165,7 +165,7 @@ becomes
 }
 ```
 
-**`exclude`.** Delete it. Reviewers no longer get a bundle of jarvis's skill topics and opinions, so there is nothing to drop. To keep a Reviewer away from rules that do not fit the project, say so in `project-context`.
+**`exclude`.** Delete it. Reviewers no longer get a bundle of operator's skill topics and opinions, so there is nothing to drop. To keep a Reviewer away from rules that do not fit the project, say so in `project-context`.
 
 **`design-system-library`.** Delete it. The design system library says what it is in `project-context` instead, for example: "This repository is the Mystique design system library. Report no `design-system-gap`, and report a `design-system-bypass` only in `dev/**`, the paths that use the library as an app does."
 
@@ -183,10 +183,10 @@ with:
 
 A Round reads only the Rounds that login posted, so a Round with no `bot-login` fails its plan job, and the post job fails a Round planned as another login than its App.
 
-### Your GitHub App reads terzo-ai/jarvis
+### Your GitHub App reads fveracoechea/operator
 
-The post job installs the jarvis release a Round ran from that release's tag in terzo-ai/jarvis, with a token minted from your App's key, since its permissions grant no package read.
-Install your App on terzo-ai/jarvis with read access to its contents, or the post job fails and no Round is posted.
+The post job installs the operator release a Round ran from that release's tag in fveracoechea/operator, with a token minted from your App's key, since its permissions grant no package read.
+Install your App on fveracoechea/operator with read access to its contents, or the post job fails and no Round is posted.
 
 ### The Mystique facts come only from the settings file
 
@@ -204,16 +204,16 @@ In 3.0.0 an input left at its default is not passed, so a project that wants tho
 - A Reviewer that gives no report fails the Reviewers job, and the post job holds the Round until "Re-run failed jobs" retries it. On the run's third attempt the Round posts that Reviewer as not completed.
 - The five Reviewer jobs (`correctness`, `frontend-quality`, `architecture`, `performance` and `accessibility`) are one job, `Review the round`. A branch protection rule that requires one of the old checks by name waits forever, so remove those checks from the rule.
 - `review-poster.yml`, its action and the `review-inputs` action are deleted. Nothing in a caller names them.
-- `jarvis workflow code-review` runs the review on your working tree or a pull request, with the same Reviewers as CI. A local run needs `gate.commands` in the settings file, or it stops before any model call.
+- `operator workflow code-review` runs the review on your working tree or a pull request, with the same Reviewers as CI. A local run needs `gate.commands` in the settings file, or it stops before any model call.
 - The optional `AGENT_REVIEW_RECORDS_KEY` secret signs the Round's Step Records, so pull request code in a mutation shard cannot hand the post job a record. Without it nothing changes. [`docs/agent-review.md`](agent-review.md#records-key) has the setup.
 - No Reviewer reviews a lockfile, a snapshot or a source map.
-- The review and `jarvis workflow comment-cleanup` no longer leave out a `repos/` folder. To keep one out, list it in the settings file: `"vendored": ["repos/"]`.
+- The review and `operator workflow comment-cleanup` no longer leave out a `repos/` folder. To keep one out, list it in the settings file: `"vendored": ["repos/"]`.
 - An `adrs` entry in the settings file needs at least one path and one Reviewer.
 - A failed gate command is never replayed from a Step Record, and a gate command is stopped after 20 minutes.
 - `--continue` together with `--records fresh` is a usage error.
-- A working tree snapshot keeps a ref under `refs/jarvis/snapshots/` in your repository.
+- A working tree snapshot keeps a ref under `refs/operator/snapshots/` in your repository.
 - A Round's "Not posted" list counts each finding a Reviewer reports again after the bot resolved its thread.
-- A new `jarvis workflow code-review --pr N` run reads the pull request's head again, so it reviews a commit pushed since your last run.
+- A new `operator workflow code-review --pr N` run reads the pull request's head again, so it reviews a commit pushed since your last run.
 - A mutation shard job that stops early, as at its time limit, records the survivors it had found. The Round lists them and requests changes, and still says the shard did not complete.
 - A finding whose line GitHub takes no comment on is posted as a comment on its whole file, so it has a thread to answer and a later Round resolves it. It stays only in the review body when GitHub takes no comment on the file either.
 
@@ -233,10 +233,10 @@ The mystique skill follows `terzo-ai/mystique` at `v2.40.0`. A project on an old
 ### The Reviewers read their inputs from `review-rules`
 
 The five Reviewer agent files no longer say where a Reviewer's inputs are. The `review-rules` skill does, and the Reviewers load it from your base commit.
-Run `skills add terzo-ai/jarvis` again and merge the result before the first Round on this release, or the Reviewers read an older `review-rules` that names `/tmp` files that do not exist.
+Run `skills add fveracoechea/operator` again and merge the result before the first Round on this release, or the Reviewers read an older `review-rules` that names `/tmp` files that do not exist.
 
 ### `no-comments` replaces `nuke-comments`
 
 The `no-comments` skill holds Comment Sicko's rulebook, and `nuke-comments` is gone.
-Run `skills add terzo-ai/jarvis` again, or replace `nuke-comments` with `no-comments` wherever your project names it, such as its `CODE_STYLE.md`.
-The sweep scripts are gone: `jarvis workflow comment-cleanup` runs them as Steps.
+Run `skills add fveracoechea/operator` again, or replace `nuke-comments` with `no-comments` wherever your project names it, such as its `CODE_STYLE.md`.
+The sweep scripts are gone: `operator workflow comment-cleanup` runs them as Steps.

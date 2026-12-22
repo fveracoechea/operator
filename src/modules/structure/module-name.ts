@@ -108,7 +108,7 @@ const glossaryOf = Effect.fnUntraced(function* (moduleRoot: string) {
 /**
  * `module-name` for a top-level module whose folder is neither a term of its
  * workspace's glossary, in kebab case, singular or plural, nor a capability
- * that `settings.jarvis` lists.
+ * that `settings.operator` lists.
  */
 export const nameFindings = Effect.fnUntraced(function* (input: NameInput) {
   const {root, layout, owners} = input
@@ -135,7 +135,7 @@ export const nameFindings = Effect.fnUntraced(function* (input: NameInput) {
           return {
             file: Files.relative({root, path: owner}),
             rule: 'module-name',
-            message: `\`${nameOf(owner)}\` is neither a glossary term nor a listed capability, and ${where}. Name a feature by its glossary term in kebab case, singular or plural, or list a capability under \`capabilities\` in \`settings.jarvis\`. See the deep-modules skill, \`domain-driven-design.md\`.`,
+            message: `\`${nameOf(owner)}\` is neither a glossary term nor a listed capability, and ${where}. Name a feature by its glossary term in kebab case, singular or plural, or list a capability under \`capabilities\` in \`settings.operator\`. See the deep-modules skill, \`domain-driven-design.md\`.`,
           }
         })
     }),

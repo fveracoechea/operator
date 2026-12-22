@@ -43,7 +43,7 @@ export class InvalidLayout extends Schema.TaggedError<InvalidLayout>()(
   readonly [Runtime.errorExitCode] = INVALID_SETTINGS_EXIT
 
   override get message() {
-    return `settings.jarvis in ${this.config} is not valid: ${this.reason}`
+    return `settings.operator in ${this.config} is not valid: ${this.reason}`
   }
 
   get [CliError.userMessage]() {

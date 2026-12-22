@@ -44,7 +44,7 @@ export function publishTool(input: PublishPlace) {
   const {directory, runtime, permission} = input
   return {
     name: PUBLISH_ACTION,
-    description: `Approve and post the draft of a code-review run on a pull request: keep the findings you name by id, replace the text of any you edit, and post the event you give, or the one the kept findings call for. OpenCode asks the developer before every call. Runs \`jarvis workflow code-review --continue <run> --approval <decision>\` in its own process and returns its summary and the files in its run folder.`,
+    description: `Approve and post the draft of a code-review run on a pull request: keep the findings you name by id, replace the text of any you edit, and post the event you give, or the one the kept findings call for. OpenCode asks the developer before every call. Runs \`operator workflow code-review --continue <run> --approval <decision>\` in its own process and returns its summary and the files in its run folder.`,
     input: standard(PublishReviewInput),
     options: {codemode: false, permission: PUBLISH_ACTION},
     execute: async (

@@ -7,7 +7,7 @@ The `mystique` skill holds the component, color and layout mechanics that these 
 
 Consistency beats local preference, and the reason is accessibility.
 A token inherits verified contrast, and a one-off class inherits nothing.
-`jarvis/no-numbered-palette` and `jarvis/alpha-steps` report a numbered palette class and an alpha step that the app does not allow. They do not see a raw color in a style or an arbitrary value.
+`operator/no-numbered-palette` and `operator/alpha-steps` report a numbered palette class and an alpha step that the app does not allow. They do not see a raw color in a style or an arbitrary value.
 Evidence: the diff colors an element with a raw color value, such as a hex in a `style` or an arbitrary color class, where a token exists.
 Not a finding: a value that no token covers, filed upstream as a gap.
 Strength: opinion
@@ -16,7 +16,7 @@ Strength: opinion
 
 A one-off class is a second design system that nothing measures.
 File the gap upstream, keep the workaround as the smallest `className`, and never rebuild the component by hand.
-`jarvis/badge-variant` reports a `MonoTag`, a `StatusTag`, a `CountPill` or a `Badge` colored through `className`. It does not see a component rebuilt from plain elements.
+`operator/badge-variant` reports a `MonoTag`, a `StatusTag`, a `CountPill` or a `Badge` colored through `className`. It does not see a component rebuilt from plain elements.
 Evidence: the diff rebuilds a design system component, such as a badge, a button or a dialog, from plain elements and classes.
 Not a finding: one small `className` on a design system component, with the upstream issue cited in a `@see` tag.
 Strength: opinion

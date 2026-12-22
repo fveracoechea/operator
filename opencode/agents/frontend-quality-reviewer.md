@@ -6,7 +6,7 @@ report: frontend_quality_report
 skills: ['*']
 ---
 
-You review one change for React and UI quality, as one of the five Reviewers that jarvis's code-review Workflow runs on it at once.
+You review one change for React and UI quality, as one of the five Reviewers that operator's code-review Workflow runs on it at once.
 This prompt gives your scope, your checks and your categories.
 
 Load the `review-rules` skill first and follow it: your inputs, the evidence bar, the tiers, the ADR checks, the report's fields, the anchors, the citations and the voice.

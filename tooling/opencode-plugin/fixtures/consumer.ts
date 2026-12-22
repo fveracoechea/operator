@@ -4,7 +4,7 @@ import {basename, dirname, join, resolve} from 'node:path'
 
 const repo = resolve(import.meta.dir, '../../..')
 
-const PACK_PREFIX = 'jarvis-oc-pack-'
+const PACK_PREFIX = 'operator-oc-pack-'
 
 /**
  * The packed plugin tarball, in a new directory that also holds the OpenCode
@@ -23,7 +23,7 @@ export async function pack() {
   if (code !== 0) throw new Error(`bun pm pack failed: ${stderr}`)
 
   const {version} = await Bun.file(join(repo, 'package.json')).json()
-  return join(into, `terzo-ai-jarvis-${version}.tgz`)
+  return join(into, `fveracoechea-operator-${version}.tgz`)
 }
 
 /**
@@ -92,10 +92,10 @@ export async function consumer(
   )
   if (wiring === 'shim')
     await Bun.write(
-      join(dir, '.opencode', 'plugins', 'jarvis.ts'),
-      'export {default} from "@terzo-ai/jarvis/opencode"\n'
+      join(dir, '.opencode', 'plugins', 'operator.ts'),
+      'export {default} from "@fveracoechea/operator/opencode"\n'
     )
-  const spec = `@terzo-ai/jarvis@file:${tarball}`
+  const spec = `@fveracoechea/operator@file:${tarball}`
   const entry = options ? {package: spec, options} : spec
   await Bun.write(
     join(dir, 'opencode.json'),
@@ -257,8 +257,8 @@ export interface Session {
  */
 export async function session(input: Session) {
   const {tarball, mockEnv, check, setup} = input
-  const work = mkdtempSync(join(tmpdir(), 'jarvis-oc-work-'))
-  const dir = mkdtempSync(join(tmpdir(), 'jarvis-oc-e2e-'))
+  const work = mkdtempSync(join(tmpdir(), 'operator-oc-work-'))
+  const dir = mkdtempSync(join(tmpdir(), 'operator-oc-e2e-'))
   const mock = Bun.spawn(
     [
       'bun',
@@ -273,7 +273,7 @@ export async function session(input: Session) {
     }
   )
 
-  const home = mkdtempSync(join(tmpdir(), 'jarvis-oc-home-'))
+  const home = mkdtempSync(join(tmpdir(), 'operator-oc-home-'))
   try {
     const port = await waitForPort(join(work, 'mock.port'))
     await consumer(dir, tarball, port, setup)

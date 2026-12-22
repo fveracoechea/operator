@@ -11,15 +11,18 @@ import {join} from 'node:path'
 import {manifest, sh, temp} from './agent-review-jobs-fixture.ts'
 import {repoRoot} from './skill-tree.ts'
 
-const INSTALL = join(repoRoot, '.github/actions/agent-review-jarvis/install.sh')
+const INSTALL = join(
+  repoRoot,
+  '.github/actions/agent-review-operator/install.sh'
+)
 
 /**
- * A jarvis remote with one release tag, v1.2.3, and a tag v1.2.4 whose tree
+ * An operator remote with one release tag, v1.2.3, and a tag v1.2.4 whose tree
  * says 9.9.9.
  */
-function jarvisRemote() {
-  const work = temp('jarvis-remote-')
-  const bare = temp('jarvis-bare-')
+function operatorRemote() {
+  const work = temp('operator-remote-')
+  const bare = temp('operator-bare-')
   writeFileSync(join(work, 'package.json'), manifest('1.2.3'))
   sh(
     work,
@@ -40,9 +43,9 @@ function jarvisRemote() {
   return `file://${bare}`
 }
 
-/** The tree of a jarvis action at release `version`. */
+/** The tree of an operator action at release `version`. */
 function actionRoot(version: string) {
-  const root = temp('jarvis-action-')
+  const root = temp('operator-action-')
   writeFileSync(join(root, 'package.json'), manifest(version))
   return root
 }
@@ -55,8 +58,8 @@ interface Run {
 }
 
 async function install(env: Record<string, string>): Promise<Run> {
-  const dir = temp('jarvis-install-')
-  const dest = join(dir, 'jarvis')
+  const dir = temp('operator-install-')
+  const dest = join(dir, 'operator')
   const output = join(dir, 'output.txt')
   writeFileSync(output, '')
   const child = Bun.spawn(['bash', INSTALL], {
@@ -99,14 +102,14 @@ function installed(dest: string) {
   return existsSync(dest) ? readdirSync(dest) : []
 }
 
-describe('the publish job installs jarvis only from a release tag', () => {
-  const remote = jarvisRemote()
+describe('the publish job installs operator only from a release tag', () => {
+  const remote = operatorRemote()
 
   test('a release version installs the tree of its tag, with no git folder', async () => {
     const run = await install({
       FROM: 'tag',
       VERSION: '1.2.3',
-      JARVIS_GIT: remote,
+      OPERATOR_GIT: remote,
     })
     expect(run.exitCode).toBe(0)
     expect(run.outputs).toEqual({root: run.dest, version: '1.2.3'})
@@ -120,11 +123,11 @@ describe('the publish job installs jarvis only from a release tag', () => {
     const run = await install({
       FROM: 'tag',
       VERSION: '1.2.5',
-      JARVIS_GIT: remote,
+      OPERATOR_GIT: remote,
     })
     expect(run.exitCode).toBe(1)
     expect(run.stdout).toContain(
-      '::error::jarvis 1.2.5 is not a published release: terzo-ai/jarvis has no tag v1.2.5.'
+      '::error::operator 1.2.5 is not a published release: fveracoechea/operator has no tag v1.2.5.'
     )
     expect(installed(run.dest)).toEqual([])
   })
@@ -133,11 +136,11 @@ describe('the publish job installs jarvis only from a release tag', () => {
     const run = await install({
       FROM: 'tag',
       VERSION: '1.2.4',
-      JARVIS_GIT: remote,
+      OPERATOR_GIT: remote,
     })
     expect(run.exitCode).toBe(1)
     expect(run.stdout).toContain(
-      '::error::The jarvis release 1.2.4 holds version 9.9.9.'
+      '::error::The operator release 1.2.4 holds version 9.9.9.'
     )
   })
 
@@ -148,10 +151,10 @@ describe('the publish job installs jarvis only from a release tag', () => {
         FROM: 'tag',
         VERSION: version,
         ACTION_ROOT: actionRoot('main'),
-        JARVIS_GIT: 'file:///nowhere',
+        OPERATOR_GIT: 'file:///nowhere',
       })
       expect(run.exitCode).toBe(1)
-      expect(run.stdout).toContain('is not a jarvis release version.')
+      expect(run.stdout).toContain('is not an operator release version.')
       expect(run.stdout).not.toContain('nowhere')
     }
   )
@@ -167,11 +170,11 @@ interface Registry {
  * integrity.
  */
 function registry(): Registry {
-  const dir = temp('jarvis-registry-')
+  const dir = temp('operator-registry-')
   mkdirSync(join(dir, 'package'))
   writeFileSync(join(dir, 'package/package.json'), manifest('1.2.3'))
-  sh(dir, 'tar -czf jarvis.tgz package')
-  const tarball = readFileSync(join(dir, 'jarvis.tgz'))
+  sh(dir, 'tar -czf operator.tgz package')
+  const tarball = readFileSync(join(dir, 'operator.tgz'))
   const integrity = `sha512-${new Bun.CryptoHasher('sha512').update(tarball).digest('base64')}`
   const auth: string[] = []
   const server: Bun.Server<undefined> = Bun.serve({
@@ -179,10 +182,10 @@ function registry(): Registry {
     fetch(request): Response {
       auth.push(request.headers.get('authorization') ?? '')
       const {pathname} = new URL(request.url)
-      if (pathname === '/jarvis.tgz') return new Response(tarball)
-      if (pathname !== '/@terzo-ai%2fjarvis')
+      if (pathname === '/operator.tgz') return new Response(tarball)
+      if (pathname !== '/@fveracoechea%2foperator')
         return new Response('', {status: 404})
-      const tarballUrl = `http://localhost:${server.port}/jarvis.tgz`
+      const tarballUrl = `http://localhost:${server.port}/operator.tgz`
       return Response.json({
         versions: {
           '1.2.3': {dist: {tarball: tarballUrl, integrity}},
@@ -195,11 +198,11 @@ function registry(): Registry {
   return {url: `http://localhost:${server.port}`, auth}
 }
 
-describe('the round jobs install jarvis from the package registry', () => {
+describe('the round jobs install operator from the package registry', () => {
   const served = registry()
 
   test("with no version, the action's own release installs, with the job token", async () => {
-    const run = await install({FROM: 'registry', JARVIS_REGISTRY: served.url})
+    const run = await install({FROM: 'registry', OPERATOR_REGISTRY: served.url})
     expect(run.exitCode).toBe(0)
     expect(run.outputs).toEqual({root: run.dest, version: '1.2.3'})
     expect(
@@ -212,11 +215,11 @@ describe('the round jobs install jarvis from the package registry', () => {
     const run = await install({
       FROM: 'registry',
       VERSION: '1.2.5',
-      JARVIS_REGISTRY: served.url,
+      OPERATOR_REGISTRY: served.url,
     })
     expect(run.exitCode).toBe(1)
     expect(run.stdout).toContain(
-      '::error::@terzo-ai/jarvis@1.2.5 is not published.'
+      '::error::@fveracoechea/operator@1.2.5 is not published.'
     )
     expect(installed(run.dest)).toEqual([])
   })
@@ -225,11 +228,11 @@ describe('the round jobs install jarvis from the package registry', () => {
     const run = await install({
       FROM: 'registry',
       VERSION: '1.2.4',
-      JARVIS_REGISTRY: served.url,
+      OPERATOR_REGISTRY: served.url,
     })
     expect(run.exitCode).toBe(1)
     expect(run.stdout).toContain(
-      '::error::The tarball of @terzo-ai/jarvis@1.2.4 does not match its integrity.'
+      '::error::The tarball of @fveracoechea/operator@1.2.4 does not match its integrity.'
     )
     expect(installed(run.dest)).toEqual([])
   })
@@ -240,7 +243,7 @@ describe('the round jobs install jarvis from the package registry', () => {
  * local dependency, and `manifest` as its package.json.
  */
 function lockedRegistry(manifest: string) {
-  const dir = temp('jarvis-locked-')
+  const dir = temp('operator-locked-')
   const root = join(dir, 'package')
   mkdirSync(join(root, 'dep'), {recursive: true})
   writeFileSync(
@@ -253,15 +256,15 @@ function lockedRegistry(manifest: string) {
     'bun install --ignore-scripts >/dev/null 2>&1 && mv bun.lock release.lock && rm -rf node_modules'
   )
   writeFileSync(join(root, 'package.json'), manifest)
-  sh(dir, 'tar -czf jarvis.tgz package')
-  const tarball = readFileSync(join(dir, 'jarvis.tgz'))
+  sh(dir, 'tar -czf operator.tgz package')
+  const tarball = readFileSync(join(dir, 'operator.tgz'))
   const integrity = `sha512-${new Bun.CryptoHasher('sha512').update(tarball).digest('base64')}`
   const server: Bun.Server<undefined> = Bun.serve({
     port: 0,
     fetch(request): Response {
       const {pathname} = new URL(request.url)
-      if (pathname === '/jarvis.tgz') return new Response(tarball)
-      const tarballUrl = `http://localhost:${server.port}/jarvis.tgz`
+      if (pathname === '/operator.tgz') return new Response(tarball)
+      const tarballUrl = `http://localhost:${server.port}/operator.tgz`
       return Response.json({
         versions: {'1.2.3': {dist: {tarball: tarballUrl, integrity}}},
       })
@@ -272,7 +275,7 @@ function lockedRegistry(manifest: string) {
 }
 
 const LOCKED = JSON.stringify({
-  name: '@terzo-ai/jarvis',
+  name: '@fveracoechea/operator',
   version: '1.2.3',
   dependencies: {dep: 'file:./dep'},
 })
@@ -281,7 +284,7 @@ describe('a package that ships its lockfile installs frozen', () => {
   test('the shipped release.lock becomes the bun.lock of the install', async () => {
     const run = await install({
       FROM: 'registry',
-      JARVIS_REGISTRY: lockedRegistry(LOCKED),
+      OPERATOR_REGISTRY: lockedRegistry(LOCKED),
     })
     expect(run.exitCode).toBe(0)
     expect(installed(run.dest)).toContain('bun.lock')
@@ -291,7 +294,7 @@ describe('a package that ships its lockfile installs frozen', () => {
   test('a release.lock that its package.json does not match is refused', async () => {
     const run = await install({
       FROM: 'registry',
-      JARVIS_REGISTRY: lockedRegistry(manifest('1.2.3')),
+      OPERATOR_REGISTRY: lockedRegistry(manifest('1.2.3')),
     })
     expect(run.exitCode).not.toBe(0)
     expect(run.stdout).toContain('lockfile is frozen')

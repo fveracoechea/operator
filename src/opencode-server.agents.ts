@@ -9,7 +9,7 @@ import {standard} from './opencode-server.workflows.ts'
 
 /**
  * The model source of a direct use, the developer's Claude subscription unless
- * `JARVIS_MODEL_SOURCE` says `api-key`.
+ * `OPERATOR_MODEL_SOURCE` says `api-key`.
  */
 const LocalModelSource = DomainSpecificAgents.modelSourceVariable.pipe(
   Config.withDefault('subscription' as const)

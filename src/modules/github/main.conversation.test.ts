@@ -7,7 +7,7 @@ import {GitHub} from './main.ts'
 
 const {layer} = GitHub
 
-const BOT = {__typename: 'Bot', login: 'jarvis-review'}
+const BOT = {__typename: 'Bot', login: 'operator-review'}
 const ANA = {__typename: 'User', login: 'ana'}
 
 function page(hasNextPage = false) {
@@ -32,7 +32,7 @@ const ANSWER = {
             {
               id: 'PRRT_1',
               isResolved: true,
-              resolvedBy: {login: 'jarvis-review'},
+              resolvedBy: {login: 'operator-review'},
               path: 'a.ts',
               line: 4,
               startLine: 2,
@@ -89,14 +89,14 @@ describe('GitHub.conversation', () => {
         const fake = cannedGh([{body: ANSWER}])
         const github = yield* GitHub
         const conversation = yield* github
-          .conversation({cwd: '/repo', number: 7, bot: 'jarvis-review[bot]'})
+          .conversation({cwd: '/repo', number: 7, bot: 'operator-review[bot]'})
           .pipe(Effect.provideService(GitHub.Gh, fake.gh))
         expect(conversation).toEqual({
           reviews: [
             {
               id: 11,
               state: 'COMMENTED',
-              author: 'jarvis-review[bot]',
+              author: 'operator-review[bot]',
               body: 'round',
             },
             {id: 12, state: 'APPROVED', author: 'ghost', body: ''},
@@ -105,13 +105,13 @@ describe('GitHub.conversation', () => {
             {
               id: 'PRRT_1',
               resolved: true,
-              resolvedBy: 'jarvis-review',
+              resolvedBy: 'operator-review',
               path: 'a.ts',
               line: 2,
               comments: [
                 {
                   id: 21,
-                  author: 'jarvis-review[bot]',
+                  author: 'operator-review[bot]',
                   body: 'finding',
                   url: 'https://github.com/o/r/pull/7#discussion_r21',
                 },
@@ -134,11 +134,11 @@ describe('GitHub.conversation', () => {
           labels: ['needs-human'],
           labelEvents: [
             {label: 'bug', actor: 'ana'},
-            {label: 'needs-human', actor: 'jarvis-review[bot]'},
+            {label: 'needs-human', actor: 'operator-review[bot]'},
           ],
         })
         expect(fake.calls[0]?.args).toContain('number=7')
-        expect(fake.calls[0]?.args).toContain('bot=jarvis-review[bot]')
+        expect(fake.calls[0]?.args).toContain('bot=operator-review[bot]')
         expect(fake.calls[0]?.args.join(' ')).toContain(
           'reviews(last: 100, author: $bot)'
         )
@@ -159,7 +159,7 @@ describe('GitHub.conversation', () => {
         const fake = cannedGh([{body: whole}])
         const github = yield* GitHub
         const conversation = yield* github
-          .conversation({cwd: '/repo', number: 7, bot: 'jarvis-review[bot]'})
+          .conversation({cwd: '/repo', number: 7, bot: 'operator-review[bot]'})
           .pipe(Effect.provideService(GitHub.Gh, fake.gh))
         expect(conversation.threads[1]).toMatchObject({path: 'b.ts', line: 0})
       }),
@@ -226,7 +226,7 @@ describe('GitHub.conversation', () => {
         ])
         const github = yield* GitHub
         const conversation = yield* github
-          .conversation({cwd: '/repo', number: 7, bot: 'jarvis-review[bot]'})
+          .conversation({cwd: '/repo', number: 7, bot: 'operator-review[bot]'})
           .pipe(Effect.provideService(GitHub.Gh, fake.gh))
         expect(conversation.labels).toEqual(['needs-human', 'bug'])
         expect(conversation.threads.map(({id}) => id)).toEqual([
@@ -248,7 +248,7 @@ describe('GitHub.conversation', () => {
             '-F',
             'number=7',
             '-F',
-            'bot=jarvis-review[bot]',
+            'bot=operator-review[bot]',
           ],
           [
             '-F',
@@ -293,7 +293,7 @@ describe('GitHub.conversation', () => {
         const fake = cannedGh([{body: long}])
         const github = yield* GitHub
         const error = yield* github
-          .conversation({cwd: '/repo', number: 7, bot: 'jarvis-review[bot]'})
+          .conversation({cwd: '/repo', number: 7, bot: 'operator-review[bot]'})
           .pipe(Effect.provideService(GitHub.Gh, fake.gh), Effect.flip)
         expect(error).toMatchObject({
           _tag: 'GitHub.GitHubError',
@@ -312,7 +312,7 @@ describe('GitHub.conversation', () => {
         const fake = cannedGh([{body: long}])
         const github = yield* GitHub
         const error = yield* github
-          .conversation({cwd: '/repo', number: 7, bot: 'jarvis-review[bot]'})
+          .conversation({cwd: '/repo', number: 7, bot: 'operator-review[bot]'})
           .pipe(Effect.provideService(GitHub.Gh, fake.gh), Effect.flip)
         expect(error).toMatchObject({
           _tag: 'GitHub.GitHubError',

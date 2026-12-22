@@ -15,13 +15,13 @@ const SESSION_ID = /^[\w-]{1,128}$/u
 const grantFolder = Effect.gen(function* () {
   const stateHome = yield* Config.option(Config.String('XDG_STATE_HOME'))
   if (Option.isSome(stateHome) && stateHome.value !== '')
-    return `${stateHome.value}/jarvis/adr-gate`
+    return `${stateHome.value}/operator/adr-gate`
   const named = yield* Config.option(Config.String('HOME'))
   const home = named.pipe(
     Option.filter(folder => folder !== ''),
     Option.getOrElse(homedir)
   )
-  return `${home}/.local/state/jarvis/adr-gate`
+  return `${home}/.local/state/operator/adr-gate`
 }).pipe(Effect.orDie)
 
 const grantFile = Effect.fnUntraced(function* (session: string) {

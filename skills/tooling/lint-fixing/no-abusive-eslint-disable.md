@@ -1,13 +1,13 @@
 # `unicorn/no-abusive-eslint-disable`
 
 The rule fails a disable comment that names no rule, such as `/* oxlint-disable */`, or `// oxlint-disable-next-line` with nothing after it.
-Such a comment turns off every rule, the `jarvis/*` rules among them.
+Such a comment turns off every rule, the `operator/*` rules among them.
 A reason after `--` does not make it pass.
 
 ## Name the rule that the line breaks
 
 Write the rule id after the directive.
-A disable of a `jarvis/*` rule also gives its reason after `--`, because `jarvis/disable-reason` fails it with none.
+A disable of a `operator/*` rule also gives its reason after `--`, because `operator/disable-reason` fails it with none.
 
 ```ts
 // oxlint-disable-next-line no-console -- the CLI prints its report

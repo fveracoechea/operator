@@ -18,7 +18,7 @@
 #       concurrency:
 #         group: agent-review-post-${{ github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.id }}
 #       permissions: {contents: read, actions: read, pull-requests: read}
-#       uses: terzo-ai/jarvis/.github/workflows/agent-review-post.yml@main
+#       uses: fveracoechea/operator/.github/workflows/agent-review-post.yml@main
 #       with:
 #         app-id: ${{ vars.CRON_APP_ID }}
 #       secrets:
@@ -43,7 +43,7 @@
 #       concurrency:
 #         group: agent-review-post-${{ github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.id }}
 #       permissions: {contents: read, actions: read, pull-requests: read}
-#       uses: terzo-ai/jarvis/.github/workflows/agent-review-post.yml@main
+#       uses: fveracoechea/operator/.github/workflows/agent-review-post.yml@main
 #       with:
 #         environment: agent-review
 #       secrets:
@@ -63,7 +63,7 @@
 #
 # The repository variable AGENT_REVIEW_APPROVAL is the kill switch. With
 # `on`, a run on the default branch may approve a round that has no open
-# blocker, but only when the pull request's author is on jarvis's approval
+# blocker, but only when the pull request's author is on operator's approval
 # list, compared without case. Any other author, and any other value of the
 # variable, gets the same review as a comment. When a pull request needs a
 # person, the round adds the needs-human label, mentions the review-team
@@ -81,9 +81,9 @@
 # round retries only that Reviewer, and its completion posts one complete
 # Round. The third attempt of the round run posts a Reviewer that still has
 # no record as not completed. It checks out the reviewed commit, whose tree each record's key
-# holds, and runs none of its code: jarvis runs from the release the plan job
-# recorded, installed only from that release's tag in terzo-ai/jarvis, so the
-# App also reads terzo-ai/jarvis contents. A pull request that changes its
+# holds, and runs none of its code: operator runs from the release the plan job
+# recorded, installed only from that release's tag in fveracoechea/operator, so the
+# App also reads fveracoechea/operator contents. A pull request that changes its
 # round workflow gets one comment review, needs-human and the review request
 # instead, and its check passes once they land.
 
@@ -155,7 +155,7 @@ jobs:
 
       # The reviewed commit, whose tree every Step Record's key holds, with
       # the whole history for the merge-base and the default branch. No step
-      # runs its code: jarvis runs from its release, reads no bunfig or .env
+      # runs its code: operator runs from its release, reads no bunfig or .env
       # from here, and git hashes the checked-out tree through a temporary
       # index and runs none of its code.
       - name: Checkout the reviewed commit
@@ -183,7 +183,7 @@ jobs:
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           pattern: agent-review-records-plan
-          path: .jarvis/step-records
+          path: .operator/step-records
           merge-multiple: true
           run-id: ${{ env.ROUND_RUN_ID }}
           github-token: ${{ github.token }}
@@ -193,7 +193,7 @@ jobs:
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           pattern: agent-review-records-reviewers
-          path: .jarvis/step-records
+          path: .operator/step-records
           merge-multiple: true
           run-id: ${{ env.ROUND_RUN_ID }}
           github-token: ${{ github.token }}
@@ -222,10 +222,10 @@ jobs:
           permission-contents: read
           permission-pull-requests: write
 
-      # @main, not a ./ path, as with every jarvis action (ADR 0013).
+      # @main, not a ./ path, as with every operator action (ADR 0013).
       - name: Decide what the round posts
         id: post
-        uses: terzo-ai/jarvis/.github/actions/agent-review-post@main
+        uses: fveracoechea/operator/.github/actions/agent-review-post@main
         with:
           github-token: ${{ steps.app.outputs.token }}
           bot-login: ${{ format('{0}[bot]', steps.app.outputs.app-slug) }}
@@ -240,34 +240,34 @@ jobs:
           review-team: ${{ inputs.review-team }}
           plan-dir: ${{ runner.temp }}/agent-review-plan
 
-      # Reads terzo-ai/jarvis, for the tree of the release the round ran.
-      - name: Mint the jarvis token
-        id: jarvis-token
+      # Reads fveracoechea/operator, for the tree of the release the round ran.
+      - name: Mint the operator token
+        id: operator-token
         if: steps.post.outputs.run == 'true'
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
           client-id: ${{ inputs.app-id || vars.AGENT_REVIEW_APP_CLIENT_ID }}
           private-key: ${{ secrets.AGENT_REVIEW_APP_PRIVATE_KEY }}
           owner: terzo-ai
-          repositories: jarvis
+          repositories: operator
           permission-contents: read
 
       # The artifact names the release, so only a published release's tag
       # installs.
-      - name: Install the round's jarvis release
-        id: jarvis
+      - name: Install the round's operator release
+        id: operator
         if: steps.post.outputs.run == 'true'
-        uses: terzo-ai/jarvis/.github/actions/agent-review-jarvis@main
+        uses: fveracoechea/operator/.github/actions/agent-review-operator@main
         with:
           version: ${{ steps.post.outputs.version }}
           from: tag
-          token: ${{ steps.jarvis-token.outputs.token }}
+          token: ${{ steps.operator-token.outputs.token }}
 
       - name: Conclude and post the round
         if: steps.post.outputs.run == 'true'
-        uses: terzo-ai/jarvis/.github/actions/agent-review-run@main
+        uses: fveracoechea/operator/.github/actions/agent-review-run@main
         with:
-          jarvis-root: ${{ steps.jarvis.outputs.root }}
+          operator-root: ${{ steps.operator.outputs.root }}
           input: ${{ steps.post.outputs.input }}
           steps: verify,mutation,conclude,publish
           shard: 1/4
@@ -277,8 +277,8 @@ jobs:
           records-key: ${{ secrets.AGENT_REVIEW_RECORDS_KEY }}
 
       # The merged mutation timings, which the next round's shards deal by.
-      - if: steps.post.outputs.run == 'true' && hashFiles('.jarvis/mutation-timings.json') != ''
+      - if: steps.post.outputs.run == 'true' && hashFiles('.operator/mutation-timings.json') != ''
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: .jarvis/mutation-timings.json
+          path: .operator/mutation-timings.json
           key: agent-review-mutation-timings-${{ env.ROUND_RUN_ID }}

@@ -21,7 +21,7 @@ const EMBEDDED_SCRIPT =
 
 /**
  * Every workflow and action under `.github`, which may embed no script and may
- * name only jarvis files that exist.
+ * name only operator files that exist.
  *
  * @see tooling/README.md, section `github-yaml.test.ts`
  */
@@ -56,11 +56,11 @@ test('no workflow or action embeds a script', () => {
   expect(embeds).toEqual([])
 })
 
-test('every jarvis workflow and action a workflow names exists', () => {
+test('every operator workflow and action a workflow names exists', () => {
   const named = yamlFiles.flatMap(path =>
     [
       ...readFileSync(join(repoRoot, path), 'utf8').matchAll(
-        /uses:\s*terzo-ai\/jarvis\/(\S+)@\S+/g
+        /uses:\s*fveracoechea\/operator\/(\S+)@\S+/g
       ),
     ].map(([, used = '']) =>
       used.endsWith('.yml') ? used : join(used, 'action.yml')

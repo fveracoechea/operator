@@ -166,7 +166,7 @@ describe('options.disable', () => {
   test('turns off each named Policy and keeps the others on, with nothing logged', async () =>
     EffectTest.runLive({
       effect: Effect.gen(function* () {
-        const {calls, jarvisLogs} = yield* served({
+        const {calls, operatorLogs} = yield* served({
           files: {'package.json': '{"scripts": {"test": "echo tested"}}'},
           options: {disable: ['block-prettier', 'bun-run-test', 'adr-gate']},
         })
@@ -178,7 +178,7 @@ describe('options.disable', () => {
         ])
         expect(verdicts(ran.outcomes)).toEqual(['ran', 'ran', 'ran', 'failed'])
         expect(reasons(ran.outcomes)).toContain(NPM_DENIAL)
-        expect(jarvisLogs()).toEqual([])
+        expect(operatorLogs()).toEqual([])
       }),
     }))
 
@@ -197,13 +197,13 @@ describe('options.disable', () => {
   test('the retired format-on-save name is accepted and logged, so the other names in the list still apply', async () =>
     EffectTest.runLive({
       effect: Effect.gen(function* () {
-        const {calls, jarvisLogs} = yield* served({
+        const {calls, operatorLogs} = yield* served({
           options: {disable: ['format-on-save', 'block-prettier']},
         })
         const ran = yield* calls([shell('prettier --version || true')])
         expect(verdicts(ran.outcomes)).toEqual(['ran'])
-        expect(jarvisLogs().map(entry => entry.level)).toEqual(['Info'])
-        expect(jarvisLogs()[0]?.message).toContain(
+        expect(operatorLogs().map(entry => entry.level)).toEqual(['Info'])
+        expect(operatorLogs()[0]?.message).toContain(
           "format-on-save is gone from the plugin; set OpenCode's formatter config instead"
         )
       }),
@@ -216,12 +216,12 @@ describe('options.disable', () => {
   ])('%s logs one warning and keeps every Policy on', async (_name, disable) =>
     EffectTest.runLive({
       effect: Effect.gen(function* () {
-        const {calls, jarvisLogs} = yield* served({options: {disable}})
+        const {calls, operatorLogs} = yield* served({options: {disable}})
         const ran = yield* calls([shell('prettier --version')])
         expect(verdicts(ran.outcomes)).toEqual(['failed'])
-        expect(jarvisLogs().map(entry => entry.level)).toEqual(['Warn'])
-        expect(jarvisLogs()[0]?.message).toContain(
-          'jarvis: options.disable must be an array of block-prettier, bun-only, bun-run-test, adr-gate, structure, code-style; got '
+        expect(operatorLogs().map(entry => entry.level)).toEqual(['Warn'])
+        expect(operatorLogs()[0]?.message).toContain(
+          'operator: options.disable must be an array of block-prettier, bun-only, bun-run-test, adr-gate, structure, code-style; got '
         )
       }),
     })

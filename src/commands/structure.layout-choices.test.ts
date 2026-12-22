@@ -17,7 +17,7 @@ import {structure} from './structure.ts'
 
 const layer = Layer.mergeAll(Structure.layer, BunServices.layer)
 
-/** Each finding line of `jarvis structure` on `root`. */
+/** Each finding line of `operator structure` on `root`. */
 function structureFindings(root: string) {
   return findings({command: structure, argv: ['--project', root]})
 }
@@ -35,7 +35,7 @@ function messages(lines: readonly FindingLine[], rule: string) {
 const TESTED = 'export {}\n'
 
 const OXLINTRC =
-  '{"ignorePatterns": [".claude/**"], "settings": {"jarvis": {}}}'
+  '{"ignorePatterns": [".claude/**"], "settings": {"operator": {}}}'
 
 const START_FILES = {
   'src/router.tsx': TESTED,
@@ -78,7 +78,7 @@ describe('misplaced-file', () => {
     }))
 })
 
-describe('jarvis.structure.off', () => {
+describe('operator.structure.off', () => {
   test('a rule the project lists reports nothing, and the other rules still do', async () =>
     EffectTest.run({
       layer,
@@ -87,7 +87,7 @@ describe('jarvis.structure.off', () => {
           layout: {},
           files: {
             'package.json':
-              '{"jarvis": {"structure": {"off": ["module-name", "test-beside-unit"]}}}',
+              '{"operator": {"structure": {"off": ["module-name", "test-beside-unit"]}}}',
             'src/modules/utils/main.ts': TESTED,
             'src/lib/orphan.test.ts': TESTED,
           },
@@ -107,7 +107,7 @@ describe('jarvis.structure.off', () => {
           layout: {},
           files: {
             'package.json':
-              '{"jarvis": {"structure": {"off": ["module-nme"]}}}',
+              '{"operator": {"structure": {"off": ["module-nme"]}}}',
           },
         })
         const error = yield* run({

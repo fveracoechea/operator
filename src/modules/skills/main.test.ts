@@ -38,7 +38,7 @@ function topic(sections: readonly string[]) {
 }
 
 const ENFORCED = [
-  '## Declare it directly (Enforced by: `jarvis/no-module-factory`)',
+  '## Declare it directly (Enforced by: `operator/no-module-factory`)',
   '',
   'The lint message says how.',
   '',
@@ -86,9 +86,9 @@ describe('Skills.topicFile', () => {
             '## Prose',
             'Not enforced.',
             '~~~',
-            '## Fenced (Enforced by: jarvis/fenced)',
+            '## Fenced (Enforced by: operator/fenced)',
             '~~~',
-            '# Top (Enforced by: jarvis/top)',
+            '# Top (Enforced by: operator/top)',
           ].join('\n'),
         })
         expect(file.enforcedSections).toEqual([
@@ -97,7 +97,7 @@ describe('Skills.topicFile', () => {
             line: 2,
             body: ['One pointer.', '### Why', 'A second line.'],
           },
-          {rule: 'jarvis/top', line: 12, body: []},
+          {rule: 'operator/top', line: 12, body: []},
         ])
       }),
     }))
@@ -135,10 +135,10 @@ describe('Skills.topicFile', () => {
           },
           {
             heading:
-              'Declare it directly (Enforced by: `jarvis/no-module-factory`)',
-            anchor: 'declare-it-directly-enforced-by-jarvisno-module-factory',
+              'Declare it directly (Enforced by: `operator/no-module-factory`)',
+            anchor: 'declare-it-directly-enforced-by-operatorno-module-factory',
             line: 19,
-            enforcedBy: 'jarvis/no-module-factory',
+            enforcedBy: 'operator/no-module-factory',
           },
         ])
       }),
@@ -245,7 +245,7 @@ describe('Skills.opinionProblems', () => {
         const skills = yield* Skills
         const problems = yield* skills.opinionProblems({
           text: topic([
-            '## Declare it directly (Enforced by: `jarvis/no-module-factory`)',
+            '## Declare it directly (Enforced by: `operator/no-module-factory`)',
             '',
             'The lint message says how.',
             'Evidence: a factory.',
@@ -296,7 +296,7 @@ describe('Skills.reviewerText', () => {
     }))
 })
 
-describe("jarvis's own skills", () => {
+describe("operator's own skills", () => {
   test('synced holds the skills of the Categories a project syncs, and no vendored one', async () =>
     EffectTest.run({
       layer,
@@ -364,7 +364,7 @@ describe('Skills.installed', () => {
     }))
 })
 
-describe("jarvis's own skills, in a package that holds none", () => {
+describe("operator's own skills, in a package that holds none", () => {
   test('synced and opinionTopics die, so a broken install is not read as nothing to check', async () =>
     EffectTest.run({
       layer,
@@ -380,7 +380,7 @@ describe("jarvis's own skills, in a package that holds none", () => {
             Effect.catchDefect(defect => Effect.succeed(String(defect))),
             Effect.provideService(Skills.PackageFolder, folder)
           )
-          expect(outcome).toContain("jarvis's packaged skills are missing")
+          expect(outcome).toContain("operator's packaged skills are missing")
           expect(outcome).toContain(folder)
         }
       }),

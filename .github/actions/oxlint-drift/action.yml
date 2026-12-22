@@ -20,11 +20,11 @@ outputs:
 runs:
   using: composite
   steps:
-    # The CLI runs from this checkout of jarvis, never from the consumer's tree,
-    # with jarvis as the working directory so Bun reads jarvis's bunfig.toml and
+    # The CLI runs from this checkout of operator, never from the consumer's tree,
+    # with operator as the working directory so Bun reads operator's bunfig.toml and
     # not the pull request's. The consumer contributes data only: bun.lock and
     # its reviewed version.
-    - id: jarvis
+    - id: operator
       shell: bash
       env:
         ACTION_PATH: ${{ github.action_path }}
@@ -36,7 +36,7 @@ runs:
 
     - id: check
       shell: bash
-      working-directory: ${{ steps.jarvis.outputs.root }}
+      working-directory: ${{ steps.operator.outputs.root }}
       env:
         THRESHOLD: ${{ inputs.minor-drift-threshold }}
       run: |
@@ -63,14 +63,14 @@ runs:
     # The rule-changes Workflow runs one oxlint-release-reader session per
     # release on an embedded host, under the ci Profile: the sessions only read
     # and report, hold no token and run in an empty folder, so a release note
-    # cannot steer a tool. jarvis itself fetches the notes with the token.
-    # --records fresh, since Step Records live in the project's .jarvis/ and a
+    # cannot steer a tool. operator itself fetches the notes with the token.
+    # --records fresh, since Step Records live in the project's .operator/ and a
     # pull request could commit one to be replayed into the comment.
     # Tolerated so an outage still leaves the drift reasons in the comment.
     - if: steps.check.outputs.outcome == 'fail' && inputs.anthropic-api-key != ''
       continue-on-error: true
       shell: bash
-      working-directory: ${{ steps.jarvis.outputs.root }}
+      working-directory: ${{ steps.operator.outputs.root }}
       env:
         ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
         GH_TOKEN: ${{ inputs.token }}

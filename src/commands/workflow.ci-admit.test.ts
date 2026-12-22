@@ -46,7 +46,7 @@ describe("the CI jobs of a Round, with a mutation shard's records", () => {
         const cwd = yield* pulled
         seed.head = yield* headOf(cwd)
         const input = {mutation: true}
-        const records = `${cwd}/.jarvis/step-records`
+        const records = `${cwd}/.operator/step-records`
         const shards = yield* Files.tempFolder
         const onDisk = Effect.provide(Layer.fresh(Workflow.layer))
         yield* job(cwd, 'plan', PLAN_STEPS, true, input).pipe(onDisk)
@@ -133,7 +133,7 @@ describe("the CI jobs of a Round, with a mutation shard's records", () => {
         const cwd = yield* pulled
         seed.head = yield* headOf(cwd)
         const input = {mutation: true, shard: '1/1'}
-        const records = `${cwd}/.jarvis/step-records`
+        const records = `${cwd}/.operator/step-records`
         const shards = yield* Files.tempFolder
         const onDisk = Effect.provide(Layer.fresh(Workflow.layer))
         yield* job(cwd, 'plan', PLAN_STEPS, true, input).pipe(onDisk)

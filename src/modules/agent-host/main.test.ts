@@ -98,7 +98,7 @@ describe('AgentHost.run', () => {
           timeout: '1 second',
         })
         const logs = yield* Subprocess.run({
-          cmd: ['bash', '-c', 'cat .jarvis/agent-sessions/*.jsonl'],
+          cmd: ['bash', '-c', 'cat .operator/agent-sessions/*.jsonl'],
           cwd,
         })
         expect(logs.stdout).toContain('"session.execution.interrupted"')
@@ -168,7 +168,7 @@ describe('AgentHost.run', () => {
             ]),
         })
         const logs = yield* Subprocess.run({
-          cmd: ['bash', '-c', 'cat .jarvis/agent-sessions/*.jsonl'],
+          cmd: ['bash', '-c', 'cat .operator/agent-sessions/*.jsonl'],
           cwd,
         })
         expect(logs.stdout).toContain(REPORT)
@@ -179,7 +179,7 @@ describe('AgentHost.run', () => {
 
   test('redacts an environment secret that the log holds as JSON escaped it', async () => {
     const secret = 'hunter"two\\three\nfour-zz'
-    Bun.env.JARVIS_TEST_PASSWORD = secret
+    Bun.env.OPERATOR_TEST_PASSWORD = secret
     try {
       await EffectTest.runLive({
         layer,
@@ -194,7 +194,7 @@ describe('AgentHost.run', () => {
               ]),
           })
           const logs = yield* Subprocess.run({
-            cmd: ['bash', '-c', 'cat .jarvis/agent-sessions/*.jsonl'],
+            cmd: ['bash', '-c', 'cat .operator/agent-sessions/*.jsonl'],
             cwd,
           })
           expect(logs.stdout).toContain('found [redacted]')
@@ -203,7 +203,7 @@ describe('AgentHost.run', () => {
         }),
       })
     } finally {
-      delete Bun.env.JARVIS_TEST_PASSWORD
+      delete Bun.env.OPERATOR_TEST_PASSWORD
     }
   })
 

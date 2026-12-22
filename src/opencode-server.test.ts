@@ -146,7 +146,7 @@ describe('the server part registers each Domain-specific Agent', () => {
       }),
     }))
 
-  test("registers each agent on the developer's subscription when JARVIS_MODEL_SOURCE is unset", async () =>
+  test("registers each agent on the developer's subscription when OPERATOR_MODEL_SOURCE is unset", async () =>
     EffectTest.runLive({
       effect: Effect.gen(function* () {
         const agent = yield* commentSicko({})
@@ -158,10 +158,10 @@ describe('the server part registers each Domain-specific Agent', () => {
       }),
     }))
 
-  test('registers each agent on its own model when JARVIS_MODEL_SOURCE says api-key', async () =>
+  test('registers each agent on its own model when OPERATOR_MODEL_SOURCE says api-key', async () =>
     EffectTest.runLive({
       effect: Effect.gen(function* () {
-        const agent = yield* commentSicko({JARVIS_MODEL_SOURCE: 'api-key'})
+        const agent = yield* commentSicko({OPERATOR_MODEL_SOURCE: 'api-key'})
         expect(agent?.model).toMatchObject({
           providerID: 'anthropic',
           id: 'claude-opus-5-5',

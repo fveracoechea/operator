@@ -25,11 +25,11 @@ export interface SkillsShape {
 }
 
 /**
- * Jarvis's skills, the Agent Directories a project installs them in, and the
+ * Operator's skills, the Agent Directories a project installs them in, and the
  * Topic Files and opinions they hold.
  */
 export class Skills extends Context.Service<Skills, SkillsShape>()(
-  'jarvis/modules/skills/Skills'
+  'operator/modules/skills/Skills'
 ) {
   static readonly agentDirectories = AGENT_DIRECTORIES
   static readonly syncedCategories = SYNCED_CATEGORIES

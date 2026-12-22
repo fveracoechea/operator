@@ -84,7 +84,7 @@ const failure = Effect.fn('OpinionFixturesCommandTest.failure')(function* (
 })
 
 const directory = GitTest.repo([
-  "printf 'jarvis\\n' > README.md",
+  "printf 'operator\\n' > README.md",
   'git add -A',
   'git commit -q -m init',
 ])
@@ -122,7 +122,7 @@ describe('opinion-fixtures', () => {
             '| performance:pass | Refetch a rare event on window focus, not by polling | 5 of 5 | passed |',
             '',
           ].join('\n'),
-          `Run folder: ${cwd}/.jarvis/runs/local`,
+          `Run folder: ${cwd}/.operator/runs/local`,
         ])
       }),
     }))
@@ -138,7 +138,9 @@ describe('opinion-fixtures', () => {
           sessions,
           argv: ['--run-id', 'ci'],
         })
-        const input = yield* Files.readText(`${cwd}/.jarvis/runs/ci/input.json`)
+        const input = yield* Files.readText(
+          `${cwd}/.operator/runs/ci/input.json`
+        )
         expect(message).toBe('5 of 10 fixtures failed.')
         expect(sessions).toHaveLength(15)
         expect(JSON.parse(Option.getOrThrow(input))).toEqual({

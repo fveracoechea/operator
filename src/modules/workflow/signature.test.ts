@@ -48,7 +48,7 @@ const keyed = Effect.fn('SignatureTest.keyed')(function* (
   return yield* signed(stored).pipe(
     Effect.provideService(
       ConfigProvider.ConfigProvider,
-      ConfigProvider.fromUnknown({JARVIS_RECORDS_KEY: key})
+      ConfigProvider.fromUnknown({OPERATOR_RECORDS_KEY: key})
     )
   )
 })

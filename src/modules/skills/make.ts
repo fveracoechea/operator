@@ -16,7 +16,7 @@ export interface InstalledInput {
 /** The directories in a project that receive installed skills, one per agent. */
 export const AGENT_DIRECTORIES = ['.claude/skills', '.agents/skills'] as const
 
-/** The Categories of jarvis's skills that a Consumer Project syncs. */
+/** The Categories of operator's skills that a Consumer Project syncs. */
 export const SYNCED_CATEGORIES = ['tooling', 'frontend'] as const
 
 const OPINIONS = 'skills/tooling/engineering-opinions'
@@ -27,7 +27,7 @@ interface PackagedInput {
 }
 
 /**
- * The packaged files a pattern matches, where none is a defect, since jarvis
+ * The packaged files a pattern matches, where none is a defect, since operator
  * always ships its skills and an empty answer would read as nothing to check.
  */
 const packaged = Effect.fnUntraced(function* (input: PackagedInput) {
@@ -37,7 +37,7 @@ const packaged = Effect.fnUntraced(function* (input: PackagedInput) {
   if (files.length === 0)
     return yield* Effect.die(
       new Error(
-        `jarvis's packaged skills are missing: no ${pattern} under ${cwd}`
+        `operator's packaged skills are missing: no ${pattern} under ${cwd}`
       )
     )
   return files

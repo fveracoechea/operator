@@ -12,7 +12,7 @@ import {lintDrift} from './lint-drift.ts'
 
 const layer = Layer.mergeAll(Oxlint.layer, BunServices.layer)
 
-function jarvis(argv: readonly string[]) {
+function operator(argv: readonly string[]) {
   return run({command: lintDrift, argv})
 }
 
@@ -23,13 +23,13 @@ function reviewed(installed: string, version: string) {
   })
 }
 
-describe('jarvis lint-drift', () => {
+describe('operator lint-drift', () => {
   test('in sync prints one line and succeeds', async () =>
     EffectTest.run({
       layer,
       effect: Effect.gen(function* () {
         const root = yield* reviewed('1.83.0', '1.83.0')
-        yield* jarvis(['--project', root, '--latest', '1.84.0'])
+        yield* operator(['--project', root, '--latest', '1.84.0'])
         const printed = yield* stdout()
         expect(printed).toBe(
           'oxlint is in sync: installed 1.83.0, reviewed 1.83.0, latest 1.84.0.\n'
@@ -42,7 +42,7 @@ describe('jarvis lint-drift', () => {
       layer,
       effect: Effect.gen(function* () {
         const root = yield* reviewed('1.83.0', '1.83.0')
-        const error = yield* jarvis([
+        const error = yield* operator([
           '--project',
           root,
           '--latest',
@@ -61,7 +61,7 @@ describe('jarvis lint-drift', () => {
       layer,
       effect: Effect.gen(function* () {
         const root = yield* reviewed('1.83.0', '1.83.0')
-        const error = yield* jarvis([
+        const error = yield* operator([
           '--project',
           root,
           '--latest',
@@ -78,7 +78,7 @@ describe('jarvis lint-drift', () => {
       layer,
       effect: Effect.gen(function* () {
         const root = yield* reviewed('1.83.0', '1.80.0')
-        const error = yield* jarvis([
+        const error = yield* operator([
           '--project',
           root,
           '--latest',
@@ -101,7 +101,7 @@ describe('jarvis lint-drift', () => {
         layer,
         effect: Effect.gen(function* () {
           const root = yield* reviewed('1.83.0', '1.80.0')
-          const exit = yield* jarvis([
+          const exit = yield* operator([
             '--project',
             root,
             ...rest,
@@ -134,7 +134,7 @@ export interface RegistryRun {
   readonly registry: string
 }
 
-/** Runs `jarvis lint-drift` on `root` through the bin, against `registry`. */
+/** Runs `operator lint-drift` on `root` through the bin, against `registry`. */
 const againstRegistry = Effect.fn('LintDriftTest.againstRegistry')(function* (
   input: RegistryRun
 ) {
@@ -155,7 +155,7 @@ const againstRegistry = Effect.fn('LintDriftTest.againstRegistry')(function* (
 
 const PACKUMENT = `{"name": "oxlint", "dist-tags": {"latest": "1.95.0"}, "versions": {"1.95.0": {"name": "oxlint", "version": "1.95.0"}}}`
 
-describe('jarvis lint-drift with no --latest', () => {
+describe('operator lint-drift with no --latest', () => {
   test('asks the configured registry for the latest oxlint', async () =>
     EffectTest.runLive({
       effect: Effect.gen(function* () {

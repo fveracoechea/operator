@@ -6,7 +6,7 @@ import {Check} from '../modules/check/main.ts'
 import {ProjectRoot} from '../modules/project/main.ts'
 import {Structure} from '../modules/structure/main.ts'
 
-/** `jarvis structure`: the structure findings of a whole project. */
+/** `operator structure`: the structure findings of a whole project. */
 export const structure = Command.make(
   'structure',
   {
@@ -16,19 +16,19 @@ export const structure = Command.make(
     ),
     exempt: Flag.String('exempt').pipe(
       Flag.withDescription(
-        'Comma-separated globs of tests with no single unit. Default: jarvis.structure.exempt, else none'
+        'Comma-separated globs of tests with no single unit. Default: operator.structure.exempt, else none'
       ),
       Flag.optional
     ),
     sourceRoot: Flag.String('source-root').pipe(
       Flag.withDescription(
-        'The folder no test may sit in directly. Default: jarvis.structure.sourceRoot, else src'
+        'The folder no test may sit in directly. Default: operator.structure.sourceRoot, else src'
       ),
       Flag.optional
     ),
     stylesheet: Flag.String('stylesheet').pipe(
       Flag.withDescription(
-        "The app's stylesheet. Default: jarvis.structure.stylesheet, else src/styles.css"
+        "The app's stylesheet. Default: operator.structure.stylesheet, else src/styles.css"
       ),
       Flag.optional
     ),
@@ -54,6 +54,6 @@ export const structure = Command.make(
     })
 ).pipe(
   Command.withDescription(
-    'Fail on a test with no unit beside it, a tool that walks .claude/, a bare stylesheet class with no reason, or a module layout that breaks settings.jarvis'
+    'Fail on a test with no unit beside it, a tool that walks .claude/, a bare stylesheet class with no reason, or a module layout that breaks settings.operator'
   )
 )

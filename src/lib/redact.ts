@@ -30,7 +30,7 @@ const CREDENTIALS = [
 ]
 
 /**
- * Keeps secrets out of what jarvis writes to disk, such as a session's event
+ * Keeps secrets out of what operator writes to disk, such as a session's event
  * log.
  */
 export const Redact = {

@@ -5,12 +5,12 @@ import {join} from 'node:path'
 const REPO = join(import.meta.dir, '..')
 
 const Manifest = Schema.Struct({
-  jarvis: Schema.Struct({
+  operator: Schema.Struct({
     structure: Schema.Struct({exempt: Schema.Array(Schema.String)}),
   }),
 })
 
-describe("jarvis's own structure exemptions", () => {
+describe("operator's own structure exemptions", () => {
   test('name each test at the top of src/, so a new one there is not exempt', async () => {
     const manifest = Schema.decodeUnknownSync(Manifest)(
       await Bun.file(join(REPO, 'package.json')).json()
@@ -19,7 +19,7 @@ describe("jarvis's own structure exemptions", () => {
     const tests = await Array.fromAsync(glob.scan({cwd: REPO}))
     expect(tests.length).toBeGreaterThan(0)
     expect(
-      manifest.jarvis.structure.exempt
+      manifest.operator.structure.exempt
         .filter(entry => entry.startsWith('src/'))
         .toSorted()
     ).toEqual(tests.toSorted())

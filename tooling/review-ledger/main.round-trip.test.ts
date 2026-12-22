@@ -29,8 +29,9 @@ import {reviewLedger} from './main.ts'
 const OPINION = 'Ship the finished use case from the module that owns it'
 
 /**
- * A clone whose base installs jarvis's architecture opinions, as `sync-skills`
- * does, and where pull request 7 adds `sum` to `a.ts` and adds `b.tsx`.
+ * A clone whose base installs operator's architecture opinions, as
+ * `sync-skills` does, and where pull request 7 adds `sum` to `a.ts` and adds
+ * `b.tsx`.
  */
 const pulled = GitTest.clone([
   'mkdir -p .github .claude/skills/engineering-opinions',
@@ -130,7 +131,7 @@ function ledgerPullOf(conversation: Conversation): LedgerPull {
   }
 }
 
-test("the ledger counts the markers the code-review Workflow posts, with each author's answer, and keys a cited jarvis opinion as the old poster's marker did", async () => {
+test("the ledger counts the markers the code-review Workflow posts, with each author's answer, and keys a cited operator opinion as the old poster's marker did", async () => {
   const calls: RunInput<ReportSchema>[] = []
   const writes: TestWrite[] = []
   const posted = await EffectTest.runLive({
@@ -186,16 +187,16 @@ test("the ledger counts the markers the code-review Workflow posts, with each au
       kind: record.kind,
       label: record.label,
       url: record.url,
-      jarvis: record.jarvis,
+      operator: record.operator,
       disputed: record.disputed.length,
     }))
   ).toEqual([
     {
-      key: 'terzo-ai/jarvis/skills/tooling/engineering-opinions/architecture.md#ship-the-finished-use-case-from-the-module-that-owns-it',
+      key: 'fveracoechea/operator/skills/tooling/engineering-opinions/architecture.md#ship-the-finished-use-case-from-the-module-that-owns-it',
       kind: 'opinion',
       label: OPINION,
-      url: 'https://github.com/terzo-ai/jarvis/blob/main/skills/tooling/engineering-opinions/architecture.md#ship-the-finished-use-case-from-the-module-that-owns-it',
-      jarvis: true,
+      url: 'https://github.com/fveracoechea/operator/blob/main/skills/tooling/engineering-opinions/architecture.md#ship-the-finished-use-case-from-the-module-that-owns-it',
+      operator: true,
       disputed: 1,
     },
   ])

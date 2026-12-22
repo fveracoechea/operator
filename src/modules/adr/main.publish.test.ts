@@ -184,7 +184,7 @@ describe('Adr.publish', () => {
     }
     const otherBot = {
       id: 4,
-      user: {login: 'jarvis-review[bot]', type: 'Bot'},
+      user: {login: 'operator-review[bot]', type: 'Bot'},
       body: `Review\n\n${MARKER}`,
     }
     const {writes} = await run({outcome: FAIL, comments: [quoted, otherBot]})

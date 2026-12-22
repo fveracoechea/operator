@@ -1,6 +1,6 @@
 import {describe, expect, test} from 'bun:test'
 
-import {jarvis, printed, project} from './jarvis.ts'
+import {operator, printed, project} from './operator.ts'
 
 function lock(version: string) {
   return `{"packages": {"oxlint": ["oxlint@${version}", "", {}, "x"],},}`
@@ -18,10 +18,10 @@ function reviewed(installed: string, version: string) {
   })
 }
 
-describe('jarvis lint-drift', () => {
+describe('operator lint-drift', () => {
   test('in sync prints one line naming the three versions, and exits 0', async () => {
     const root = await reviewed('1.83.0', '1.83.0')
-    const run = await jarvis([
+    const run = await operator([
       'lint-drift',
       '--project',
       root,
@@ -41,14 +41,16 @@ describe('jarvis lint-drift', () => {
 
   test('an unreviewed bump is drift: the fail report, and exit 4', async () => {
     const root = await reviewed('1.83.0', '1.80.0')
-    const run = await jarvis(['lint-drift', '--latest', '1.83.0'], {cwd: root})
+    const run = await operator(['lint-drift', '--latest', '1.83.0'], {
+      cwd: root,
+    })
     expect(run.code).toBe(4)
     expect(reports(run.stdout)).toBe(1)
   })
 
   test('a registry past --minor-threshold minors is behind: the warn report, and exit 5', async () => {
     const root = await reviewed('1.83.0', '1.83.0')
-    const run = await jarvis([
+    const run = await operator([
       'lint-drift',
       '--project',
       root,
@@ -63,14 +65,14 @@ describe('jarvis lint-drift', () => {
 
   test('--minor-threshold defaults to 5 minors', async () => {
     const root = await reviewed('1.83.0', '1.83.0')
-    const within = await jarvis([
+    const within = await operator([
       'lint-drift',
       '--project',
       root,
       '--latest',
       '1.87.0',
     ])
-    const past = await jarvis([
+    const past = await operator([
       'lint-drift',
       '--project',
       root,
@@ -82,7 +84,7 @@ describe('jarvis lint-drift', () => {
 
   test('drift and behind together print both reports, and exit 4', async () => {
     const root = await reviewed('1.83.0', '1.80.0')
-    const run = await jarvis([
+    const run = await operator([
       'lint-drift',
       '--project',
       root,
@@ -95,7 +97,7 @@ describe('jarvis lint-drift', () => {
 
   test('a project with no reviewed version is not configured, and exits 3', async () => {
     const root = await project({'bun.lock': lock('1.83.0')})
-    const run = await jarvis([
+    const run = await operator([
       'lint-drift',
       '--project',
       root,
@@ -110,7 +112,7 @@ describe('jarvis lint-drift', () => {
     const root = await project({
       'package.json': JSON.stringify({'reviewed-oxlint-version': '1.83.0'}),
     })
-    const run = await jarvis([
+    const run = await operator([
       'lint-drift',
       '--project',
       root,
@@ -127,7 +129,7 @@ describe('jarvis lint-drift', () => {
       port: 0,
       fetch: () => new Response('down', {status: 503}),
     })
-    const run = await jarvis(['lint-drift', '--project', root], {
+    const run = await operator(['lint-drift', '--project', root], {
       env: {
         ...process.env,
         BUN_CONFIG_REGISTRY: registry.url.href,
@@ -140,7 +142,7 @@ describe('jarvis lint-drift', () => {
 
   test('a threshold that is not a number is a usage error, and exits 1', async () => {
     const root = await reviewed('1.83.0', '1.83.0')
-    const run = await jarvis(['lint-drift', '--minor-threshold', 'five'], {
+    const run = await operator(['lint-drift', '--minor-threshold', 'five'], {
       cwd: root,
     })
     expect(run.code).toBe(1)

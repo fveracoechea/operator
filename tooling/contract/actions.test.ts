@@ -19,7 +19,7 @@ const SYNC = '.github/actions/sync-skills/action.yml'
 
 const scratch: string[] = []
 function tempDir() {
-  const dir = mkdtempSync(join(tmpdir(), 'jarvis-contract-'))
+  const dir = mkdtempSync(join(tmpdir(), 'operator-contract-'))
   scratch.push(dir)
   return dir
 }
@@ -85,7 +85,7 @@ function drift(code: number, inputs: Record<string, string> = {}) {
   const run = runStep(step, {
     action: DRIFT,
     inputs: {token: 'fake-token', ...inputs},
-    steps: {jarvis: {root: ROOT}},
+    steps: {operator: {root: ROOT}},
     workspace,
     bin: bun.bin,
   })
@@ -121,7 +121,7 @@ test("the outcome comes from lint-drift run on the caller's workspace with the c
 test('the sync-skills action keeps its inputs, their defaults and its outputs', () => {
   expect(inputsOf(SYNC)).toMatchObject({
     agents: 'claude-code,opencode',
-    branch: 'chore/jarvis-skills',
+    branch: 'chore/operator-skills',
     labels: '',
     reviewers: '',
     skip: '',
@@ -167,9 +167,9 @@ test('sync-skills copies each skill under skills/, at any depth, flat into the f
       expect(
         readFileSync(join(workspace, folder, name, 'SKILL.md'), 'utf8')
       ).toBe(readFileSync(skill, 'utf8'))
-      expect(existsSync(join(workspace, folder, name, '.jarvis-managed'))).toBe(
-        true
-      )
+      expect(
+        existsSync(join(workspace, folder, name, '.operator-managed'))
+      ).toBe(true)
     }
   }
 })

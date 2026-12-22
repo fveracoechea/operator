@@ -3,7 +3,7 @@ import {existsSync, mkdtempSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 
-import {REPO, manifest, project, spawn} from './jarvis.ts'
+import {REPO, manifest, project, spawn} from './operator.ts'
 
 /** Packing and installing fetch the package's dependencies from the registry. */
 const INSTALL = 180_000
@@ -15,14 +15,14 @@ const SKILL = '---\nname: x\ndescription: x\n---\n'
  * Consumer Project outside it.
  */
 async function installedConsumer() {
-  const work = mkdtempSync(join(tmpdir(), 'jarvis-contract-pack-'))
+  const work = mkdtempSync(join(tmpdir(), 'operator-contract-pack-'))
   const packed = await spawn(
     ['bun', 'pm', 'pack', '--ignore-scripts', '--destination', work],
     {cwd: REPO}
   )
   if (packed.code !== 0) throw new Error(`bun pm pack failed: ${packed.stderr}`)
   const {version} = await manifest()
-  const tarball = join(work, `terzo-ai-jarvis-${version}.tgz`)
+  const tarball = join(work, `fveracoechea-operator-${version}.tgz`)
 
   const root = await project({
     'package.json': '{"name":"consumer","type":"module","private":true}\n',
@@ -35,22 +35,22 @@ async function installedConsumer() {
   return root
 }
 
-describe('the jarvis bin, installed from the packed tarball', () => {
+describe('the operator bin, installed from the packed tarball', () => {
   let root = ''
 
   beforeAll(async () => {
     root = await installedConsumer()
   }, INSTALL)
 
-  function installedJarvis(args: string[]) {
-    return spawn([join(root, 'node_modules/.bin/jarvis'), ...args], {
+  function installedOperator(args: string[]) {
+    return spawn([join(root, 'node_modules/.bin/operator'), ...args], {
       cwd: root,
     })
   }
 
-  test('jarvis --version prints the packed version', async () => {
+  test('operator --version prints the packed version', async () => {
     const {version} = await manifest()
-    expect(await installedJarvis(['--version'])).toEqual({
+    expect(await installedOperator(['--version'])).toEqual({
       code: 0,
       stdout: `${version}\n`,
       stderr: '',
@@ -58,7 +58,7 @@ describe('the jarvis bin, installed from the packed tarball', () => {
   })
 
   test('the installed package leaves out the test support files', () => {
-    const src = join(root, 'node_modules/@terzo-ai/jarvis/src')
+    const src = join(root, 'node_modules/@fveracoechea/operator/src')
     expect(existsSync(join(src, 'cli.ts'))).toBe(true)
     expect(
       ['effect-test.ts', 'git-test.ts', 'opencode-test.ts'].filter(name =>
@@ -67,10 +67,10 @@ describe('the jarvis bin, installed from the packed tarball', () => {
     ).toEqual([])
   })
 
-  test('jarvis code-style finds the jarvis skills inside the installed package', async () => {
+  test('operator code-style finds the operator skills inside the installed package', async () => {
     await Bun.write(join(root, 'CODE_STYLE.md'), '# Style\n')
     await Bun.write(join(root, '.claude/skills/bun/SKILL.md'), SKILL)
-    const run = await installedJarvis(['code-style'])
+    const run = await installedOperator(['code-style'])
     expect(run.stderr).toBe('')
     expect(run.code).toBe(2)
     expect(run.stdout).toStartWith('CODE_STYLE.md: skill-linked: ')

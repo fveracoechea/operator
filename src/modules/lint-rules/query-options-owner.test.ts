@@ -10,7 +10,7 @@ import {
   spreadConfig,
 } from '../../fixtures/lint-project.ts'
 
-const OWNER = 'jarvis(query-options-owner)'
+const OWNER = 'operator(query-options-owner)'
 
 const GROUP =
   'export const queryOptions = {list() {}}\nexport const mutationOptions = {save() {}}\n'
@@ -58,7 +58,7 @@ function modules(entries: Record<string, string>) {
   return files
 }
 
-describe('jarvis/query-options-owner', () => {
+describe('operator/query-options-owner', () => {
   let diagnostics: Diagnostic[] = []
 
   beforeAll(async () => {
@@ -87,6 +87,6 @@ describe('jarvis/query-options-owner', () => {
     ).toEndWith('See the `deep-modules` skill, topic `sub-modules.md`.')
     expect(
       await Bun.file('skills/tooling/deep-modules/sub-modules.md').text()
-    ).toContain('`jarvis/query-options-owner`')
+    ).toContain('`operator/query-options-owner`')
   })
 })

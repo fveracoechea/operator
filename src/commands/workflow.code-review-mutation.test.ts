@@ -66,7 +66,7 @@ function write(path: string, text: string) {
   return `cat > ${path} <<'EOF'\n${text}EOF`
 }
 
-describe('jarvis workflow code-review, with mutation testing', () => {
+describe('operator workflow code-review, with mutation testing', () => {
   test('says the draft requests changes for a surviving mutant when no Reviewer found a blocker', async () =>
     EffectTest.run({
       layer,

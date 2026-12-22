@@ -111,7 +111,7 @@ describe('finding markers', () => {
           rule: {
             kind: 'opinion',
             label: 'Ship the finished use case from the module that owns it',
-            url: 'https://github.com/terzo-ai/jarvis/blob/main/skills/tooling/engineering-opinions/architecture.md#ship-the-finished-use-case-from-the-module-that-owns-it',
+            url: 'https://github.com/fveracoechea/operator/blob/main/skills/tooling/engineering-opinions/architecture.md#ship-the-finished-use-case-from-the-module-that-owns-it',
           },
           escalation: 'principle',
         }),

@@ -1,4 +1,4 @@
-/* oxlint-disable effecttsgo/unstable-api-usage -- effect/http is unstable as effect/cli is, and jarvis pins effect exactly */
+/* oxlint-disable effecttsgo/unstable-api-usage -- effect/http is unstable as effect/cli is, and operator pins effect exactly */
 import type {GitHubRelease, ReleaseNotes, VersionRange} from './schemas.ts'
 
 import {Effect, Option, Redacted, Schema} from 'effect'

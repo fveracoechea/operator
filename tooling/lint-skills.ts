@@ -183,7 +183,7 @@ export function ownershipProblems(
 
 /**
  * Why lint does not enforce a rule everywhere, from the oxlint config that
- * jarvis ships, or why that config could not be read.
+ * operator ships, or why that config could not be read.
  */
 const enforcement = Effect.gen(function* () {
   const oxlint = yield* Oxlint
@@ -202,7 +202,7 @@ const enforcement = Effect.gen(function* () {
 
 /**
  * The review form of every opinion topic, checked against the oxlint config
- * that jarvis ships, and the reviewer that owns each opinion.
+ * that operator ships, and the reviewer that owns each opinion.
  */
 const opinionTopicProblems = Effect.gen(function* () {
   const skills = yield* Skills
@@ -266,7 +266,7 @@ export const lintSkills = Effect.gen(function* () {
 })
 
 /**
- * The module Layers that `lintSkills` reads jarvis's skills and oxlint config
+ * The module Layers that `lintSkills` reads operator's skills and oxlint config
  * through.
  */
 export const lintSkillsLayer = Layer.mergeAll(Skills.layer, Oxlint.layer)

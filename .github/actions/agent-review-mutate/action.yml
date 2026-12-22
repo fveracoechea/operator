@@ -12,8 +12,8 @@ inputs:
 runs:
   using: composite
   steps:
-    # The project's tests, and jarvis mutate with them, run under the
-    # project's own Bun version, or jarvis's when the project names none.
+    # The project's tests, and operator mutate with them, run under the
+    # project's own Bun version, or operator's when the project names none.
     - id: bun
       shell: bash
       run: |

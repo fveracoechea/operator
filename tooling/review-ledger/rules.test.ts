@@ -38,7 +38,7 @@ function placed(rules: readonly MarkerRule[]) {
 }
 
 describe('place the rule a Round cites by its file at the base', () => {
-  test('a jarvis skill in an Agent Directory keys as the file in jarvis, linked on main', async () => {
+  test('an operator skill in an Agent Directory keys as the file in operator, linked on main', async () => {
     const [opinion, skill] = await EffectTest.run({
       layer: Skills.layer,
       effect: placed([
@@ -55,12 +55,12 @@ describe('place the rule a Round cites by its file at the base', () => {
       ]),
     })
     expect(opinion).toEqual({
-      key: 'terzo-ai/jarvis/skills/tooling/engineering-opinions/architecture.md#ship-the-finished-use-case-from-the-module-that-owns-it',
-      url: 'https://github.com/terzo-ai/jarvis/blob/main/skills/tooling/engineering-opinions/architecture.md#ship-the-finished-use-case-from-the-module-that-owns-it',
-      repo: 'terzo-ai/jarvis',
+      key: 'fveracoechea/operator/skills/tooling/engineering-opinions/architecture.md#ship-the-finished-use-case-from-the-module-that-owns-it',
+      url: 'https://github.com/fveracoechea/operator/blob/main/skills/tooling/engineering-opinions/architecture.md#ship-the-finished-use-case-from-the-module-that-owns-it',
+      repo: 'fveracoechea/operator',
     })
     expect(skill?.key).toBe(
-      'terzo-ai/jarvis/skills/tooling/deep-modules/SKILL.md#deep-modules'
+      'fveracoechea/operator/skills/tooling/deep-modules/SKILL.md#deep-modules'
     )
   })
 
@@ -102,7 +102,7 @@ describe('place the rule a Round cites by its file at the base', () => {
     )
   })
 
-  test("a project's skill with a jarvis skill's name keys in the project, for a file jarvis's skill does not hold", async () => {
+  test("a project's skill with an operator skill's name keys in the project, for a file operator's skill does not hold", async () => {
     const [own] = await EffectTest.run({
       layer: Skills.layer,
       effect: placed([
@@ -149,7 +149,7 @@ describe('place the rule a marker of the old poster links', () => {
 })
 
 describe('count one rule across the cutover', () => {
-  test("the old poster's marker and a Round's marker of one jarvis opinion make one record", async () => {
+  test("the old poster's marker and a Round's marker of one operator opinion make one record", async () => {
     const label = 'Ship the finished use case from the module that owns it'
     const file = 'skills/tooling/engineering-opinions/architecture.md'
     const anchor = '#ship-the-finished-use-case-from-the-module-that-owns-it'
@@ -157,7 +157,7 @@ describe('count one rule across the cutover', () => {
       {
         kind: 'opinion',
         label,
-        url: `https://github.com/terzo-ai/jarvis/blob/0123abc/${file}${anchor}`,
+        url: `https://github.com/fveracoechea/operator/blob/0123abc/${file}${anchor}`,
       },
       {
         kind: 'opinion',
@@ -193,6 +193,6 @@ describe('count one rule across the cutover', () => {
     })
     expect(
       records.map(record => ({key: record.key, fixed: record.fixed.length}))
-    ).toEqual([{key: `terzo-ai/jarvis/${file}${anchor}`, fixed: 2}])
+    ).toEqual([{key: `fveracoechea/operator/${file}${anchor}`, fixed: 2}])
   })
 })

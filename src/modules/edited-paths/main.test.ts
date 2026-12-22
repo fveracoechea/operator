@@ -97,7 +97,7 @@ describe('EditedPaths.opencode, for write and edit', () => {
       expect(edited.failure._tag).toBe('EditedPaths.MalformedEdit')
       expect(edited.failure.tool).toBe('write')
       expect(edited.failure.message).toStartWith(
-        'write arguments are not the shape jarvis supports: '
+        'write arguments are not the shape operator supports: '
       )
     }
   })
@@ -113,7 +113,7 @@ describe('EditedPaths.opencode, for write and edit', () => {
       expect(Result.isFailure(edited)).toBe(true)
       if (Result.isFailure(edited))
         expect(edited.failure.message).toStartWith(
-          `${tool} arguments are not the shape jarvis supports: `
+          `${tool} arguments are not the shape operator supports: `
         )
     }
   )

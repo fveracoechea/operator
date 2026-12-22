@@ -8,7 +8,7 @@ import {CriticReport} from './schemas.ts'
 export const CRITIC = 'adr-critic'
 
 /**
- * The installed jarvis's `adr` skill, whose files the adr-critic reads beside
+ * The installed operator's `adr` skill, whose files the adr-critic reads beside
  * loading it, never a copy the project synced.
  */
 const SKILL_FOLDER = `${PackageRoot.path}/skills/tooling/adr`

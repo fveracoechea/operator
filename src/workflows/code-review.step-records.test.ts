@@ -84,7 +84,7 @@ test('a local run records each Step under its name, version and key input', asyn
         )
       expect(run.result._tag).toBe('AwaitingApproval')
 
-      const folder = `${cwd}/.jarvis/step-records`
+      const folder = `${cwd}/.operator/step-records`
       const names = yield* Files.glob({cwd: folder, pattern: '*.json'})
       const records = yield* Effect.forEach(
         names,

@@ -30,13 +30,13 @@ const project = Effect.fn('ProjectTest.project')(function* (
 const {layer} = Project
 
 describe('Project.settings', () => {
-  test('decodes jarvis.<key> from package.json, with defaults for what it leaves out', async () =>
+  test('decodes operator.<key> from package.json, with defaults for what it leaves out', async () =>
     EffectTest.run({
       layer,
       effect: Effect.gen(function* () {
         const root = yield* project({
           files: {
-            'package.json': '{"jarvis": {"codeStyle": {"maxLines": 40}}}',
+            'package.json': '{"operator": {"codeStyle": {"maxLines": 40}}}',
           },
         })
         const projects = yield* Project
@@ -55,7 +55,7 @@ describe('Project.settings', () => {
       effect: Effect.gen(function* () {
         const bare = yield* project({files: {}})
         const other = yield* project({
-          files: {'package.json': '{"jarvis": {"structure": {}}}'},
+          files: {'package.json': '{"operator": {"structure": {}}}'},
         })
         const projects = yield* Project
         const fromBare = yield* projects.settings({
@@ -81,7 +81,7 @@ describe('Project.settings', () => {
         const root = yield* project({
           files: {
             'package.json':
-              '{"jarvis": {"codeStyle": {"router": "docs/STYLE.md", "maxLines": 40}}}',
+              '{"operator": {"codeStyle": {"router": "docs/STYLE.md", "maxLines": 40}}}',
           },
         })
         const projects = yield* Project
@@ -101,7 +101,7 @@ describe('Project.settings', () => {
       effect: Effect.gen(function* () {
         const root = yield* project({
           files: {
-            'package.json': '{"jarvis": {"codeStyle": {"maxLines": "many"}}}',
+            'package.json': '{"operator": {"codeStyle": {"maxLines": "many"}}}',
           },
         })
         const projects = yield* Project
@@ -113,7 +113,7 @@ describe('Project.settings', () => {
         expect(CliError.getUserMessage(error)).toBe(error.message)
         expect(error.key).toBe('codeStyle')
         expect(error.message).toStartWith(
-          'The jarvis.codeStyle settings are not valid:'
+          'The operator.codeStyle settings are not valid:'
         )
         expect(error.message).toContain('maxLines')
       }),
@@ -126,7 +126,7 @@ describe('Project.settings', () => {
         const root = yield* project({
           files: {
             'package.json':
-              '{"jarvis": {"paths": {"a": "./src/", "b": "docs//x/../style/"}}}',
+              '{"operator": {"paths": {"a": "./src/", "b": "docs//x/../style/"}}}',
           },
         })
         const projects = yield* Project

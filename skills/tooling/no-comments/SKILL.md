@@ -40,7 +40,7 @@ The rewrites below are for the author of the code: moving a keep into a JSDoc se
 ## Where a comment goes
 
 Two lint rules hold the form of a comment, so lint finds a comment in the wrong place and this rulebook judges what is left.
-`jarvis/jsdoc-only` allows prose only in a JSDoc block directly above a top-level function, constant, class, type or interface.
+`operator/jsdoc-only` allows prose only in a JSDoc block directly above a top-level function, constant, class, type or interface.
 An `export` in front of the declaration is fine, and a directive may sit between the block and the declaration.
 
 The rule fails every other comment:
@@ -55,7 +55,7 @@ When a comment explains _what_ the code does, the code is the problem: rename or
 
 ## Traps in a function body
 
-`jarvis/jsdoc-only` fails every comment inside a function body, a JSDoc block too.
+`operator/jsdoc-only` fails every comment inside a function body, a JSDoc block too.
 A foreign constraint inside a body moves out, in one of two ways:
 
 1. Put it in the JSDoc sentence of the function or constant that holds it.
@@ -66,13 +66,13 @@ _After:_ `/** The Base UI exit animation, so the popover unmounts after it. */ c
 
 ## Dividers
 
-`jarvis/jsdoc-only` bans a divider: `// ---- Column 2 ----`, `{/* HEADING */}`, or a `/*****/` run.
+`operator/jsdoc-only` bans a divider: `// ---- Column 2 ----`, `{/* HEADING */}`, or a `/*****/` run.
 A divider labels a block that is too long to read.
 Extract the block into a named function or component, and the name is the label.
 
 ## One sentence
 
-`jarvis/one-sentence-jsdoc` fails a JSDoc description with more than one sentence or with a blank line in it.
+`operator/one-sentence-jsdoc` fails a JSDoc description with more than one sentence or with a blank line in it.
 A block that runs past one sentence is usually a constraint with a story around it.
 Keep the constraint, and cut the story.
 
@@ -89,9 +89,9 @@ A blank line between the sentence and the tags is fine.
 ## Directives
 
 A directive is text that a tool reads.
-It is machinery, not prose, so `jarvis/jsdoc-only` allows it anywhere, also inside a function body, and it stays untouched:
+It is machinery, not prose, so `operator/jsdoc-only` allows it anywhere, also inside a function body, and it stays untouched:
 
-- `oxlint-disable` and `eslint-disable`, with a reason after `--`, and the `oxlint-enable` or `eslint-enable` that closes one. `jarvis/jsdoc-only` fails a disable with no reason, and `jarvis/disable-reason` fails one that turns off a `jarvis/*` rule.
+- `oxlint-disable` and `eslint-disable`, with a reason after `--`, and the `oxlint-enable` or `eslint-enable` that closes one. `operator/jsdoc-only` fails a disable with no reason, and `operator/disable-reason` fails one that turns off a `operator/*` rule.
 - `@ts-expect-error` and `@ts-ignore`, with a short reason after it, and the file-level `@ts-nocheck` and `@ts-check`.
 - `Stryker disable` and `Stryker restore` comments.
 - `prettier-ignore`, `biome-ignore` and `@vitest-environment`.
@@ -102,7 +102,7 @@ It is machinery, not prose, so `jarvis/jsdoc-only` allows it anywhere, also insi
 - A legal comment, `/*!`, `//!`, `@license` or `@preserve`. A human exempted it from cleanup, so it stays word for word.
 
 A stylesheet is not in these rules.
-The comment above a bare class in the app stylesheet is a directive: `jarvis structure` requires it.
+The comment above a bare class in the app stylesheet is a directive: `operator structure` requires it.
 
 ## Never delete a suppression alone
 
@@ -129,7 +129,7 @@ These die by construction, whatever they say:
 Apply the rulebook as you write: the comment you never type is free.
 
 - On OpenCode, call the `comment-sicko` subagent on your diff before you push, then audit its report as below.
-- From a terminal, `jarvis workflow comment-cleanup` judges the comments your working tree adds, applies the verified deletions, and writes Reshape Flags to `flags.md` in its run folder.
+- From a terminal, `operator workflow comment-cleanup` judges the comments your working tree adds, applies the verified deletions, and writes Reshape Flags to `flags.md` in its run folder.
   The patch is `patch.diff` in the same folder, and `--deliver return` leaves the tree alone.
 
 ## Audit a report once

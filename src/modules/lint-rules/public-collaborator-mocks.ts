@@ -182,8 +182,8 @@ export const publicCollaboratorMocks: Rule = {
     },
     messages: {
       private: `Mock only another module's public entry, and keep the tested module and its sub-modules real, not \`{{specifier}}\`. ${POINTER}`,
-      scope: `A module mock belongs in a test file, or in shared setup that \`testScopes\` in \`settings.jarvis\` ties to the module it tests. ${POINTER}`,
-      unowned: `No module owns \`{{specifier}}\`, so mock another module's public entry, or list a file that any test may mock under \`environmentEntries\` in \`settings.jarvis\`. ${POINTER}`,
+      scope: `A module mock belongs in a test file, or in shared setup that \`testScopes\` in \`settings.operator\` ties to the module it tests. ${POINTER}`,
+      unowned: `No module owns \`{{specifier}}\`, so mock another module's public entry, or list a file that any test may mock under \`environmentEntries\` in \`settings.operator\`. ${POINTER}`,
       unsupported: `Mock a static string, or a \`const\` that holds one, so the rule can check that the target is a public entry. ${POINTER}`,
     },
     schema: [],

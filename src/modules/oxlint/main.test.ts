@@ -16,8 +16,8 @@ interface ProjectInput {
 const PLUGIN = `${PackageRoot.path}/src/oxlint-plugin.ts`
 
 /**
- * A project outside jarvis with oxlint linked in, so oxlint finds no file of
- * jarvis to lint.
+ * A project outside operator with oxlint linked in, so oxlint finds no file of
+ * operator to lint.
  */
 const project = Effect.fn('OxlintTest.project')(function* (
   input: ProjectInput
@@ -46,12 +46,12 @@ const OVERRIDES = `{
     "eqeqeq": "error",
     "no-console": "off",
     "typescript/no-unused-vars": "warn",
-    "jarvis/jsdoc-only": "error"
+    "operator/jsdoc-only": "error"
   },
   "overrides": [
     {
       "files": ["**/*.test.ts", "scripts/**"],
-      "rules": {"no-unused-vars": "off", "jarvis/jsdoc-only": "off"}
+      "rules": {"no-unused-vars": "off", "operator/jsdoc-only": "off"}
     }
   ]
 }`
@@ -81,8 +81,8 @@ describe('Oxlint.rules', () => {
         const root = yield* project({files: {'.oxlintrc.json': OVERRIDES}})
         const oxlint = yield* Oxlint
         const rules = yield* oxlint.rules({root})
-        expect(rules.isOn('jarvis/jsdoc-only')).toBe(true)
-        expect(rules.offFor('jarvis/jsdoc-only')).toEqual([
+        expect(rules.isOn('operator/jsdoc-only')).toBe(true)
+        expect(rules.offFor('operator/jsdoc-only')).toEqual([
           '**/*.test.ts',
           'scripts/**',
         ])
@@ -108,9 +108,9 @@ describe('Oxlint.rules', () => {
             `\`import/no-cycle\` is not on in .oxlintrc.json. Turn the rule on, or ${fix}.`
           )
         )
-        expect(rules.notEnforced('jarvis/jsdoc-only')).toEqual(
+        expect(rules.notEnforced('operator/jsdoc-only')).toEqual(
           Option.some(
-            `An override in .oxlintrc.json or one of its \`extends\` turns \`jarvis/jsdoc-only\` off for \`**/*.test.ts\`, \`scripts/**\`. Take the rule out of the override, or ${fix}.`
+            `An override in .oxlintrc.json or one of its \`extends\` turns \`operator/jsdoc-only\` off for \`**/*.test.ts\`, \`scripts/**\`. Take the rule out of the override, or ${fix}.`
           )
         )
       }),
@@ -123,7 +123,7 @@ describe('Oxlint.rules', () => {
         const root = yield* project({
           files: {
             '.oxlintrc.json': '{"rules": {"eqeqeq": "off"}}',
-            'shared.ts': `export const shared = {jsPlugins: ['${PLUGIN}'], rules: {'jarvis/jsdoc-only': 'error'}}\n`,
+            'shared.ts': `export const shared = {jsPlugins: ['${PLUGIN}'], rules: {'operator/jsdoc-only': 'error'}}\n`,
             'oxlint.config.ts': `import {shared} from './shared.ts'\nexport default {...shared, rules: {...shared.rules, eqeqeq: 'error'}}\n`,
           },
         })
@@ -131,7 +131,7 @@ describe('Oxlint.rules', () => {
         const rules = yield* oxlint.rules({root})
         expect(rules.config).toBe('oxlint.config.ts')
         expect(rules.isOn('eqeqeq')).toBe(true)
-        expect(rules.isOn('jarvis/jsdoc-only')).toBe(true)
+        expect(rules.isOn('operator/jsdoc-only')).toBe(true)
       }),
     }))
 
@@ -186,14 +186,14 @@ describe('Oxlint.rules', () => {
 })
 
 describe('Oxlint.layout', () => {
-  test('is the settings.jarvis of the config file, with absolute paths and the defaults filled in', async () =>
+  test('is the settings.operator of the config file, with absolute paths and the defaults filled in', async () =>
     EffectTest.runLive({
       layer,
       effect: Effect.gen(function* () {
         const root = yield* project({
           files: {
-            'shared.ts': `export const shared = {settings: {jarvis: {moduleRoots: ['app/modules']}}}\n`,
-            'oxlint.config.ts': `import {shared} from './shared.ts'\nexport default {...shared, settings: {jarvis: {...shared.settings.jarvis, capabilities: ['git']}}}\n`,
+            'shared.ts': `export const shared = {settings: {operator: {moduleRoots: ['app/modules']}}}\n`,
+            'oxlint.config.ts': `import {shared} from './shared.ts'\nexport default {...shared, settings: {operator: {...shared.settings.operator, capabilities: ['git']}}}\n`,
           },
           packages: [],
         })
@@ -206,7 +206,7 @@ describe('Oxlint.layout', () => {
       }),
     }))
 
-  test('is none with no oxlint config, or a config that sets no settings.jarvis', async () =>
+  test('is none with no oxlint config, or a config that sets no settings.operator', async () =>
     EffectTest.runLive({
       layer,
       effect: Effect.gen(function* () {
@@ -231,7 +231,8 @@ describe('Oxlint.layout', () => {
       effect: Effect.gen(function* () {
         const unknown = yield* project({
           files: {
-            '.oxlintrc.json': '{"settings": {"jarvis": {"moduleRoot": "src"}}}',
+            '.oxlintrc.json':
+              '{"settings": {"operator": {"moduleRoot": "src"}}}',
           },
           packages: [],
         })
@@ -247,7 +248,7 @@ describe('Oxlint.layout', () => {
         )
         expect(invalid._tag).toBe('Oxlint.InvalidLayout')
         expect(invalid.message).toStartWith(
-          'settings.jarvis in .oxlintrc.json is not valid: '
+          'settings.operator in .oxlintrc.json is not valid: '
         )
         expect(invalid.message).toContain('moduleRoot')
         expect(unreadable._tag).toBe('Project.ConfigUnreadable')
@@ -261,7 +262,7 @@ const HOST = `#!/bin/sh
 exec '${process.execPath}' "$@"
 `
 
-/** Runs jarvis as if inside such a binary until the scope closes. */
+/** Runs operator as if inside such a binary until the scope closes. */
 const insideHost = Effect.gen(function* () {
   const folder = yield* Files.tempFolder
   const host = `${folder}/opencode`

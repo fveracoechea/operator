@@ -39,9 +39,9 @@ const AppLayer = Layer.mergeAll(
 
 /**
  * Settings and services added to the application Layer, such as the command
- * that runs jarvis, which is jarvis's own `src/cli.ts` when left out.
+ * that runs operator, which is operator's own `src/cli.ts` when left out.
  */
-export interface JarvisPluginInput {
+export interface OperatorPluginInput {
   readonly layer?: Layer.Layer<never>
 }
 
@@ -74,9 +74,9 @@ function stoppingOnFailure(
  * OpenCode unloads the Plugin; agents that cannot register are logged, since
  * OpenCode drops the Policies of a setup that fails.
  */
-export function jarvisPlugin(input: JarvisPluginInput = {}) {
+export function operatorPlugin(input: OperatorPluginInput = {}) {
   return Plugin.define({
-    id: '@terzo-ai/jarvis',
+    id: '@fveracoechea/operator',
     setup: stoppingOnFailure(async (context, stops) => {
       const runtime = ManagedRuntime.make(
         Layer.mergeAll(AppLayer, input.layer ?? Layer.empty)
@@ -91,7 +91,7 @@ export function jarvisPlugin(input: JarvisPluginInput = {}) {
           ),
           Effect.catchCause(cause =>
             Effect.logWarning(
-              'jarvis: agents: could not register, and the Policies stay on',
+              'operator: agents: could not register, and the Policies stay on',
               cause
             )
           )
@@ -121,11 +121,11 @@ export function jarvisPlugin(input: JarvisPluginInput = {}) {
 }
 
 /**
- * The published server part, `@terzo-ai/jarvis/server`, and the older
- * `@terzo-ai/jarvis/opencode` that a shim file re-exports, whose `id` scopes
- * its storage and names it in diagnostics.
+ * The published server part, `@fveracoechea/operator/server`, and the older
+ * `@fveracoechea/operator/opencode` that a shim file re-exports, whose `id`
+ * scopes its storage and names it in diagnostics.
  */
-const plugin = jarvisPlugin()
+const plugin = operatorPlugin()
 
 // oxlint-disable-next-line import/no-default-export -- OpenCode's loader reads a plugin's default export
 export default plugin

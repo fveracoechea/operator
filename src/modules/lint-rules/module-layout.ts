@@ -10,7 +10,7 @@ const decodeLayout = Schema.decodeUnknownSync(Layout, {
   onExcessProperty: 'error',
 })
 
-/** The `settings.jarvis` Layout with every path made absolute. */
+/** The `settings.operator` Layout with every path made absolute. */
 export interface ProjectLayout {
   readonly projectRoot: string
   readonly applicationRoots: readonly string[]
@@ -49,7 +49,7 @@ function decodeSettings(settings: unknown) {
     return decodeLayout(settings ?? {})
   } catch (error) {
     throw new Error(
-      `settings.jarvis in the oxlint config is invalid: ${String(error)}`,
+      `settings.operator in the oxlint config is invalid: ${String(error)}`,
       {cause: error}
     )
   }
@@ -99,12 +99,12 @@ export function projectLayout(input: LayoutInput): ProjectLayout {
 }
 
 /**
- * The project's Layout from `settings.jarvis`, which throws on an invalid or
+ * The project's Layout from `settings.operator`, which throws on an invalid or
  * unknown key, so a typo fails the lint run instead of turning a rule off.
  */
 export function layoutOf(context: Context): ProjectLayout {
   return projectLayout({
-    layout: decodeSettings(context.settings.jarvis),
+    layout: decodeSettings(context.settings.operator),
     cwd: context.cwd,
   })
 }

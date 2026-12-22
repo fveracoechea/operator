@@ -1,7 +1,7 @@
 import {describe, expect, test} from 'bun:test'
 import {join} from 'node:path'
 
-import {git, jarvis, printed, project} from './jarvis.ts'
+import {git, operator, printed, project} from './operator.ts'
 
 /** Each run starts Stryker, which takes a few seconds. */
 const STRYKER = {timeout: 60_000}
@@ -73,12 +73,12 @@ async function repo(files: Record<string, string>) {
   return root
 }
 
-describe('jarvis mutate, the three line formats', () => {
+describe('operator mutate, the three line formats', () => {
   test(
     'a survivor is one line naming the file, the line, the mutator and both snippets, and the run exits 2',
     async () => {
       const root = await consumer({'src/adult.test.ts': WEAK_TEST})
-      const run = await jarvis(['mutate', 'src/adult.ts'], {cwd: root})
+      const run = await operator(['mutate', 'src/adult.ts'], {cwd: root})
       expect(run.stderr).toBe('')
       expect(run.code).toBe(2)
       const [survivor, ...rest] = parsed(run.stdout)
@@ -93,7 +93,7 @@ describe('jarvis mutate, the three line formats', () => {
 
   test('a unit with no test beside it is the untested line, and runs no mutant', async () => {
     const root = await consumer({})
-    const run = await jarvis(['mutate', 'src/adult.ts'], {cwd: root})
+    const run = await operator(['mutate', 'src/adult.ts'], {cwd: root})
     expect(run.code).toBe(2)
     const [first] = printed(run.stdout)
     expect(UNTESTED.exec(first ?? '')?.groups?.unit).toBe('src/adult.ts')
@@ -112,7 +112,7 @@ describe('jarvis mutate, the three line formats', () => {
           '',
         ].join('\n'),
       })
-      const run = await jarvis(['mutate', 'src/adult.ts'], {cwd: root})
+      const run = await operator(['mutate', 'src/adult.ts'], {cwd: root})
       expect(run.code).toBe(2)
       const found = printed(run.stdout)
       expect(NOT_TESTED.exec(found[0] ?? '')?.groups?.unit).toBe('src/adult.ts')
@@ -125,7 +125,7 @@ describe('jarvis mutate, the three line formats', () => {
     'a unit whose tests kill every mutant prints one summary line, and exits 0',
     async () => {
       const root = await consumer({'src/adult.test.ts': STRONG_TEST})
-      const run = await jarvis(['mutate', 'src/adult.test.ts'], {cwd: root})
+      const run = await operator(['mutate', 'src/adult.test.ts'], {cwd: root})
       expect(run.code).toBe(0)
       expect(printed(run.stdout)).toHaveLength(1)
       expect(parsed(run.stdout)).toEqual([])
@@ -134,10 +134,10 @@ describe('jarvis mutate, the three line formats', () => {
   )
 })
 
-describe('jarvis mutate, flags and settings', () => {
+describe('operator mutate, flags and settings', () => {
   test('--project names the project to run in', async () => {
     const root = await consumer({})
-    const run = await jarvis([
+    const run = await operator([
       'mutate',
       '--project',
       root,
@@ -148,16 +148,16 @@ describe('jarvis mutate, flags and settings', () => {
   })
 
   test(
-    'survivors at or above jarvis.mutate.break exit 0, and still print',
+    'survivors at or above operator.mutate.break exit 0, and still print',
     async () => {
       const root = await consumer({
         'package.json': JSON.stringify({
           scripts: {test: 'bun test'},
-          jarvis: {mutate: {break: 50}},
+          operator: {mutate: {break: 50}},
         }),
         'src/adult.test.ts': WEAK_TEST,
       })
-      const run = await jarvis(['mutate', 'src/adult.ts'], {cwd: root})
+      const run = await operator(['mutate', 'src/adult.ts'], {cwd: root})
       expect(run.code).toBe(0)
       expect(
         printed(run.stdout).filter(line => SURVIVED.test(line))
@@ -166,16 +166,16 @@ describe('jarvis mutate, flags and settings', () => {
     STRYKER
   )
 
-  test('--since mutates the files changed since the merge base, and skips jarvis.mutate.ignore', async () => {
+  test('--since mutates the files changed since the merge base, and skips operator.mutate.ignore', async () => {
     const root = await repo({
       'package.json': JSON.stringify({
         scripts: {test: 'bun test'},
-        jarvis: {mutate: {ignore: ['src/legacy/**']}},
+        operator: {mutate: {ignore: ['src/legacy/**']}},
       }),
     })
     await Bun.write(join(root, 'src/new.ts'), 'export const a = 1\n')
     await Bun.write(join(root, 'src/legacy/old.ts'), 'export const a = 1\n')
-    const run = await jarvis(['mutate', '--since', 'main'], {cwd: root})
+    const run = await operator(['mutate', '--since', 'main'], {cwd: root})
     expect(run.code).toBe(2)
     expect(untestedUnits(run.stdout)).toContain('src/new.ts')
     expect(run.stdout).not.toContain('src/legacy/old.ts')
@@ -183,7 +183,7 @@ describe('jarvis mutate, flags and settings', () => {
 
   test('--since with nothing to mutate prints one line, and exits 0', async () => {
     const root = await repo({})
-    const run = await jarvis(['mutate', '--since', 'main'], {cwd: root})
+    const run = await operator(['mutate', '--since', 'main'], {cwd: root})
     expect(run).toEqual({
       code: 0,
       stdout: expect.stringMatching(/^.+\n$/),
@@ -194,9 +194,12 @@ describe('jarvis mutate, flags and settings', () => {
   test('--changed-only leaves out the unit of a changed test', async () => {
     const root = await repo({'src/adult.test.ts': WEAK_TEST})
     await Bun.write(join(root, 'src/adult.test.ts'), STRONG_TEST)
-    const run = await jarvis(['mutate', '--since', 'main', '--changed-only'], {
-      cwd: root,
-    })
+    const run = await operator(
+      ['mutate', '--since', 'main', '--changed-only'],
+      {
+        cwd: root,
+      }
+    )
     expect(run.code).toBe(0)
     expect(parsed(run.stdout)).toEqual([])
   })
@@ -212,10 +215,13 @@ describe('jarvis mutate, flags and settings', () => {
     await git(root, 'merge', '--quiet', '--no-edit', 'main')
     await Bun.write(join(root, 'src/mine.ts'), 'export const a = 2\n')
 
-    const since = await jarvis(['mutate', '--since', round], {cwd: root})
-    const base = await jarvis(['mutate', '--since', round, '--base', 'main'], {
-      cwd: root,
-    })
+    const since = await operator(['mutate', '--since', round], {cwd: root})
+    const base = await operator(
+      ['mutate', '--since', round, '--base', 'main'],
+      {
+        cwd: root,
+      }
+    )
     expect([since.code, base.code]).toEqual([2, 2])
     expect(untestedUnits(since.stdout)).toEqual([
       'src/mine.ts',
@@ -226,11 +232,11 @@ describe('jarvis mutate, flags and settings', () => {
 
   test('--shard i/n runs one shard, and a shard with no unit has nothing to mutate', async () => {
     const root = await consumer({'src/other.ts': ADULT})
-    const first = await jarvis(
+    const first = await operator(
       ['mutate', 'src/adult.ts', 'src/other.ts', '--shard', '1/2'],
       {cwd: root}
     )
-    const second = await jarvis(
+    const second = await operator(
       ['mutate', 'src/adult.ts', 'src/other.ts', '--shard', '2/2'],
       {cwd: root}
     )
@@ -241,7 +247,7 @@ describe('jarvis mutate, flags and settings', () => {
         .toSorted()
     ).toEqual(['src/adult.ts', 'src/other.ts'])
     expect(untestedUnits(first.stdout)).toHaveLength(1)
-    const empty = await jarvis(['mutate', 'src/adult.ts', '--shard', '2/2'], {
+    const empty = await operator(['mutate', 'src/adult.ts', '--shard', '2/2'], {
       cwd: root,
     })
     expect(empty).toEqual({
@@ -253,9 +259,12 @@ describe('jarvis mutate, flags and settings', () => {
 
   test('--time-limit takes a number of minutes', async () => {
     const root = await consumer({})
-    const run = await jarvis(['mutate', 'src/adult.ts', '--time-limit', '5'], {
-      cwd: root,
-    })
+    const run = await operator(
+      ['mutate', 'src/adult.ts', '--time-limit', '5'],
+      {
+        cwd: root,
+      }
+    )
     expect(run.code).toBe(2)
     expect(run.stdout).toStartWith('src/adult.ts: untested: ')
   })
@@ -264,7 +273,7 @@ describe('jarvis mutate, flags and settings', () => {
     'a time limit that runs out exits 4, with an error on stderr',
     async () => {
       const root = await consumer({'src/adult.test.ts': STRONG_TEST})
-      const run = await jarvis(
+      const run = await operator(
         ['mutate', 'src/adult.ts', '--time-limit', '0.00001'],
         {cwd: root}
       )
@@ -276,9 +285,9 @@ describe('jarvis mutate, flags and settings', () => {
 
   test('settings that do not decode exit 3', async () => {
     const root = await consumer({
-      'package.json': JSON.stringify({jarvis: {mutate: {break: 'all'}}}),
+      'package.json': JSON.stringify({operator: {mutate: {break: 'all'}}}),
     })
-    const run = await jarvis(['mutate', 'src/adult.ts'], {cwd: root})
+    const run = await operator(['mutate', 'src/adult.ts'], {cwd: root})
     expect(run.code).toBe(3)
     expect(run.stdout).toBe('')
   })
@@ -289,7 +298,7 @@ describe('jarvis mutate, flags and settings', () => {
       const root = await consumer({
         'src/adult.test.ts': adultTest(['expect(isAdult(18)).toBe(false)']),
       })
-      const run = await jarvis(['mutate', 'src/adult.ts'], {cwd: root})
+      const run = await operator(['mutate', 'src/adult.ts'], {cwd: root})
       expect(run.code).toBe(4)
       expect(run.stderr).toStartWith('error: ')
     },
@@ -297,7 +306,7 @@ describe('jarvis mutate, flags and settings', () => {
   )
 })
 
-describe('jarvis mutate, usage errors exit 1 and mutate nothing', () => {
+describe('operator mutate, usage errors exit 1 and mutate nothing', () => {
   test.each([
     ['no file and no --since', []],
     ['--base without --since', ['src/adult.ts', '--base', 'main']],
@@ -321,7 +330,7 @@ describe('jarvis mutate, usage errors exit 1 and mutate nothing', () => {
       'src/schemas.generated.ts': 'export const a = 1\n',
       'src/orphan.test.ts': '',
     })
-    const run = await jarvis(['mutate', ...args], {cwd: root})
+    const run = await operator(['mutate', ...args], {cwd: root})
     expect(run.code).toBe(1)
     expect(run.stdout).toBe('')
     expect(run.stderr).not.toBe('')
@@ -329,7 +338,7 @@ describe('jarvis mutate, usage errors exit 1 and mutate nothing', () => {
 
   test('a --since ref with no merge base', async () => {
     const root = await repo({})
-    const run = await jarvis(['mutate', '--since', 'nope'], {cwd: root})
+    const run = await operator(['mutate', '--since', 'nope'], {cwd: root})
     expect(run.code).toBe(1)
     expect(run.stdout).toBe('')
   })

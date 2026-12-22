@@ -20,7 +20,7 @@ Each Reviewer is a Domain-specific Agent with an agent file in [`opencode/agents
 | `comment-sicko`, opt-in   | `comment-sicko.md`             | comments the change adds that its code should say instead         |
 
 The roster, in [`src/modules/review/roster.ts`](../src/modules/review/roster.ts), maps each id to its agent file.
-Each agent file names the jarvis skills and the [`engineering-opinions`](../skills/tooling/engineering-opinions/SKILL.md) it reads, and `bun run lint:skills` checks that every reviewed opinion has one Reviewer that owns it.
+Each agent file names the operator skills and the [`engineering-opinions`](../skills/tooling/engineering-opinions/SKILL.md) it reads, and `bun run lint:skills` checks that every reviewed opinion has one Reviewer that owns it.
 
 A Reviewer reads the code from a detached worktree of the head, and loads skills, docs, ADRs, `AGENTS.md` and `CODE_STYLE.md` from a second worktree at the merge-base, so a pull request cannot weaken its own review by editing them.
 A head `opencode.json` cannot add MCP servers, plugins or permissions to it.
@@ -43,7 +43,7 @@ The Round's state lives only in the hidden markers of the bot's reviews and thre
 ### The jobs of a Round
 
 A consumer wires two caller workflows, whose files are in the header comments of [`agent-review.yml`](../.github/workflows/agent-review.yml) and [`agent-review-post.yml`](../.github/workflows/agent-review-post.yml).
-Each job runs `jarvis workflow code-review --profile ci` with the Steps it owns, and replays every other Step strictly from the Step Records of the jobs before it:
+Each job runs `operator workflow code-review --profile ci` with the Steps it owns, and replays every other Step strictly from the Step Records of the jobs before it:
 
 1. **Plan the round**, with no secret, waits for the quality checks on the head commit, reads the pull request's earlier Rounds and plans the Round.
 2. **Review the round** runs every Reviewer on one embedded OpenCode host, with only the model key, `ANTHROPIC_API_KEY`.
@@ -54,7 +54,7 @@ A Reviewer that gives no report fails the Reviewers job, and the post job holds 
 "Re-run failed jobs" on the round replays the Reviewers that reported and retries only the others, and the post job of that attempt posts one complete Round.
 On the run's third attempt, the post job posts a Reviewer that still has no report as not completed, and the Round does not approve.
 
-Every job installs the jarvis release that the plan job recorded. The post job installs it only from that release's tag in terzo-ai/jarvis.
+Every job installs the operator release that the plan job recorded. The post job installs it only from that release's tag in fveracoechea/operator.
 Each job uploads its Step Records as an artifact, kept for 7 days, which anyone with read access to your repository can download. They hold the Reviewers' reports, never a token.
 
 ### The wait for checks
@@ -86,7 +86,7 @@ The post job mints a GitHub App token, and the caller gives the App key in one o
 
 - **From an org or repository secret.** The caller passes `AGENT_REVIEW_APP_PRIVATE_KEY: ${{ secrets.CRON_APP_PRIVATE_KEY }}` under `secrets`, and the App ID or client ID in the `app-id` input. No environment is involved.
 - **From an environment that only the default branch may deploy to.** The environment holds the `AGENT_REVIEW_APP_PRIVATE_KEY` secret and the `AGENT_REVIEW_APP_CLIENT_ID` variable. The caller sets `environment` to its name and passes `AGENT_REVIEW_APP_PRIVATE_KEY: ${{ secrets.AGENT_REVIEW_APP_PRIVATE_KEY }}` under `secrets`, because GitHub gives a called job an environment secret only when the caller passes it.
-  `secrets: inherit` also works, but it hands every org and repository secret of the caller to the jarvis workflow at `main`.
+  `secrets: inherit` also works, but it hands every org and repository secret of the caller to the operator workflow at `main`.
 
 The post job fails with an error that names both forms when it finds no key.
 
@@ -96,10 +96,10 @@ An empty `environment`, the default, names no environment, so GitHub creates non
 A name that does not exist yet creates an environment with no branch policy, so create it and limit it to the default branch first.
 A caller can also name a main-only environment and pass the key from an org or repository secret. The environment then limits the post job to the default branch, but the org or repository key stays readable by any workflow in your repository.
 
-### App read access to terzo-ai/jarvis
+### App read access to fveracoechea/operator
 
-The post job mints a second token from the same key that reads terzo-ai/jarvis, and installs the jarvis release the Round ran from its release tag.
-Install the App on terzo-ai/jarvis with read access to its contents. An App that cannot read jarvis fails the post job, and no Round is posted.
+The post job mints a second token from the same key that reads fveracoechea/operator, and installs the operator release the Round ran from its release tag.
+Install the App on fveracoechea/operator with read access to its contents. An App that cannot read operator fails the post job, and no Round is posted.
 
 ### Records key
 
@@ -109,7 +109,7 @@ Generate a value with `openssl rand -hex 32`, save it as a repository or organiz
 Without the secret nothing changes.
 Add it to both callers in one change. With the key in the post caller alone, or with two different values, the post job finds no signed record, fails, and posts no round.
 A round already running when you add or change the key is not posted, so push again or re-run it.
-A key under 32 characters fails each job that gets it, as does a round whose jarvis release is from before signed records.
+A key under 32 characters fails each job that gets it, as does a round whose operator release is from before signed records.
 
 ### Approval and the review team
 
@@ -117,7 +117,7 @@ Approval here is the bot's approving review on GitHub, a Round's verdict, and no
 
 The post job approves a Round with no open blocker only when the repository variable `AGENT_REVIEW_APPROVAL` is `on` and the run is on the default branch. Any other value posts the same review as a comment.
 It also approves only a pull request whose author is on the approval list in [`src/modules/review/approval.ts`](../src/modules/review/approval.ts), compared without case. A clean Round by any other author posts a comment review that says so.
-The list lives in jarvis, so to add or remove a person, open a jarvis pull request.
+The list lives in operator, so to add or remove a person, open an operator pull request.
 
 When a pull request needs a person, the post job adds `needs-human`, mentions the `review-team` input, `frontend` by default, and asks it for a review.
 An empty `review-team` mentions and asks nobody.
@@ -194,7 +194,7 @@ Its findings never block, and its threads resolve once the comment is gone at th
 
 ### Mutation testing
 
-With `mutation-testing` on, the Round runs [`jarvis mutate`](../src/commands/mutate.md) in 4 shards beside the Reviewers, with no model, dealt by each unit's cached run time.
+With `mutation-testing` on, the Round runs [`operator mutate`](../src/commands/mutate.md) in 4 shards beside the Reviewers, with no model, dealt by each unit's cached run time.
 Round 1 mutates the lines the pull request changes, and a later Round only the lines changed since the newest Round where mutation testing passed, so it repeats no survivor from before it.
 A test file changed since that Round starts a later Round at the pull request's lines again, since the change may let a mutant through.
 The review gets a "Mutation testing" row with the survivor count, and the survivors folded under it. One survivor or more requests changes.
@@ -206,8 +206,8 @@ The shards install your dependencies with `mutation-install`, `bun install --fro
 
 A Domain-specific Agent runs under a Profile, which sets its tools:
 
-- **`ci`**: read, grep and glob the checkout, load its skills and call its report tool, nothing else. Every jarvis GitHub workflow passes `--profile ci`, and a host that sets no Profile gets `ci`.
-- **`local`**, the CLI's default: also the web, read-only `gh`, the shell commands that verify such as `bun test`, scripts in `.jarvis/scratch/`, and the `explore` subagent. It never changes the checkout and never posts.
+- **`ci`**: read, grep and glob the checkout, load its skills and call its report tool, nothing else. Every operator GitHub workflow passes `--profile ci`, and a host that sets no Profile gets `ci`.
+- **`local`**, the CLI's default: also the web, read-only `gh`, the shell commands that verify such as `bun test`, scripts in `.operator/scratch/`, and the `explore` subagent. It never changes the checkout and never posts.
 
 So a local run may find more than a Round, and never less.
 The gate follows the Profile too: `ci` waits for the head commit's checks, and `local` runs `gate.commands` on the reviewed code and stops before any model call when none is configured.
@@ -215,29 +215,29 @@ A pull request's commands run in a fresh worktree of its head, so list the insta
 
 ## Run it locally
 
-`jarvis workflow code-review` reviews your working tree, with uncommitted and untracked files, against its merge-base with origin's default branch, or the branch `--base` names.
+`operator workflow code-review` reviews your working tree, with uncommitted and untracked files, against its merge-base with origin's default branch, or the branch `--base` names.
 `--pr <number>` reviews a pull request.
 With `--pr`, the project's `gate.commands` run on the pull request's head, so its author's code runs on your machine: look at a branch that is not yours before you review it.
-A run writes `input.json`, `result.json` and `review.md` to `.jarvis/runs/<run>/`, and stops with the Draft awaiting your Approval.
-`jarvis workflow code-review --continue <run>` walks each finding in the terminal, keep, drop or edit it, picks the event and posts through `gh` as you, with no markers.
+A run writes `input.json`, `result.json` and `review.md` to `.operator/runs/<run>/`, and stops with the Draft awaiting your Approval.
+`operator workflow code-review --continue <run>` walks each finding in the terminal, keep, drop or edit it, picks the event and posts through `gh` as you, with no markers.
 `--post` posts at once with no Approval, and a post on your own pull request falls back to a comment.
-In OpenCode, the `jarvis_code_review` tool drafts the same review, and `publish_review` posts it once you approve.
+In OpenCode, the `operator_code_review` tool drafts the same review, and `publish_review` posts it once you approve.
 
 A local run bills your Claude subscription, not an API key (ADR 0026).
-It runs each Reviewer's Claude family, such as Opus for `anthropic/claude-opus-5-5#medium`, through OpenCode's Claude Agent provider, which runs Claude Code on your login with the same effort, and only jarvis's tools.
-It needs Claude Code 2.1.248 or later and `claude auth login`, and nothing else: jarvis connects Claude Agent in its own host.
-`--model-source api-key`, or `JARVIS_MODEL_SOURCE=api-key`, runs on `ANTHROPIC_API_KEY` instead, and `--model-source subscription` puts a `--profile ci` run, such as a comparison with CI, on your subscription.
+It runs each Reviewer's Claude family, such as Opus for `anthropic/claude-opus-5-5#medium`, through OpenCode's Claude Agent provider, which runs Claude Code on your login with the same effort, and only operator's tools.
+It needs Claude Code 2.1.248 or later and `claude auth login`, and nothing else: operator connects Claude Agent in its own host.
+`--model-source api-key`, or `OPERATOR_MODEL_SOURCE=api-key`, runs on `ANTHROPIC_API_KEY` instead, and `--model-source subscription` puts a `--profile ci` run, such as a comparison with CI, on your subscription.
 A CI job passes `--profile ci`, so it always runs on the model key.
 
 ## Opinion fixtures and the review ledger
 
 The opinion fixtures are a smoke set in `tooling/opinion-fixtures/smoke-set`: one flag diff and one pass diff for each Reviewer, each pair about one opinion.
-On a jarvis pull request that changes a Reviewer agent file, a skill or the Reviewer Step code, the `opinion-fixtures` label runs the smoke set through the Reviewers on OpenCode, with up to 2 attempts for each fixture: a fixture passes on its first hit and fails when both attempts miss.
+On an operator pull request that changes a Reviewer agent file, a skill or the Reviewer Step code, the `opinion-fixtures` label runs the smoke set through the Reviewers on OpenCode, with up to 2 attempts for each fixture: a fixture passes on its first hit and fails when both attempts miss.
 The 80% bar applies only to `--samples`, where a fixture passes when it hits in at least 80% of its samples.
-`bun run tooling/opinion-fixtures/main.ts --fixtures <id> --samples 5` measures one fixture's hit rate locally, on `ANTHROPIC_API_KEY` as the job runs, or on your Claude subscription with `JARVIS_MODEL_SOURCE=subscription`.
+`bun run tooling/opinion-fixtures/main.ts --fixtures <id> --samples 5` measures one fixture's hit rate locally, on `ANTHROPIC_API_KEY` as the job runs, or on your Claude subscription with `OPERATOR_MODEL_SOURCE=subscription`.
 "Re-run failed jobs" on that run replays every attempt that finished, a miss included, and reviews only what did not finish: remove the label and add it again for fresh attempts.
 
 Every Monday, the [review ledger](../.github/workflows/review-ledger.yml) reads the finding threads in the repositories that the `AGENT_REVIEW_LEDGER_REPOS` variable names.
 It counts the outcomes under each cited rule, and counts every finding by Reviewer in the job summary.
-It opens a jarvis pull request that proposes a lint rule for a rule that people fix again and again, or a rewrite for a rule that people dispute again and again, and opens them only with `--publish`.
+It opens an operator pull request that proposes a lint rule for a rule that people fix again and again, or a rewrite for a rule that people dispute again and again, and opens them only with `--publish`.
 To count locally with your own `gh` login, run `BOT_LOGIN=<bot login> LEDGER_REPOS=<owner/name> bun run tooling/review-ledger/main.ts`.

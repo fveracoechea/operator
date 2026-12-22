@@ -3,7 +3,7 @@ import {mkdtempSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 
-import {binPath, jarvis, packageJson, repo} from './fixtures/jarvis.ts'
+import {binPath, operator, packageJson, repo} from './fixtures/operator.ts'
 
 interface SettingsEntry {
   matcher?: string
@@ -42,7 +42,7 @@ function allowEvent(event: string, matcher: string | undefined, dir: string) {
 describe('.claude/settings.json', () => {
   const rows = wired(settings.hooks)
 
-  test('every command runs the bin.jarvis path from the project, by Hook name', () => {
+  test('every command runs the bin.operator path from the project, by Hook name', () => {
     for (const {type, command} of rows) {
       expect(type).toBe('command')
       expect(command).toBe(
@@ -52,7 +52,7 @@ describe('.claude/settings.json', () => {
   })
 
   test('wires exactly the Hooks that claude-hooks list wires, on the same events and matchers', async () => {
-    const {stdout} = await jarvis({args: ['claude-hooks', 'list']})
+    const {stdout} = await operator({args: ['claude-hooks', 'list']})
     const listed = stdout
       .trimEnd()
       .split('\n\n')
@@ -72,14 +72,16 @@ describe('.claude/settings.json', () => {
   )(
     '%s: the command allows an allow input with exit 0 and no output',
     async (_name, {event, matcher, command}) => {
-      const dir = mkdtempSync(join(tmpdir(), 'jarvis-contract-wiring-'))
+      const dir = mkdtempSync(join(tmpdir(), 'operator-contract-wiring-'))
       await Bun.write(join(dir, 'a.ts'), 'export const a = 1\n')
       const proc = Bun.spawn(['sh', '-c', command], {
         cwd: dir,
         env: {
           ...process.env,
           CLAUDE_PROJECT_DIR: repo,
-          XDG_STATE_HOME: mkdtempSync(join(tmpdir(), 'jarvis-contract-state-')),
+          XDG_STATE_HOME: mkdtempSync(
+            join(tmpdir(), 'operator-contract-state-')
+          ),
         },
         stdin: new Blob([JSON.stringify(allowEvent(event, matcher, dir))]),
         stdout: 'pipe',
@@ -97,7 +99,7 @@ describe('.claude/settings.json', () => {
 
 describe('the .opencode plugin shim', () => {
   test('its default export is the one exports["./server"] names', async () => {
-    const shim = await import(join(repo, '.opencode/plugins/jarvis.ts'))
+    const shim = await import(join(repo, '.opencode/plugins/operator.ts'))
     const server = await import(
       join(repo, packageJson.exports['./server']?.default ?? '')
     )

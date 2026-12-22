@@ -8,8 +8,8 @@ name: Review ledger
 # job summary before it publishes anything, and publishes only with
 # `--publish`, so a local run without it only counts and prints.
 #
-# A jarvis rule that people fix again and again gets a pull request that
-# proposes a lint rule. A jarvis rule that people dispute again and again, or
+# An operator rule that people fix again and again gets a pull request that
+# proposes a lint rule. An operator rule that people dispute again and again, or
 # whose escalation a person decided for the author, gets a pull request that
 # proposes a rewrite. A branch that holds a commit by anyone else keeps its
 # commits, and its pull request gets the new counts as a comment. The
@@ -59,7 +59,7 @@ jobs:
         run: bun run tooling/review-ledger/repos-main.ts
 
       # Two tokens: one reads the pull requests of the ledger repositories, and
-      # one writes the proposal branches and pull requests in jarvis. Not
+      # one writes the proposal branches and pull requests in operator. Not
       # GITHUB_TOKEN: the org blocks Actions from creating pull requests.
       - name: Mint the read token
         id: read-token
@@ -71,7 +71,7 @@ jobs:
           repositories: ${{ steps.repos.outputs.names }}
           permission-pull-requests: read
 
-      - name: Mint the jarvis token
+      - name: Mint the operator token
         id: write-token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:

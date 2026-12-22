@@ -1,7 +1,7 @@
 import {Effect} from 'effect'
 
 /**
- * One process to run, which inherits jarvis's environment plus `env`, less
+ * One process to run, which inherits operator's environment plus `env`, less
  * each variable `env` gives as undefined.
  */
 export interface RunInput {

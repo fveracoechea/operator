@@ -20,7 +20,7 @@ import {structure} from './structure.ts'
 
 const layer = Layer.mergeAll(Structure.layer, BunServices.layer)
 
-/** Each finding line of `jarvis structure` on `root`. */
+/** Each finding line of `operator structure` on `root`. */
 function structureFindings(root: string) {
   return findings({command: structure, argv: ['--project', root]})
 }
@@ -209,13 +209,13 @@ describe('misplaced-file', () => {
         ])
         const [flat, stray] = messages(found, 'misplaced-file')
         expect(flat).toStartWith('A file directly in a module root')
-        expect(stray).toContain('`allowedFiles` under `settings.jarvis`')
+        expect(stray).toContain('`allowedFiles` under `settings.operator`')
       }),
     }))
 })
 
 describe('the Layout', () => {
-  test('a project whose oxlint config sets no settings.jarvis gets none of the Layout checks', async () =>
+  test('a project whose oxlint config sets no settings.operator gets none of the Layout checks', async () =>
     EffectTest.run({
       layer,
       effect: Effect.gen(function* () {
@@ -232,7 +232,7 @@ describe('the Layout', () => {
       }),
     }))
 
-  test('a settings.jarvis that does not decode exits 3, and prints no finding', async () =>
+  test('a settings.operator that does not decode exits 3, and prints no finding', async () =>
     EffectTest.run({
       layer,
       effect: Effect.gen(function* () {
@@ -246,7 +246,7 @@ describe('the Layout', () => {
         }).pipe(Effect.flip)
         expect(Runtime.getErrorExitCode(error)).toBe(3)
         expect(error.message).toStartWith(
-          'settings.jarvis in .oxlintrc.json is not valid: '
+          'settings.operator in .oxlintrc.json is not valid: '
         )
         expect(error.message).toContain('moduleRoot')
         const lines = yield* TestConsole.logLines
@@ -259,7 +259,7 @@ describe('the Layout', () => {
       layer,
       effect: Effect.gen(function* () {
         const root = yield* project({
-          '.oxlintrc.json': '{"settings": {"jarvis": {}}',
+          '.oxlintrc.json': '{"settings": {"operator": {}}',
           'src/stray.ts': TESTED,
         })
         const found = yield* structureFindings(root)

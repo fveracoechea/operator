@@ -24,12 +24,12 @@ import {
 import {THRESHOLDS} from './ledger.ts'
 import {reviewLedger} from './main.ts'
 
-const JARVIS = 'terzo-ai/jarvis'
+const OPERATOR = 'fveracoechea/operator'
 const SLUG =
   'lint-skills-tooling-engineering-opinions-architecture-ship-the-finished-use-case'
 const BRANCH = `review-ledger/${SLUG}`
 
-/** Enough fixed findings under one jarvis opinion to pass the lint threshold. */
+/** Enough fixed findings under one operator opinion to pass the lint threshold. */
 const FIXED = Array.from({length: THRESHOLDS.lint.count}, (_, index) =>
   pull(index + 1, [thread(index + 1)])
 )
@@ -37,17 +37,17 @@ const FIXED = Array.from({length: THRESHOLDS.lint.count}, (_, index) =>
 const SEARCH: Routes = {graphql: () => ({body: searchAnswer(FIXED)})}
 
 const OPENS: Routes = {
-  [`GET repos/${JARVIS}/git/ref/heads/main`]: () => ({
+  [`GET repos/${OPERATOR}/git/ref/heads/main`]: () => ({
     body: {object: {sha: 'a'.repeat(40)}},
   }),
-  [`GET repos/${JARVIS}/pulls?state=all&head=${encodeURIComponent(`terzo-ai:${BRANCH}`)}`]:
+  [`GET repos/${OPERATOR}/pulls?state=all&head=${encodeURIComponent(`fveracoechea:${BRANCH}`)}`]:
     () => ({body: []}),
-  [`POST repos/${JARVIS}/git/refs`]: () => ({body: {}}),
-  [`PUT repos/${JARVIS}/contents/docs/review-ledger/${SLUG}.md`]: () => ({
+  [`POST repos/${OPERATOR}/git/refs`]: () => ({body: {}}),
+  [`PUT repos/${OPERATOR}/contents/docs/review-ledger/${SLUG}.md`]: () => ({
     body: {},
   }),
-  [`POST repos/${JARVIS}/pulls`]: () => ({
-    body: {html_url: 'https://github.com/terzo-ai/jarvis/pull/10'},
+  [`POST repos/${OPERATOR}/pulls`]: () => ({
+    body: {html_url: 'https://github.com/fveracoechea/operator/pull/10'},
   }),
 }
 
@@ -108,7 +108,7 @@ describe('a run without --publish', () => {
     )
     expect(printed).toContain('| review-architecture | 5 | 5 | 0 | 0 |')
     expect(printed).toContain(
-      `| [Ship the finished use case](https://github.com/terzo-ai/jarvis/blob/main/skills/tooling/engineering-opinions/architecture.md#ship-the-finished-use-case) | 5 | 0 | 0 |`
+      `| [Ship the finished use case](https://github.com/fveracoechea/operator/blob/main/skills/tooling/engineering-opinions/architecture.md#ship-the-finished-use-case) | 5 | 0 | 0 |`
     )
     expect(printed).toContain(
       'This run has no `--publish`, so it opens no pull request for these proposals:'
@@ -181,9 +181,9 @@ describe('a run with --publish', () => {
     })
     expect(exit._tag).toBe('Success')
     expect(writesOf(calls)).toEqual([
-      `POST repos/${JARVIS}/git/refs`,
-      `PUT repos/${JARVIS}/contents/docs/review-ledger/${SLUG}.md`,
-      `POST repos/${JARVIS}/pulls`,
+      `POST repos/${OPERATOR}/git/refs`,
+      `PUT repos/${OPERATOR}/contents/docs/review-ledger/${SLUG}.md`,
+      `POST repos/${OPERATOR}/pulls`,
     ])
     expect(
       calls
@@ -195,7 +195,7 @@ describe('a run with --publish', () => {
       'The job opens or updates a pull request for each proposal:'
     )
     expect(text.trimEnd().split('\n').at(-1)).toBe(
-      '- lint proposal for "Ship the finished use case": opened, https://github.com/terzo-ai/jarvis/pull/10'
+      '- lint proposal for "Ship the finished use case": opened, https://github.com/fveracoechea/operator/pull/10'
     )
   })
 
@@ -207,7 +207,7 @@ describe('a run with --publish', () => {
         routes: {
           ...SEARCH,
           ...OPENS,
-          [`POST repos/${JARVIS}/git/refs`]: () => ({
+          [`POST repos/${OPERATOR}/git/refs`]: () => ({
             exitCode: 1,
             stderr: 'gh: Resource not accessible by integration (HTTP 403)',
           }),
@@ -239,14 +239,14 @@ describe('a run with --publish', () => {
       effect: run({
         routes: {
           graphql: () => ({body: searchAnswer([...FIXED, ...second])}),
-          [`GET repos/${JARVIS}/git/ref/heads/main`]: () => ({
+          [`GET repos/${OPERATOR}/git/ref/heads/main`]: () => ({
             body: {object: {sha: 'a'.repeat(40)}},
           }),
-          [`GET repos/${JARVIS}/pulls?state=all&head=${encodeURIComponent(`terzo-ai:${BRANCH}`)}`]:
+          [`GET repos/${OPERATOR}/pulls?state=all&head=${encodeURIComponent(`fveracoechea:${BRANCH}`)}`]:
             () => ({body: []}),
-          [`GET repos/${JARVIS}/pulls?state=all&head=${encodeURIComponent(`terzo-ai:${BRANCH}-twice`)}`]:
+          [`GET repos/${OPERATOR}/pulls?state=all&head=${encodeURIComponent(`fveracoechea:${BRANCH}-twice`)}`]:
             () => ({body: []}),
-          [`POST repos/${JARVIS}/git/refs`]: () => ({
+          [`POST repos/${OPERATOR}/git/refs`]: () => ({
             exitCode: 1,
             stderr: 'gh: Resource not accessible by integration (HTTP 403)',
           }),
@@ -257,7 +257,7 @@ describe('a run with --publish', () => {
     expect(stdout.join('\n')).toContain(
       `- lint proposal for "Ship it twice", \`${SLUG}-twice\``
     )
-    expect(writesOf(calls)).toEqual([`POST repos/${JARVIS}/git/refs`])
+    expect(writesOf(calls)).toEqual([`POST repos/${OPERATOR}/git/refs`])
     expect(exit._tag).toBe('Failure')
   })
 

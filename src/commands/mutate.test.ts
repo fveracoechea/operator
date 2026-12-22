@@ -21,7 +21,7 @@ import {mutate} from './mutate.ts'
 
 const layer = Layer.mergeAll(MutationTesting.layer, BunServices.layer)
 
-function jarvis(argv: readonly string[]) {
+function operator(argv: readonly string[]) {
   return run({command: mutate, argv})
 }
 
@@ -29,13 +29,13 @@ function jarvis(argv: readonly string[]) {
 const exitCode = Effect.fn('MutateCommandTest.exitCode')(function* (
   argv: readonly string[]
 ) {
-  return yield* Effect.match(jarvis(argv), {
+  return yield* Effect.match(operator(argv), {
     onFailure: error => Runtime.getErrorExitCode(error),
     onSuccess: () => 0,
   })
 })
 
-describe('jarvis mutate, usage errors exit 1 and mutate nothing', () => {
+describe('operator mutate, usage errors exit 1 and mutate nothing', () => {
   test.each([
     ['no file and no --since', []],
     ['--base without --since', ['src/adult.ts', '--base', 'main']],
@@ -61,7 +61,7 @@ describe('jarvis mutate, usage errors exit 1 and mutate nothing', () => {
   )
 })
 
-describe('jarvis mutate, exit codes', () => {
+describe('operator mutate, exit codes', () => {
   test('an untested unit prints its line and exits 2', async () =>
     EffectTest.run({
       layer,
@@ -85,7 +85,7 @@ describe('jarvis mutate, exit codes', () => {
       layer,
       effect: Effect.gen(function* () {
         const root = yield* consumer({
-          'package.json': '{"jarvis": {"mutate": {"cores": 0}}}',
+          'package.json': '{"operator": {"mutate": {"cores": 0}}}',
         })
         const code = yield* exitCode([
           '--project',
@@ -101,7 +101,7 @@ describe('jarvis mutate, exit codes', () => {
       layer,
       effect: Effect.gen(function* () {
         const root = yield* consumer({
-          'package.json': '{"jarvis": {"mutate": {"cores": 0}}}',
+          'package.json': '{"operator": {"mutate": {"cores": 0}}}',
         })
         const code = yield* exitCode([
           '--project',
@@ -146,7 +146,7 @@ describe('jarvis mutate, exit codes', () => {
     }))
 })
 
-describe('jarvis mutate, timings', () => {
+describe('operator mutate, timings', () => {
   test('--timings deals the shards, and --write-timings writes an empty file for a shard with nothing to mutate', async () =>
     EffectTest.run({
       layer,
@@ -188,7 +188,7 @@ describe('jarvis mutate, timings', () => {
     }))
 })
 
-describe('jarvis mutate, through the bin', () => {
+describe('operator mutate, through the bin', () => {
   test(
     'a project with no node_modules downloads nothing from the registry',
     async () =>
@@ -233,14 +233,14 @@ describe('jarvis mutate, through the bin', () => {
   )
 })
 
-describe('jarvis mutate, with a --write-timings path it cannot write', () => {
+describe('operator mutate, with a --write-timings path it cannot write', () => {
   test('prints the report before the write fails', async () =>
     EffectTest.run({
       layer,
       effect: Effect.gen(function* () {
         const root = yield* consumer({})
         const exit = yield* Effect.exit(
-          jarvis([
+          operator([
             '--project',
             root,
             `${root}/src/adult.ts`,

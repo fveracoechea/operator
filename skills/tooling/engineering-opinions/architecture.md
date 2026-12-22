@@ -81,7 +81,7 @@ Strength: opinion
 
 A barrel file re-exports other files, so a reader cannot see the real dependency, and a bundler may load more than the caller uses.
 Evidence: the diff adds an `index.ts` that only re-exports, or an import through such a file.
-Not a finding: a module's entry file that holds its interface object, which `jarvis/module-entry-imports` requires.
+Not a finding: a module's entry file that holds its interface object, which `operator/module-entry-imports` requires.
 Strength: opinion
 
 ## Build from the use case down

@@ -50,7 +50,7 @@ export const suspendingQuery: Rule = {
     docs: {description: 'Read query data with a suspending hook.'},
     messages: {
       nonSuspending:
-        'Read with `useSuspenseQuery` or `useSuspenseInfiniteQuery`, so the surface loads behind its skeleton. A read that must not suspend keeps `{{hook}}` with an inline disable that gives its reason: `// oxlint-disable-next-line jarvis/suspending-query -- <reason>`. See the `react-best-practices` skill, topic `loading.md`.',
+        'Read with `useSuspenseQuery` or `useSuspenseInfiniteQuery`, so the surface loads behind its skeleton. A read that must not suspend keeps `{{hook}}` with an inline disable that gives its reason: `// oxlint-disable-next-line operator/suspending-query -- <reason>`. See the `react-best-practices` skill, topic `loading.md`.',
     },
     schema: [],
   },

@@ -16,21 +16,21 @@ import {
 } from './fixture.ts'
 import {publishProposal, readPulls} from './github.ts'
 
-const REPO = 'terzo-ai/jarvis'
+const REPO = 'fveracoechea/operator'
 const BRANCH = 'review-ledger/lint-architecture-ship-it'
 const DOCUMENT = `PUT repos/${REPO}/contents/docs/review-ledger/lint-architecture-ship-it.md`
-const JOB = 'jarvis-cron[bot]'
+const JOB = 'operator-cron[bot]'
 const MAIN = 'a'.repeat(40)
 
 const PROPOSAL: Proposal = {
   kind: 'lint',
   slug: 'lint-architecture-ship-it',
   record: {
-    key: 'terzo-ai/jarvis/skills/tooling/engineering-opinions/architecture.md#ship-it',
+    key: 'fveracoechea/operator/skills/tooling/engineering-opinions/architecture.md#ship-it',
     kind: 'opinion',
     label: 'Ship it',
-    url: 'https://github.com/terzo-ai/jarvis/blob/main/skills/tooling/engineering-opinions/architecture.md#ship-it',
-    jarvis: true,
+    url: 'https://github.com/fveracoechea/operator/blob/main/skills/tooling/engineering-opinions/architecture.md#ship-it',
+    operator: true,
     fixed: [
       {
         pull: 'https://github.com/o/r/pull/1',
@@ -55,13 +55,13 @@ const REF: Routes = {
     body: {object: {sha: MAIN}},
   }),
 }
-const PULLS = `GET repos/${REPO}/pulls?state=all&head=${encodeURIComponent(`terzo-ai:${BRANCH}`)}`
+const PULLS = `GET repos/${REPO}/pulls?state=all&head=${encodeURIComponent(`fveracoechea:${BRANCH}`)}`
 const OPEN: Routes = {
   [PULLS]: () => ({
     body: [
       {
         number: 9,
-        html_url: 'https://github.com/terzo-ai/jarvis/pull/9',
+        html_url: 'https://github.com/fveracoechea/operator/pull/9',
         state: 'open',
         closed_at: null,
       },
@@ -76,7 +76,7 @@ function closedOn(day: string): Routes {
       body: [
         {
           number: 8,
-          html_url: 'https://github.com/terzo-ai/jarvis/pull/8',
+          html_url: 'https://github.com/fveracoechea/operator/pull/8',
           state: 'closed',
           closed_at: `${day}T10:00:00Z`,
         },
@@ -100,7 +100,7 @@ const OPENED: Routes = {
   [`POST repos/${REPO}/git/refs`]: () => ({body: {}}),
   [DOCUMENT]: () => ({body: {}}),
   [`POST repos/${REPO}/pulls`]: () => ({
-    body: {html_url: 'https://github.com/terzo-ai/jarvis/pull/10'},
+    body: {html_url: 'https://github.com/fveracoechea/operator/pull/10'},
   }),
 }
 
@@ -128,7 +128,7 @@ describe('publish a proposal', () => {
     })
     expect(result).toEqual({
       action: 'opened',
-      url: 'https://github.com/terzo-ai/jarvis/pull/10',
+      url: 'https://github.com/fveracoechea/operator/pull/10',
     })
     expect(writes(calls)).toEqual([
       `POST repos/${REPO}/git/refs`,
@@ -159,7 +159,7 @@ describe('publish a proposal', () => {
       effect: published({
         ...REF,
         ...OPEN,
-        ...branchWith(JOB, 'jarvis-cron'),
+        ...branchWith(JOB, 'operator-cron'),
         [`PATCH repos/${REPO}/git/refs/heads/${BRANCH}`]: () => ({body: {}}),
         [`GET repos/${REPO}/contents/docs/review-ledger/lint-architecture-ship-it.md?ref=${encodeURIComponent(BRANCH)}`]:
           () => ({body: {sha: 'd'.repeat(40)}}),
@@ -188,7 +188,7 @@ describe('publish a proposal', () => {
     })
     expect(result).toEqual({
       action: 'commented',
-      url: 'https://github.com/terzo-ai/jarvis/pull/9',
+      url: 'https://github.com/fveracoechea/operator/pull/9',
     })
     expect(writes(calls)).toEqual([`POST repos/${REPO}/issues/9/comments`])
     const comment = calls.at(-1)
@@ -235,7 +235,7 @@ describe('a proposal the team closed', () => {
     })
     expect(result).toEqual({
       action: 'skipped',
-      url: 'https://github.com/terzo-ai/jarvis/pull/8',
+      url: 'https://github.com/fveracoechea/operator/pull/8',
     })
     expect(writes(calls)).toEqual([])
   })

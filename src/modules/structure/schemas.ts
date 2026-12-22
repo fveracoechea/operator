@@ -16,7 +16,7 @@ const RULES = [
 ] as const
 
 /**
- * What a project may change, read from `jarvis.structure` in its
+ * What a project may change, read from `operator.structure` in its
  * `package.json`.
  */
 export const StructureSettings = Schema.Struct({

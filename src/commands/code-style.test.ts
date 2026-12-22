@@ -12,11 +12,11 @@ const layer = Layer.mergeAll(CodeStyle.layer, BunServices.layer)
 
 const SKILL = '---\nname: x\n---\n'
 
-function jarvis(argv: readonly string[]) {
+function operator(argv: readonly string[]) {
   return run({command: codeStyle, argv})
 }
 
-describe('jarvis code-style', () => {
+describe('operator code-style', () => {
   test('a clean project prints one line, and succeeds', async () =>
     EffectTest.run({
       layer,
@@ -25,7 +25,7 @@ describe('jarvis code-style', () => {
           'CODE_STYLE.md': 'Load `/bun`.\n',
           '.claude/skills/bun/SKILL.md': SKILL,
         })
-        yield* jarvis(['--project', root])
+        yield* operator(['--project', root])
         const text = yield* stdout()
         expect(text).toBe('code-style: no findings.\n')
       }),
@@ -39,7 +39,7 @@ describe('jarvis code-style', () => {
           'CODE_STYLE.md': 'Load `/nope`.\n',
           '.claude/skills/bun/SKILL.md': SKILL,
         })
-        const error = yield* jarvis(['--project', root]).pipe(Effect.flip)
+        const error = yield* operator(['--project', root]).pipe(Effect.flip)
         const text = yield* stdout()
         const lines = text.split('\n')
         expect(Runtime.getErrorExitCode(error)).toBe(2)
@@ -56,13 +56,13 @@ describe('jarvis code-style', () => {
       effect: Effect.gen(function* () {
         const root = yield* project({
           'package.json':
-            '{"jarvis": {"codeStyle": {"router": "none.md", "topics": "none"}}}',
+            '{"operator": {"codeStyle": {"router": "none.md", "topics": "none"}}}',
           'docs/STYLE.md': '# Style\n',
           'docs/style/a.md': 'Load `/nope`.\n',
           '.claude/skills/bun/SKILL.md': SKILL,
           '.claude/skills/pr/SKILL.md': SKILL,
         })
-        yield* jarvis([
+        yield* operator([
           '--project',
           root,
           '--router',
@@ -83,15 +83,15 @@ describe('jarvis code-style', () => {
       layer,
       effect: Effect.gen(function* () {
         const root = yield* project({
-          'package.json': '{"jarvis": {"codeStyle": {"ignore": "x"}}}',
+          'package.json': '{"operator": {"codeStyle": {"ignore": "x"}}}',
         })
-        const error = yield* jarvis(['--project', root]).pipe(Effect.flip)
+        const error = yield* operator(['--project', root]).pipe(Effect.flip)
         const errors = yield* TestConsole.errorLines
         expect(Runtime.getErrorExitCode(error)).toBe(3)
         const lines = yield* TestConsole.logLines
         expect(lines).toEqual([])
         expect(errors.join('\n')).toContain(
-          'The jarvis.codeStyle settings are not valid: Expected array'
+          'The operator.codeStyle settings are not valid: Expected array'
         )
       }),
     }))

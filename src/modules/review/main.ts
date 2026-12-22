@@ -192,7 +192,7 @@ export interface ReviewShape {
  * code outside a Workflow calls them directly.
  */
 export class Review extends Context.Service<Review, ReviewShape>()(
-  'jarvis/modules/review/Review'
+  'operator/modules/review/Review'
 ) {
   static readonly layerNoDeps = Layer.effect(this, make)
   static readonly layer = this.layerNoDeps.pipe(

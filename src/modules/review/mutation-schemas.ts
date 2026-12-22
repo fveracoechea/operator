@@ -4,7 +4,7 @@ import {Sha} from '../git/main.ts'
 import {MutationTimings} from '../mutation-testing/main.ts'
 import {PositiveInt} from './primitive-schemas.ts'
 
-/** The `jarvis mutate` lines a run found, in their three frozen formats. */
+/** The `operator mutate` lines a run found, in their three frozen formats. */
 const MutationLines = {
   survivors: Schema.Array(Schema.String),
   untested: Schema.Array(Schema.String),

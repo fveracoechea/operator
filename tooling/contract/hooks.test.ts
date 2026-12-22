@@ -1,11 +1,21 @@
-import type {HookDecision, HookEvent, HookEventName} from './fixtures/jarvis.ts'
+import type {
+  HookDecision,
+  HookEvent,
+  HookEventName,
+} from './fixtures/operator.ts'
 
 import {describe, expect, test} from 'bun:test'
 import {mkdtempSync, symlinkSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 
-import {jarvis, packageJson, project, repo, runHook} from './fixtures/jarvis.ts'
+import {
+  operator,
+  packageJson,
+  project,
+  repo,
+  runHook,
+} from './fixtures/operator.ts'
 
 const EDIT_TOOLS = 'Write|Edit|MultiEdit|NotebookEdit'
 
@@ -179,12 +189,14 @@ async function hookProject(files: Record<string, string> = {}) {
 }
 
 function stateHome() {
-  return {XDG_STATE_HOME: mkdtempSync(join(tmpdir(), 'jarvis-contract-state-'))}
+  return {
+    XDG_STATE_HOME: mkdtempSync(join(tmpdir(), 'operator-contract-state-')),
+  }
 }
 
 describe('claude-hooks list', () => {
   async function listed() {
-    const {stdout, stderr, code} = await jarvis({
+    const {stdout, stderr, code} = await operator({
       args: ['claude-hooks', 'list'],
     })
     expect({stderr, code}).toEqual({stderr: '', code: 0})
@@ -205,7 +217,7 @@ describe('claude-hooks list', () => {
   })
 
   test("each fragment is valid settings that runs the published bin's Hook at this version", async () => {
-    const launcher = `bunx @terzo-ai/jarvis@${packageJson.version}`
+    const launcher = `bunx @fveracoechea/operator@${packageJson.version}`
     for (const [index, {name, settings}] of (await listed()).entries()) {
       const expected = HOOKS[index]
       const hooks: Record<string, unknown[]> = {}
@@ -233,7 +245,7 @@ describe('claude-hooks list', () => {
       )
       const args = command.split(' ').slice(2)
       // oxlint-disable-next-line no-await-in-loop -- one Hook at a time keeps a failure readable
-      const ran = await jarvis({
+      const ran = await operator({
         args,
         stdin: JSON.stringify({
           hook_event_name: 'SessionEnd',
@@ -283,7 +295,7 @@ describe('each Hook, through the bin', () => {
     '%s allows stdin that is not a hook event, exit 0',
     async hook => {
       const dir = await hookProject()
-      const ran = await jarvis({
+      const ran = await operator({
         args: ['claude-hooks', hook],
         stdin: 'not json',
         cwd: dir,

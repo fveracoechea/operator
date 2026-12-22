@@ -10,7 +10,7 @@ import {
   spreadConfig,
 } from '../../fixtures/lint-project.ts'
 
-const PROVIDE = 'jarvis(provide-at-entry)'
+const PROVIDE = 'operator(provide-at-entry)'
 
 const EFFECT = "import {Context, Effect, Layer} from 'effect'\n"
 
@@ -76,14 +76,14 @@ function filesIn(folder: string) {
   )
 }
 
-describe('jarvis/provide-at-entry', () => {
+describe('operator/provide-at-entry', () => {
   let diagnostics: Diagnostic[] = []
 
   beforeAll(async () => {
     const project = await consumerProject({
       config: spreadConfig({
         settings: {
-          jarvis: {
+          operator: {
             workflowRoots: ['src/workflows'],
             exclusions: ['src/modules/git/generated'],
           },
@@ -196,6 +196,6 @@ describe('jarvis/provide-at-entry', () => {
       ).toEndWith('See the `deep-modules` skill, topic `effect.md`.')
     expect(
       await Bun.file('skills/tooling/deep-modules/effect.md').text()
-    ).toContain('`jarvis/provide-at-entry`')
+    ).toContain('`operator/provide-at-entry`')
   })
 })

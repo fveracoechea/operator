@@ -46,14 +46,14 @@ const layer = Layer.mergeAll(
   BunServices.layer
 ).pipe(Layer.provideMerge(layerAnswering(tag => REPORTS[tag])))
 
-interface JarvisInput {
+interface OperatorInput {
   readonly url: string
   readonly argv: readonly string[]
 }
 
-/** `jarvis workflow <argv>` against the releases at `url`, and its stdout. */
-const jarvis = Effect.fn('WorkflowRuleChangesTest.jarvis')(function* (
-  input: JarvisInput
+/** `operator workflow <argv>` against the releases at `url`, and its stdout. */
+const operator = Effect.fn('WorkflowRuleChangesTest.operator')(function* (
+  input: OperatorInput
 ) {
   const command = Command.runWith(
     workflow({
@@ -71,21 +71,21 @@ const jarvis = Effect.fn('WorkflowRuleChangesTest.jarvis')(function* (
   return yield* TestConsole.logLines
 })
 
-describe('jarvis workflow rule-changes', () => {
+describe('operator workflow rule-changes', () => {
   test('reads the project --project names, and prints the counts and the run folder', async () =>
     EffectTest.run({
       layer,
       effect: Effect.gen(function* () {
         const cwd = yield* reviewedProject('1.95.0')
         const served = yield* serve({pages: PAGES})
-        const [summary, folder] = yield* jarvis({
+        const [summary, folder] = yield* operator({
           url: served.url,
           argv: ['rule-changes', '--project', cwd],
         })
         expect(summary).toBe(
           'rule-changes read 2 oxlint releases after the reviewed 1.95.0 and up to the installed 1.97.0: 1 added, 0 updated, 1 fixed, 0 deprecated rules, and dropped 1 entry whose commit is not in the notes; the report is in rule-changes.md.'
         )
-        expect(folder).toStartWith(`Run folder: ${cwd}/.jarvis/runs/`)
+        expect(folder).toStartWith(`Run folder: ${cwd}/.operator/runs/`)
         const report = yield* Files.readText(
           `${String(folder).replace('Run folder: ', '')}/rule-changes.md`
         )
@@ -99,7 +99,7 @@ describe('jarvis workflow rule-changes', () => {
       effect: Effect.gen(function* () {
         const cwd = yield* reviewedProject('1.97.0')
         const served = yield* serve({pages: PAGES})
-        const [summary] = yield* jarvis({
+        const [summary] = yield* operator({
           url: served.url,
           argv: ['rule-changes', '--project', cwd],
         })

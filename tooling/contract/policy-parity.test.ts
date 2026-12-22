@@ -1,11 +1,14 @@
-import type {HookDecision, HookEvent, HookEventName} from './fixtures/jarvis.ts'
 import type {PluginDecision, ToolCall} from './fixtures/opencode.ts'
+import type {
+  HookDecision,
+  HookEvent,
+  HookEventName,
+} from './fixtures/operator.ts'
 
 import {afterAll, beforeAll, describe, expect, test} from 'bun:test'
 import {symlinkSync} from 'node:fs'
 import {join} from 'node:path'
 
-import {jarvis, project, repo, runHook} from './fixtures/jarvis.ts'
 import {
   installedOpencode,
   pack,
@@ -13,6 +16,7 @@ import {
   session,
   unpack,
 } from './fixtures/opencode.ts'
+import {operator, project, repo, runHook} from './fixtures/operator.ts'
 
 type Input = {command: string} | {write: string; content?: string}
 
@@ -128,7 +132,7 @@ function inputName(input: Input) {
 
 /** Each Hook's wiring, read from `claude-hooks list`. */
 async function wiring() {
-  const {stdout} = await jarvis({args: ['claude-hooks', 'list']})
+  const {stdout} = await operator({args: ['claude-hooks', 'list']})
   return stdout
     .trimEnd()
     .split('\n\n')

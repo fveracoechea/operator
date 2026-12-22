@@ -98,10 +98,10 @@ describe('ownershipProblems', () => {
       line: 12,
     },
     {
-      heading: 'Declare it (Enforced by: jarvis/no-module-factory)',
-      anchor: 'declare-it-enforced-by-jarvisno-module-factory',
+      heading: 'Declare it (Enforced by: operator/no-module-factory)',
+      anchor: 'declare-it-enforced-by-operatorno-module-factory',
       line: 19,
-      enforcedBy: 'jarvis/no-module-factory',
+      enforcedBy: 'operator/no-module-factory',
     },
   ]
 

@@ -38,14 +38,14 @@ function layerWith(script: Script) {
   )
 }
 
-interface JarvisInput {
+interface OperatorInput {
   readonly cwd: string
   readonly argv: readonly string[]
 }
 
-/** `jarvis workflow <argv>` run in `cwd`. */
-const jarvis = Effect.fn('AdrReviewCommandTest.jarvis')(function* (
-  input: JarvisInput
+/** `operator workflow <argv>` run in `cwd`. */
+const operator = Effect.fn('AdrReviewCommandTest.operator')(function* (
+  input: OperatorInput
 ) {
   const {cwd, argv} = input
   yield* Command.runWith(
@@ -62,7 +62,7 @@ const jarvis = Effect.fn('AdrReviewCommandTest.jarvis')(function* (
   )
 })
 
-describe('jarvis workflow adr-review', () => {
+describe('operator workflow adr-review', () => {
   test('reviews the working tree, and prints the outcome, the report and the run folder', async () =>
     EffectTest.run({
       layer: layerWith({
@@ -70,15 +70,15 @@ describe('jarvis workflow adr-review', () => {
       }),
       effect: Effect.gen(function* () {
         const cwd = yield* project(ADDS_THREE)
-        yield* jarvis({
+        yield* operator({
           cwd,
           argv: ['adr-review', '--base', 'main', '--run-id', 'r1'],
         })
         const lines = yield* TestConsole.logLines
         expect(lines).toEqual([
           'adr-review: pass, 1 note on 1 file.',
-          `Report: ${cwd}/.jarvis/runs/r1/adr-review.md`,
-          `Run folder: ${cwd}/.jarvis/runs/r1`,
+          `Report: ${cwd}/.operator/runs/r1/adr-review.md`,
+          `Run folder: ${cwd}/.operator/runs/r1`,
         ])
       }),
     }))
@@ -90,7 +90,7 @@ describe('jarvis workflow adr-review', () => {
       }),
       effect: Effect.gen(function* () {
         const cwd = yield* project(ADDS_THREE)
-        const error = yield* jarvis({
+        const error = yield* operator({
           cwd,
           argv: ['adr-review', '--base', 'main'],
         }).pipe(Effect.flip)
@@ -107,7 +107,7 @@ describe('jarvis workflow adr-review', () => {
       layer: layerWith({incomplete: 'no-report'}),
       effect: Effect.gen(function* () {
         const cwd = yield* project(ADDS_THREE)
-        const error = yield* jarvis({
+        const error = yield* operator({
           cwd,
           argv: ['adr-review', '--base', 'main'],
         }).pipe(Effect.flip)
@@ -121,7 +121,7 @@ describe('jarvis workflow adr-review', () => {
       effect: Effect.gen(function* () {
         const cwd = yield* project(ADDS_THREE)
         const input = `{"target": {"_tag": "WorkingTree", "base": "main"}, "publish": {"number": 42, "head": "${'a'.repeat(40)}"}}`
-        yield* jarvis({
+        yield* operator({
           cwd,
           argv: [
             'adr-review',
@@ -138,7 +138,7 @@ describe('jarvis workflow adr-review', () => {
         })
         const lines = yield* TestConsole.logLines
         expect(lines).toEqual([
-          `Ran the selected Steps of adr-review. publish has no Step Record yet, so a later job runs it.\nRun folder: ${cwd}/.jarvis/runs/r1`,
+          `Ran the selected Steps of adr-review. publish has no Step Record yet, so a later job runs it.\nRun folder: ${cwd}/.operator/runs/r1`,
         ])
       }),
     }))
@@ -147,7 +147,7 @@ describe('jarvis workflow adr-review', () => {
     EffectTest.run({
       layer: layerWith({report: {adrs: []}}),
       effect: Effect.gen(function* () {
-        const error = yield* jarvis({
+        const error = yield* operator({
           cwd: '/tmp',
           argv: ['adr-review', '--pr', '7', '--base', 'main'],
         }).pipe(Effect.flip)

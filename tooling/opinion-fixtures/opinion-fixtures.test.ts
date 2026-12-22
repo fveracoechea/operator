@@ -115,11 +115,11 @@ describe('OpinionFixtures, the Profile', () => {
           mode: TWO_ATTEMPTS,
         }).pipe(Effect.provideService(DomainSpecificAgents.Profile, 'local'))
         const records = yield* Files.glob({
-          cwd: `${cwd}/.jarvis/step-records`,
+          cwd: `${cwd}/.operator/step-records`,
           pattern: '*.json',
         })
         const texts = yield* Effect.forEach(records, record =>
-          Files.readText(`${cwd}/.jarvis/step-records/${record}`)
+          Files.readText(`${cwd}/.operator/step-records/${record}`)
         )
         expect(
           texts.map(text => JSON.parse(Option.getOrThrow(text)))

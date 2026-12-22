@@ -27,10 +27,10 @@ describe('rebuild the outcome of each finding', () => {
   test('a thread the poster resolved after a fixed answer counts as fixed for its rule', () => {
     const [record] = ledgerOf([pull(1, [thread(1)])], BOT, linkedOnly)
     expect(record).toMatchObject({
-      key: 'terzo-ai/jarvis/skills/tooling/engineering-opinions/architecture.md#ship-the-finished-use-case',
+      key: 'fveracoechea/operator/skills/tooling/engineering-opinions/architecture.md#ship-the-finished-use-case',
       label: 'Ship the finished use case',
       url: OPINION,
-      jarvis: true,
+      operator: true,
       fixed: [
         {
           pull: 'https://github.com/terzo-ai/cerebro/pull/1',
@@ -186,7 +186,7 @@ describe('rebuild the outcome of each finding', () => {
     expect(records).toHaveLength(1)
     expect(records[0]).toMatchObject({
       key: 'terzo-ai/cerebro/docs/adr/0004-errors.md',
-      jarvis: false,
+      operator: false,
     })
     expect(records[0]?.fixed).toHaveLength(2)
   })
@@ -262,7 +262,7 @@ describe('propose a change for a rule over its threshold', () => {
     )
   }
 
-  test('a jarvis rule fixed again and again gets a lint proposal', () => {
+  test('an operator rule fixed again and again gets a lint proposal', () => {
     const {lint} = THRESHOLDS
     const proposals = proposalsOf(
       ledgerOf(
@@ -291,7 +291,7 @@ describe('propose a change for a rule over its threshold', () => {
     ).toEqual([])
   })
 
-  test('a jarvis rule disputed again and again gets a rewrite proposal', () => {
+  test('an operator rule disputed again and again gets a rewrite proposal', () => {
     const {rewrite} = THRESHOLDS
     const pulls = Array.from({length: rewrite.count}, (_, i) =>
       pull(i + 1, [
@@ -306,7 +306,7 @@ describe('propose a change for a rule over its threshold', () => {
     expect(proposal?.record.disputed).toHaveLength(rewrite.count)
   })
 
-  test('a project rule over its threshold gets no jarvis proposal', () => {
+  test('a project rule over its threshold gets no operator proposal', () => {
     const {lint} = THRESHOLDS
     const pulls = Array.from({length: lint.count}, (_, i) =>
       pull(i + 1, [
@@ -362,7 +362,7 @@ describe('summarise the run', () => {
     const records = ledgerOf([pull(1, [thread(1)])], BOT, linkedOnly)
     expect(proposalsOf(records)).toEqual([])
     expect(proposalsSummary(proposalsOf(records), true)).toContain(
-      'No jarvis rule passed its threshold, so the job opens no proposal.'
+      'No operator rule passed its threshold, so the job opens no proposal.'
     )
     expect(summaryOf(records)).toContain(
       `| [Ship the finished use case](${OPINION}) | 1 | 0 | 0 |`

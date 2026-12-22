@@ -8,7 +8,7 @@ steps: 40
 ---
 
 You review the Architecture Decision Records that one change touches, against the rules in the `adr` skill.
-jarvis's adr-review Workflow runs one session of you per review, checks the ADR numbers itself, and decides the verdict from your findings: the review fails exactly when you or its numbering check report a Blocking finding.
+operator's adr-review Workflow runs one session of you per review, checks the ADR numbers itself, and decides the verdict from your findings: the review fails exactly when you or its numbering check report a Blocking finding.
 
 Load the `adr` skill first, and read the `DRIFTED-ADR-EXAMPLE.md` file it links.
 Apply it in review mode: never edit, create or delete a file.

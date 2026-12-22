@@ -27,17 +27,17 @@ function withReason(directive: Directive, rules: string[]) {
 
 /**
  * A disable that names no rule is `unicorn/no-abusive-eslint-disable`'s
- * job, so this rule reads only a disable that names a jarvis rule.
+ * job, so this rule reads only a disable that names an operator rule.
  */
 export const disableReason: Rule = {
   meta: {
     type: 'suggestion',
     docs: {
       description:
-        'Give every comment that turns off a jarvis rule a reason after `--`.',
+        'Give every comment that turns off an operator rule a reason after `--`.',
     },
     messages: {
-      missing: `Write why the rule does not apply here, after \`--\`: \`{{form}}\`. A jarvis rule keeps a team convention, and a reviewer must see why this place is an exception. ${POINTER}`,
+      missing: `Write why the rule does not apply here, after \`--\`: \`{{form}}\`. An operator rule keeps a team convention, and a reviewer must see why this place is an exception. ${POINTER}`,
     },
     schema: [],
   },
@@ -47,10 +47,10 @@ export const disableReason: Rule = {
         for (const directive of context.sourceCode.getDisableDirectives()
           .directives) {
           const rules = rulesOf(directive)
-          const disablesJarvisRule =
+          const disablesOperatorRule =
             directive.type !== 'enable' &&
-            rules.some(rule => rule.startsWith('jarvis/'))
-          if (disablesJarvisRule && directive.justification === '')
+            rules.some(rule => rule.startsWith('operator/'))
+          if (disablesOperatorRule && directive.justification === '')
             context.report({
               loc: directive.node.loc,
               messageId: 'missing',

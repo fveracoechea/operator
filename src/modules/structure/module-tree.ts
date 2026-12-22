@@ -160,6 +160,6 @@ export function placementFindings(input: TreeInput): Finding[] {
       rule: 'misplaced-file',
       message: within(layout.moduleRoots, file)
         ? `A file directly in a module root belongs to no module. Move it into the feature or capability folder that owns it. ${MODULE_SHAPE}`
-        : `This file is in no module, library, caller, route or tooling root of the Layout. Move it into the module that owns it, or list it in \`allowedFiles\` under \`settings.jarvis\` when it is an entry such as a bin. ${MODULE_SHAPE}`,
+        : `This file is in no module, library, caller, route or tooling root of the Layout. Move it into the module that owns it, or list it in \`allowedFiles\` under \`settings.operator\` when it is an entry such as a bin. ${MODULE_SHAPE}`,
     }))
 }

@@ -36,7 +36,7 @@ export interface GitShape {
 }
 
 export class Git extends Context.Service<Git, GitShape>()(
-  'jarvis/modules/git/Git'
+  'operator/modules/git/Git'
 ) {
   static readonly layer = Layer.effect(this, make)
 }
@@ -46,7 +46,7 @@ export type {MergeBaseInput} from './make.ts'
 export {Sha} from './schemas.ts'
 ```
 
-- The key is `<package>/modules/<folder>/<Class>`, where `<package>` is the `package.json` name without its scope, and `jarvis/module-qualified-names` checks it in `main.ts` and `main.server.ts`.
+- The key is `<package>/modules/<folder>/<Class>`, where `<package>` is the `package.json` name without its scope, and `operator/module-qualified-names` checks it in `main.ts` and `main.server.ts`.
 - A full-stack module's `main.server.ts` exports `Server<Noun>`, such as `ServerChat` with the key `cerebro/modules/chat/ServerChat`.
 
 ## Reach a service with `yield*`, never through an accessor
@@ -108,7 +108,7 @@ A migrated module that calls code not yet on Effect wraps it once here, with `Ef
 
 Every Layer passes its constructor straight to `Layer.effect(this, <constructor>)`, the form of Effect's `LLMS.md`.
 The class takes no `make` option, and `this.toLayer` does not exist on a `Context.Service`.
-`jarvis/no-service-make` reports a `make` option, which Effect 4 still accepts, and a Layer over `this.make`.
+`operator/no-service-make` reports a `make` option, which Effect 4 still accepts, and a Layer over `this.make`.
 
 | Static           | Written in `main.ts`                                                         | Exists when                                             |
 | ---------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------- |
@@ -120,7 +120,7 @@ The class takes no `make` option, and `this.toLayer` does not exist on a `Contex
 ```ts
 // src/modules/review/main.ts
 export class Review extends Context.Service<Review, ReviewShape>()(
-  'jarvis/modules/review/Review'
+  'operator/modules/review/Review'
 ) {
   static readonly layerNoDeps = Layer.effect(this, make)
   static readonly layer = this.layerNoDeps.pipe(
@@ -208,7 +208,7 @@ export const make = Effect.gen(function* () {
 
 - The parent's `main.ts` never re-exports a sub-module.
 - A sub-module may have its own tests, which run its operations through `EffectTest.run` with fake Layers for the services they get.
-- `EffectOperations` is the one file that calls `Effect.provideContext`. Jarvis keeps it in `src/lib/effect-operations.ts`, and another repo copies it from jarvis's `docs/migrating-modules.md`.
+- `EffectOperations` is the one file that calls `Effect.provideContext`. Operator keeps it in `src/lib/effect-operations.ts`, and another repo copies it from operator's `docs/migrating-modules.md`.
 
 ## Make a sub-module a sub-service only for state, a resource, a second implementation or a fake
 
@@ -236,7 +236,7 @@ export class GitFailed extends Schema.TaggedError<GitFailed>()(
 ```
 
 A `catchTags` in a caller then says where each error came from.
-`jarvis/module-qualified-names` checks the tags in each module's `errors.ts`, where a sub-module's tag may also start with its parent module's class name.
+`operator/module-qualified-names` checks the tags in each module's `errors.ts`, where a sub-module's tag may also start with its parent module's class name.
 The rest of [errors-as-values.md](errors-as-values.md) maps onto the error channel:
 
 - Each expected failure is one `Schema.TaggedError`, and each signature lists the errors it can return. `return yield* new GitFailed({...})` fails the Effect.
@@ -272,16 +272,16 @@ The shape imports the type with `import type`, and `main.ts` re-exports the publ
 - An export target or a program entry merges the `layer` statics of the services it uses and provides them once.
 - A test passes its Layer to `EffectTest.run`.
 - `Effect.provideService` for a `Context.Reference` setting is allowed anywhere.
-- `jarvis/provide-at-entry` reports `Effect.provide`, `Effect.provideContext` and every `Effect.run*` call under the module and Workflow roots of `settings.jarvis`, such as `src/modules` and `src/workflows`, and `Effect.provideContext` anywhere else but the library's `effect-operations.ts`.
+- `operator/provide-at-entry` reports `Effect.provide`, `Effect.provideContext` and every `Effect.run*` call under the module and Workflow roots of `settings.operator`, such as `src/modules` and `src/workflows`, and `Effect.provideContext` anywhere else but the library's `effect-operations.ts`.
 - Under those roots it also reports `ManagedRuntime`, and a `Layer.provide` or `Layer.provideMerge` outside a service class, except in a test file.
 - It follows the import from `effect`, so an alias, a namespace import, a named import from `effect/Effect` and a destructured `Effect` are reported too, and a project's own `Effect` name is not.
-- A repo that is partly on Effect reaches a service from plain code through one `ManagedRuntime` per entry, as jarvis's `docs/migrating-modules.md` shows.
+- A repo that is partly on Effect reaches a service from plain code through one `ManagedRuntime` per entry, as operator's `docs/migrating-modules.md` shows.
 
 ```ts
 // src/cli.ts
 const AppLayer = Layer.mergeAll(Workflow.layer, Review.layer)
 
-Command.run(jarvis, {version}).pipe(
+Command.run(operator, {version}).pipe(
   Effect.provide([AppLayer, BunServices.layer]),
   BunRuntime.runMain
 )
@@ -290,7 +290,7 @@ Command.run(jarvis, {version}).pipe(
 ## Read settings with `Config`, and expose defaults as `Context.Reference` statics
 
 - A required setting or a secret is a `Config`, such as `Config.Redacted('GITHUB_TOKEN')`, read while the service's Layer builds, so a bad value fails with a `ConfigError` before any call.
-- A setting with a default is a `Context.Reference` static on the class, such as `static readonly MaxPerRound = Context.Reference<number>('jarvis/modules/review/MaxPerRound', {defaultValue: () => 20})`. A caller or a test overrides it with `Effect.provideService`.
+- A setting with a default is a `Context.Reference` static on the class, such as `static readonly MaxPerRound = Context.Reference<number>('operator/modules/review/MaxPerRound', {defaultValue: () => 20})`. A caller or a test overrides it with `Effect.provideService`.
 - A test configures a real service with `ConfigProvider.layer(ConfigProvider.fromUnknown({...}))`, never with `process.env`.
 
 ## Tie a connection or a listener to the Layer's scope
@@ -341,7 +341,7 @@ test('a blocker requests changes', () =>
 
 - `EffectTest.run({effect, layer})` builds the Layer fresh and provides `TestClock`, `TestConsole` and a scope. `EffectTest.runLive` keeps the real clock, for a child process with a timeout.
 - An expected failure is asserted with `Effect.flip` or `Effect.exit` and `expect`.
-- A test never calls `Effect.provide`, an `Effect.run*` function or `ManagedRuntime`, because a raw run drops `TestClock` and the scope. In jarvis, `jarvis/effect-test-runner` reports an `Effect.run*` function and `ManagedRuntime` in a test file, and `jarvis/provide-at-entry` reports `Effect.provide` under the module and Workflow roots.
+- A test never calls `Effect.provide`, an `Effect.run*` function or `ManagedRuntime`, because a raw run drops `TestClock` and the scope. In operator, `operator/effect-test-runner` reports an `Effect.run*` function and `ManagedRuntime` in a test file, and `operator/provide-at-entry` reports `Effect.provide` under the module and Workflow roots.
 
 ## Fake an edge with `Layer.mock` for one test, and ship `layerTest` once two test files fake it
 

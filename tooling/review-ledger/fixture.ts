@@ -27,7 +27,7 @@ function findingMarker(
 
 export const BOT = 'terzo-frontend-automation[bot]'
 export const OPINION =
-  'https://github.com/terzo-ai/jarvis/blob/main/skills/tooling/engineering-opinions/architecture.md#ship-the-finished-use-case'
+  'https://github.com/fveracoechea/operator/blob/main/skills/tooling/engineering-opinions/architecture.md#ship-the-finished-use-case'
 export function ADR(sha: string) {
   return `https://github.com/terzo-ai/cerebro/blob/${sha}/docs/adr/0004-errors.md`
 }
@@ -245,8 +245,8 @@ export const SETTINGS = {
   BOT_LOGIN: BOT,
   READ_TOKEN: 'read-token',
   WRITE_TOKEN: 'write-token',
-  GITHUB_REPOSITORY: 'terzo-ai/jarvis',
-  JOB_LOGIN: 'jarvis-cron[bot]',
+  GITHUB_REPOSITORY: 'fveracoechea/operator',
+  JOB_LOGIN: 'operator-cron[bot]',
   RUN_URL: 'https://run',
 }
 

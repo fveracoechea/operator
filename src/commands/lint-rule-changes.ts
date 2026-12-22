@@ -30,7 +30,7 @@ interface CommandInput<I extends Codec, E, R> {
 
 /**
  * A Command that runs the rule-changes Workflow on the project `--project`
- * names, whose `.jarvis/` then holds the run, with the runner flags.
+ * names, whose `.operator/` then holds the run, with the runner flags.
  */
 function ruleChangesCommand<I extends Codec, E, R>(
   input: CommandInput<I, E, R>
@@ -94,8 +94,8 @@ function summaryOf(input: SummaryInput) {
 }
 
 /**
- * `jarvis lint-rule-changes`: the rule-changes Workflow on a project, with the
- * report's Markdown alone on stdout, since scripts and the `oxlint-drift`
+ * `operator lint-rule-changes`: the rule-changes Workflow on a project, with
+ * the report's Markdown alone on stdout, since scripts and the `oxlint-drift`
  * action read it as text.
  */
 export function lintRuleChanges<I extends Codec, E, R>(
@@ -114,7 +114,7 @@ export function lintRuleChanges<I extends Codec, E, R>(
 }
 
 /**
- * `jarvis workflow rule-changes`: the same Workflow, which prints its short
+ * `operator workflow rule-changes`: the same Workflow, which prints its short
  * summary and the run folder like every Workflow subcommand.
  */
 export function workflowRuleChanges<I extends Codec, E, R>(

@@ -29,8 +29,8 @@ type HookServices =
   | CodeStyle
 
 /**
- * Every Hook `jarvis claude-hooks` runs, in the order `list` prints them, so a
- * new Hook is added in this file and nowhere else.
+ * Every Hook `operator claude-hooks` runs, in the order `list` prints them, so
+ * a new Hook is added in this file and nowhere else.
  */
 export const hooks: readonly HookDefinition<unknown, HookServices>[] = [
   BlockPrettier,
@@ -53,7 +53,7 @@ const HooksLayer = Layer.mergeAll(
   BunServices.layer
 )
 
-const jarvis = Command.make('jarvis').pipe(
+const operator = Command.make('operator').pipe(
   Command.withSubcommands([claudeHooks({hooks})])
 )
 
@@ -71,11 +71,11 @@ export function isHook(name: string) {
   return hooks.some(hook => hook.name === name)
 }
 
-/** Runs `jarvis claude-hooks <name>` on the event on stdin. */
+/** Runs `operator claude-hooks <name>` on the event on stdin. */
 export function runHook(name: string) {
   const main = Effect.gen(function* () {
     const version = yield* PackageRoot.version
-    return yield* Command.runWith(jarvis, {version})(['claude-hooks', name])
+    return yield* Command.runWith(operator, {version})(['claude-hooks', name])
   })
   main.pipe(
     Effect.tapCause(report),

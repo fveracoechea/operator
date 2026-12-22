@@ -224,7 +224,7 @@ describe('AgentHost.run reads', () => {
         const folder =
           /Working directory: (?<folder>[^\\]+)/u.exec(primary[0] ?? '')?.groups
             ?.folder ?? ''
-        expect(folder).toContain('/jarvis-')
+        expect(folder).toContain('/operator-')
         const kept = yield* Files.isFolder(folder)
         expect(kept).toBe(false)
       }),

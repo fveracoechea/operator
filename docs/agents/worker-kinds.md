@@ -13,7 +13,9 @@ Each key names a kind, and each value declares its defaults and work phases.
       "nextKind": null,
       "readsNote": false,
       "guide": "audit/SKILL.md",
-      "workPhases": [{ "name": "inspect", "goal": "Inspect the assigned evidence." }]
+      "workPhases": [
+        {"name": "inspect", "goal": "Inspect the assigned evidence."}
+      ]
     }
   }
 }

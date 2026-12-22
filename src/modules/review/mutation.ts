@@ -64,7 +64,7 @@ export interface SaveMutationTimingsInput {
 }
 
 /** Where a project caches its units' run times for the next run's shards. */
-export const MUTATION_TIMINGS_FILE = '.jarvis/mutation-timings.json'
+export const MUTATION_TIMINGS_FILE = '.operator/mutation-timings.json'
 
 const PLACE = /^(?<file>[^:]*):(?<line>\d+):/u
 

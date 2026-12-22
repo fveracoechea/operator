@@ -23,7 +23,7 @@ function spansOf(heading: string) {
  * directives.
  */
 function isAside(span: string) {
-  return span.startsWith('jarvis') || span === '--'
+  return span.startsWith('operator') || span === '--'
 }
 
 describe('ToolDirectives', () => {

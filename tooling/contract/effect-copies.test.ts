@@ -1,7 +1,7 @@
 import {expect, test} from 'bun:test'
 import {join} from 'node:path'
 
-import {repo} from './fixtures/jarvis.ts'
+import {repo} from './fixtures/operator.ts'
 
 const NODE_MODULES = join(repo, 'node_modules')
 
@@ -54,7 +54,7 @@ async function effectCopies() {
  */
 const copies = await effectCopies()
 
-test('one copy of effect is installed, at the version jarvis pins', async () => {
+test('one copy of effect is installed, at the version operator pins', async () => {
   const manifest: {dependencies: Record<string, string>} = await Bun.file(
     join(repo, 'package.json')
   ).json()

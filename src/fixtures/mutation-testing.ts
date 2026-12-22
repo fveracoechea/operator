@@ -98,7 +98,7 @@ export const onFeature = Effect.fn('MutationTestingFixture.onFeature')(
   }
 )
 
-/** The run's findings, and what `jarvis mutate` prints for them. */
+/** The run's findings, and what `operator mutate` prints for them. */
 export const mutate = Effect.fn('MutationTestingFixture.mutate')(function* (
   input: RunInput
 ) {
@@ -107,7 +107,7 @@ export const mutate = Effect.fn('MutationTestingFixture.mutate')(function* (
   return {mutated, stdout: MutationTesting.report(mutated)}
 })
 
-/** The survivor lines of a `jarvis mutate` report. */
+/** The survivor lines of a `operator mutate` report. */
 export function survivors(stdout: string) {
   return stdout.split('\n').filter(line => line.includes(': survived: '))
 }

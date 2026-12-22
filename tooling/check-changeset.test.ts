@@ -150,7 +150,7 @@ async function git(root: string, ...args: string[]) {
 
 /** A repo on `feature`, branched from a `main` that ships `lib` minus its tests. */
 async function repo() {
-  const root = mkdtempSync(join(tmpdir(), 'jarvis-check-changeset-'))
+  const root = mkdtempSync(join(tmpdir(), 'operator-check-changeset-'))
   await Bun.write(
     join(root, 'package.json'),
     JSON.stringify({files: ['lib', '!lib/**/*.test.ts']})

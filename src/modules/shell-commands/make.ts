@@ -77,7 +77,7 @@ function rootsWarning(input: RootsWarningInput) {
   return (
     `${warning} To run one file, drop the ${one ? 'root' : 'roots'} from the ` +
     `\`test\` script. bun test finds every test file by itself, and ` +
-    `\`jarvis structure\` reports this as \`test-script-no-roots\`.`
+    `\`operator structure\` reports this as \`test-script-no-roots\`.`
   )
 }
 

@@ -10,11 +10,11 @@ import {structure} from './structure.ts'
 
 const layer = Layer.mergeAll(Structure.layer, BunServices.layer)
 
-function jarvis(argv: readonly string[]) {
+function operator(argv: readonly string[]) {
   return run({command: structure, argv})
 }
 
-describe('jarvis structure', () => {
+describe('operator structure', () => {
   test('a clean project prints one line, and succeeds', async () =>
     EffectTest.run({
       layer,
@@ -23,7 +23,7 @@ describe('jarvis structure', () => {
           'src/lib/a.ts': '',
           'src/lib/a.test.ts': '',
         })
-        yield* jarvis(['--project', root])
+        yield* operator(['--project', root])
         const text = yield* stdout()
         expect(text).toBe('structure: no findings.\n')
       }),
@@ -37,7 +37,7 @@ describe('jarvis structure', () => {
           'src/lib/tests/a.test.ts': '',
           'src/styles.css': '.card {\n}\n',
         })
-        const error = yield* jarvis(['--project', root]).pipe(Effect.flip)
+        const error = yield* operator(['--project', root]).pipe(Effect.flip)
         const text = yield* stdout()
         const lines = text.split('\n')
         expect(Runtime.getErrorExitCode(error)).toBe(2)
@@ -58,12 +58,12 @@ describe('jarvis structure', () => {
       effect: Effect.gen(function* () {
         const root = yield* project({
           'package.json':
-            '{"jarvis": {"structure": {"stylesheet": "none.css"}}}',
+            '{"operator": {"structure": {"stylesheet": "none.css"}}}',
           'app/app.css': '.card {\n}\n',
           'src/routes/-hub/route.test.tsx': '',
           'other/x/y.test.ts': '',
         })
-        yield* jarvis([
+        yield* operator([
           '--project',
           root,
           '--stylesheet',
@@ -83,15 +83,15 @@ describe('jarvis structure', () => {
       layer,
       effect: Effect.gen(function* () {
         const root = yield* project({
-          'package.json': '{"jarvis": {"structure": {"exempt": "x"}}}',
+          'package.json': '{"operator": {"structure": {"exempt": "x"}}}',
         })
-        const error = yield* jarvis(['--project', root]).pipe(Effect.flip)
+        const error = yield* operator(['--project', root]).pipe(Effect.flip)
         const errors = yield* TestConsole.errorLines
         expect(Runtime.getErrorExitCode(error)).toBe(3)
         const lines = yield* TestConsole.logLines
         expect(lines).toEqual([])
         expect(errors.join('\n')).toContain(
-          'The jarvis.structure settings are not valid: Expected array'
+          'The operator.structure settings are not valid: Expected array'
         )
       }),
     }))
@@ -101,7 +101,7 @@ describe('jarvis structure', () => {
       layer,
       effect: Effect.gen(function* () {
         const root = yield* project({})
-        const error = yield* jarvis(['--project', `${root}/missing`]).pipe(
+        const error = yield* operator(['--project', `${root}/missing`]).pipe(
           Effect.flip
         )
         const errors = yield* TestConsole.errorLines

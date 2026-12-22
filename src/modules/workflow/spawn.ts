@@ -8,7 +8,7 @@ import {Files} from '../../lib/files.ts'
 import {Subprocess} from '../../lib/subprocess.ts'
 import {SpawnFailed} from './errors.ts'
 import {newRunId} from './new-run-id.ts'
-import {Cli, jarvisFolder} from './settings.ts'
+import {Cli, operatorFolder} from './settings.ts'
 
 interface SpawnOf<I extends Codec, O extends Codec, E, R> {
   readonly definition: WorkflowDefinition<I, O, E, R>
@@ -73,7 +73,7 @@ const runOf = Effect.fn('Workflow.runOf')(function* <
 })
 
 /**
- * Runs the Workflow as `jarvis workflow <name>` with the Profile its caller
+ * Runs the Workflow as `operator workflow <name>` with the Profile its caller
  * names in its own process, as CI does, so its sessions never run in the
  * caller's process; an interrupted spawn kills the process.
  */
@@ -105,7 +105,7 @@ export const spawn = Effect.fn('Workflow.spawn')(function* <
       exitCode: ran.exitCode,
       stderr: ran.stderr,
     })
-  const folder = `${jarvisFolder(cwd)}/runs/${runId}`
+  const folder = `${operatorFolder(cwd)}/runs/${runId}`
   const result = yield* Files.readJson({
     path: `${folder}/result.json`,
     schema: Schema.toCodecJson(definition.result),

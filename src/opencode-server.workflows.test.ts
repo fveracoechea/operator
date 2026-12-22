@@ -11,7 +11,7 @@ import {Files} from './lib/files.ts'
 import {OpencodeTest} from './lib/opencode-test.ts'
 import {Subprocess} from './lib/subprocess.ts'
 
-const TOOL = 'jarvis_comment_cleanup'
+const TOOL = 'operator_comment_cleanup'
 
 /** The build agent's side: one call of the tool, then a plain answer. */
 function calls(input: unknown) {
@@ -52,7 +52,7 @@ const Stored = Schema.Struct({deliver: Schema.String}).pipe(
 )
 
 /**
- * A stand-in for `jarvis`, which writes its pid to `pid` beside itself and
+ * A stand-in for `operator`, which writes its pid to `pid` beside itself and
  * runs `body`.
  */
 const fakeCli = Effect.fn('OpencodeServerTest.fakeCli')(function* (
@@ -60,21 +60,21 @@ const fakeCli = Effect.fn('OpencodeServerTest.fakeCli')(function* (
 ) {
   const bin = yield* Files.tempFolder
   yield* Files.writeText({
-    path: `${bin}/jarvis`,
+    path: `${bin}/operator`,
     text: `echo $$ > "$(dirname "$0")/pid"\n${body}\n`,
   })
-  return {cli: ['bash', `${bin}/jarvis`], pid: `${bin}/pid`}
+  return {cli: ['bash', `${bin}/operator`], pid: `${bin}/pid`}
 })
 
 describe('the server part registers one tool per Workflow', () => {
   test.each([
     [TOOL, 'Delete the comments Comment Sicko judges unneeded'],
     [
-      'jarvis_code_review',
+      'operator_code_review',
       'Review the working tree or a pull request with the five Reviewers, write the draft Review, and post it once approved',
     ],
     [
-      'jarvis_adr_review',
+      'operator_adr_review',
       'Review the ADRs the working tree or a pull request changes against the adr skill, with the adr-critic, and in CI publish the verdict',
     ],
   ])(
@@ -104,7 +104,7 @@ describe('the server part registers one tool per Workflow', () => {
       })
   )
 
-  test('offers jarvis_rule_changes with no parameters, since it reads the session project', async () =>
+  test('offers operator_rule_changes with no parameters, since it reads the session project', async () =>
     EffectTest.runLive({
       effect: Effect.gen(function* () {
         const directory = yield* project()
@@ -116,7 +116,7 @@ describe('the server part registers one tool per Workflow', () => {
         const seen = yield* requests
         const tool = seen
           .flatMap(request => request.tools)
-          .find(entry => entry.name === 'jarvis_rule_changes')
+          .find(entry => entry.name === 'operator_rule_changes')
         const parameters =
           tool !== undefined && 'inputSchema' in tool
             ? Schema.decodeUnknownOption(Parameters)(tool.inputSchema)
@@ -134,7 +134,7 @@ describe('the server part registers one tool per Workflow', () => {
       }),
     }))
 
-  test('runs jarvis workflow comment-cleanup on the project with deliver return, and returns the summary and the run files, not the result', async () =>
+  test('runs operator workflow comment-cleanup on the project with deliver return, and returns the summary and the run files, not the result', async () =>
     EffectTest.runLive({
       effect: Effect.gen(function* () {
         const directory = yield* project()
@@ -164,7 +164,7 @@ describe('the server part registers one tool per Workflow', () => {
           'comment-cleanup deleted 0 comments (0 -> 0 comment lines in 0 files), skipped 0 and flagged 0 symbols; the patch is in patch.diff.'
         )
         const real = yield* Files.canonical({root: directory, path: '.'})
-        expect(folder).toStartWith(`${real}/.jarvis/runs/`)
+        expect(folder).toStartWith(`${real}/.operator/runs/`)
         for (const file of ['flags.md', 'input.json', 'patch.diff'])
           expect(reply).toContain(`${folder}/${file}`)
         expect(reply).toContain(`${folder}/result.json`)
@@ -221,7 +221,7 @@ describe('the server part registers one tool per Workflow', () => {
           .context({sessionID})
           .pipe(Effect.orDie)
         expect(results(context)).toEqual([
-          'jarvis workflow comment-cleanup exited with 1: error: nothing to sweep',
+          'operator workflow comment-cleanup exited with 1: error: nothing to sweep',
         ])
       }),
     }))

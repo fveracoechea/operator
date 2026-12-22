@@ -9,7 +9,7 @@ import {Subprocess} from './subprocess.ts'
 const Manifest = Schema.Struct({name: Schema.String, version: Schema.String})
 
 describe('PackageRoot', () => {
-  test('is the folder of jarvis manifest, with no trailing slash', async () =>
+  test('is the folder of operator manifest, with no trailing slash', async () =>
     EffectTest.run({
       effect: Effect.gen(function* () {
         const manifest = yield* Files.readJson({
@@ -17,13 +17,13 @@ describe('PackageRoot', () => {
           schema: Manifest,
         })
         expect(Option.map(manifest, ({name}) => name)).toEqual(
-          Option.some('@terzo-ai/jarvis')
+          Option.some('@fveracoechea/operator')
         )
         expect(PackageRoot.path.endsWith('/')).toBe(false)
       }),
     }))
 
-  test('reads the version from jarvis manifest', async () =>
+  test('reads the version from operator manifest', async () =>
     EffectTest.run({
       effect: Effect.gen(function* () {
         const manifest = yield* Files.readJson({
@@ -55,10 +55,10 @@ describe('PackageRoot', () => {
     EffectTest.run({
       effect: Effect.gen(function* () {
         const consumer = yield* Files.tempFolder
-        const installed = `${consumer}/node_modules/@terzo-ai/jarvis`
+        const installed = `${consumer}/node_modules/@fveracoechea/operator`
         yield* Files.writeText({
           path: `${installed}/package.json`,
-          text: '{"name": "@terzo-ai/jarvis", "version": "9.8.7"}',
+          text: '{"name": "@fveracoechea/operator", "version": "9.8.7"}',
         })
         yield* Subprocess.run({cmd: ['git', 'init', '-q'], cwd: consumer})
         const build = yield* PackageRoot.buildAt(installed)

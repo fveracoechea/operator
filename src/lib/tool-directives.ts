@@ -1,8 +1,8 @@
 type Kind = 'suppression' | 'legal' | 'knip-tag' | 'directive'
 
 /**
- * Where `jarvis/jsdoc-only` finds the token: at the start of a comment, at the
- * start of any line of it, or `other` for one that the linter's own parser,
+ * Where `operator/jsdoc-only` finds the token: at the start of a comment, at
+ * the start of any line of it, or `other` for one that the linter's own parser,
  * the form of the comment or a JSDoc tag carries.
  */
 type Anchor = 'comment' | 'line' | 'other'

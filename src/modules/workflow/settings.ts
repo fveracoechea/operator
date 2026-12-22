@@ -11,7 +11,7 @@ import {Shard} from './schemas.ts'
  * `fresh` only runs.
  */
 export const Records = Context.Reference<RecordsMode>(
-  'jarvis/modules/workflow/Records',
+  'operator/modules/workflow/Records',
   {defaultValue: () => 'resume'}
 )
 
@@ -20,7 +20,7 @@ export const Records = Context.Reference<RecordsMode>(
  * `strict` mode.
  */
 export const Steps = Context.Reference<Option.Option<readonly string[]>>(
-  'jarvis/modules/workflow/Steps',
+  'operator/modules/workflow/Steps',
   {defaultValue: () => Option.none()}
 )
 
@@ -29,57 +29,57 @@ export const Steps = Context.Reference<Option.Option<readonly string[]>>(
  * with no record, once a selected Step started, so a later job runs the rest.
  */
 export const HandOff = Context.Reference<boolean>(
-  'jarvis/modules/workflow/HandOff',
+  'operator/modules/workflow/HandOff',
   {defaultValue: () => false}
 )
 
 /** Whether a selected Step started in the running run. */
 export const SelectionStarted = Context.Reference<
   Option.Option<Ref.Ref<boolean>>
->('jarvis/modules/workflow/SelectionStarted', {
+>('operator/modules/workflow/SelectionStarted', {
   defaultValue: () => Option.none(),
 })
 
 /** Ends the running run at a hand-off, with the Step a later job runs. */
 export const HandOffStep = Context.Reference<
   Option.Option<Deferred.Deferred<string>>
->('jarvis/modules/workflow/HandOffStep', {
+>('operator/modules/workflow/HandOffStep', {
   defaultValue: () => Option.none(),
 })
 
 /** The share of a fan-out Step this process runs. */
 export const CurrentShard = Context.Reference<Shard>(
-  'jarvis/modules/workflow/Shard',
+  'operator/modules/workflow/Shard',
   {defaultValue: () => new Shard({index: 1, count: 1})}
 )
 
 /** The id of a new run, generated when none is set. */
 export const ChosenRunId = Context.Reference<Option.Option<RunId>>(
-  'jarvis/modules/workflow/RunId',
+  'operator/modules/workflow/RunId',
   {defaultValue: () => Option.none()}
 )
 
-/** The project folder that holds `.jarvis/`. */
+/** The project folder that holds `.operator/`. */
 export const Directory = Context.Reference<string>(
-  'jarvis/modules/workflow/Directory',
+  'operator/modules/workflow/Directory',
   {defaultValue: () => process.cwd()}
 )
 
-/** The command that runs jarvis, which `spawn` runs a Workflow with. */
+/** The command that runs operator, which `spawn` runs a Workflow with. */
 export const Cli = Context.Reference<readonly string[]>(
-  'jarvis/modules/workflow/Cli',
+  'operator/modules/workflow/Cli',
   {defaultValue: () => ['bun', `${PackageRoot.path}/src/cli.ts`]}
 )
 
 /** The Workflow that `run` is running, which `step` keys its records by. */
 export const CurrentWorkflow = Context.Reference<Option.Option<string>>(
-  'jarvis/modules/workflow/CurrentWorkflow',
+  'operator/modules/workflow/CurrentWorkflow',
   {defaultValue: () => Option.none()}
 )
 
 /** The folder of the run that `run` is running, which artifacts go to. */
 export const CurrentFolder = Context.Reference<Option.Option<string>>(
-  'jarvis/modules/workflow/CurrentFolder',
+  'operator/modules/workflow/CurrentFolder',
   {defaultValue: () => Option.none()}
 )
 
@@ -88,11 +88,11 @@ export const CurrentFolder = Context.Reference<Option.Option<string>>(
  * outside the checkout takes in its input, as ADR 0021 says.
  */
 export const CurrentRunId = Context.Reference<Option.Option<RunId>>(
-  'jarvis/modules/workflow/CurrentRunId',
+  'operator/modules/workflow/CurrentRunId',
   {defaultValue: () => Option.none()}
 )
 
-/** The `.jarvis/` folder of a project, which ignores itself in git. */
-export function jarvisFolder(directory: string) {
-  return `${directory}/.jarvis`
+/** The `.operator/` folder of a project, which ignores itself in git. */
+export function operatorFolder(directory: string) {
+  return `${directory}/.operator`
 }

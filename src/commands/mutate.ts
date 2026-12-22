@@ -70,7 +70,7 @@ const flags = {
   cores: Flag.Int('cores').pipe(
     Flag.withSchema(Cores),
     Flag.withDescription(
-      'The Stryker workers all running units share. Default: jarvis.mutate.cores, else 4, never above the available cores'
+      'The Stryker workers all running units share. Default: operator.mutate.cores, else 4, never above the available cores'
     ),
     Flag.optional
   ),
@@ -93,7 +93,7 @@ function usage(input: UsageInput) {
   if (Option.isSome(since)) return Effect.void
   if (files.length === 0)
     return invalid(
-      'name a file to mutate, or --since <ref>. jarvis mutate never mutates the whole project.'
+      'name a file to mutate, or --since <ref>. operator mutate never mutates the whole project.'
     )
   if (Option.isSome(base))
     return invalid('--base needs --since <ref>, whose lines it narrows.')
@@ -108,7 +108,7 @@ function fromCwd(path: Option.Option<string>) {
   )
 }
 
-/** `jarvis mutate`: the mutants the beside tests of each unit let through. */
+/** `operator mutate`: the mutants the beside tests of each unit let through. */
 export const mutate = Command.make('mutate', flags, config =>
   Effect.gen(function* () {
     const testing = yield* MutationTesting

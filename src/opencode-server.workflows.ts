@@ -113,7 +113,7 @@ export interface ToolCall {
   readonly signal: AbortSignal
 }
 
-/** The session's project, and the command that runs jarvis there. */
+/** The session's project, and the command that runs operator there. */
 export interface ToolPlace {
   readonly directory: string
   readonly runtime: ManagedRuntime.ManagedRuntime<Workflow, unknown>
@@ -162,8 +162,8 @@ export function toolOf<P extends Codec, I extends Codec, O extends Codec, E, R>(
   const {tool, directory, runtime} = input
   const {definition} = tool
   return {
-    name: `jarvis_${definition.name.replaceAll('-', '_')}`,
-    description: `${definition.summary}. Runs \`jarvis workflow ${definition.name}\` in its own process, as CI does, and returns its summary and the files in its run folder; read result.json for the details. ${tool.guidance}`,
+    name: `operator_${definition.name.replaceAll('-', '_')}`,
+    description: `${definition.summary}. Runs \`operator workflow ${definition.name}\` in its own process, as CI does, and returns its summary and the files in its run folder; read result.json for the details. ${tool.guidance}`,
     input: standard(tool.parameters),
     options: {codemode: false},
     execute: async (parameters: P['Type'], context: ToolCall) =>

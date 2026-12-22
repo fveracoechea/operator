@@ -17,7 +17,7 @@ function withComplexity(name: string, complexity: number) {
 
 const SPREAD = `import {defineConfig} from 'oxlint'
 
-import {oxlintConfig} from '@terzo-ai/jarvis/oxlint'
+import {oxlintConfig} from '@fveracoechea/operator/oxlint'
 
 export default defineConfig(oxlintConfig)
 `
@@ -25,7 +25,7 @@ export default defineConfig(oxlintConfig)
 /** The block the 3.0.0 changeset gives a Consumer Project to paste. */
 const PASTE = `import {defineConfig} from 'oxlint'
 
-import {oxlintConfig} from '@terzo-ai/jarvis/oxlint'
+import {oxlintConfig} from '@fveracoechea/operator/oxlint'
 
 export default defineConfig({
   ...oxlintConfig,
@@ -77,13 +77,13 @@ describe('the shared oxlint config, spread by a Consumer Project', () => {
 
   test('fails a comment that is not a JSDoc block above a declaration', () => {
     expect(codesFor(diagnostics, 'src/line-comment.ts')).toEqual([
-      'jarvis(jsdoc-only)',
+      'operator(jsdoc-only)',
     ])
   })
 
   test('fails a JSDoc description of two sentences', () => {
     expect(codesFor(diagnostics, 'src/long-jsdoc.ts')).toEqual([
-      'jarvis(one-sentence-jsdoc)',
+      'operator(one-sentence-jsdoc)',
     ])
   })
 })
@@ -91,22 +91,22 @@ describe('the shared oxlint config, spread by a Consumer Project', () => {
 describe('the shared oxlint config', () => {
   test('lists the deep-module rules first', () => {
     expect(Object.keys(oxlintConfig.rules).slice(0, 16)).toEqual([
-      'jarvis/form-options-owner',
-      'jarvis/module-entry-imports',
-      'jarvis/module-interface',
-      'jarvis/lib-imports',
-      'jarvis/public-collaborator-mocks',
-      'jarvis/query-options-owner',
-      'jarvis/synchronous-selectors',
-      'jarvis/provide-at-entry',
-      'jarvis/caller-imports',
-      'jarvis/module-qualified-names',
-      'jarvis/no-client-module-entry',
-      'jarvis/no-inline-object-type',
-      'jarvis/no-parameter-destructuring',
-      'jarvis/no-route-import-in-module',
-      'jarvis/no-server-functions-in-ui',
-      'jarvis/no-service-make',
+      'operator/form-options-owner',
+      'operator/module-entry-imports',
+      'operator/module-interface',
+      'operator/lib-imports',
+      'operator/public-collaborator-mocks',
+      'operator/query-options-owner',
+      'operator/synchronous-selectors',
+      'operator/provide-at-entry',
+      'operator/caller-imports',
+      'operator/module-qualified-names',
+      'operator/no-client-module-entry',
+      'operator/no-inline-object-type',
+      'operator/no-parameter-destructuring',
+      'operator/no-route-import-in-module',
+      'operator/no-server-functions-in-ui',
+      'operator/no-service-make',
     ])
   })
 })

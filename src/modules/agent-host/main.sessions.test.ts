@@ -42,7 +42,7 @@ const runOn = Effect.fn('AgentHostTest.runOn')(function* (input: RunInput) {
       Effect.provideService(AgentHost.CreateHost, input.create(model.create)),
       Effect.provideService(AgentHost.StopTimeout, '300 millis'),
       Effect.provideService(AgentHost.Skills, [skills]),
-      Effect.provideService(AgentHost.Logs, `${cwd}/.jarvis/agent-sessions`),
+      Effect.provideService(AgentHost.Logs, `${cwd}/.operator/agent-sessions`),
       Effect.provideService(DomainSpecificAgents.Directory, agents),
       Effect.result
     )

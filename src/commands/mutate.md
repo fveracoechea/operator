@@ -6,10 +6,10 @@ Run it by hand on one unit to check that a new test kills a survivor.
 The agent review round also runs it in CI, in 4 shards, when a consumer turns on its `mutation-testing` input (see [Run the review bots on your pull requests](../../README.md#run-the-review-bots-on-your-pull-requests)).
 
 ```sh
-jarvis mutate [files...] [--since <ref> [--base <ref>] [--changed-only]] [--project <dir>] [--shard <i>/<n> [--timings <file>]] [--time-limit <minutes>] [--write-timings <file>] [--cores <n>]
+operator mutate [files...] [--since <ref> [--base <ref>] [--changed-only]] [--project <dir>] [--shard <i>/<n> [--timings <file>]] [--time-limit <minutes>] [--write-timings <file>] [--cores <n>]
 ```
 
-- A file is a source file, or a test file that stands for the unit beside it. `a.test.ts` stands for `a.ts`, and `a.dev-server.test.ts` for `a.dev-server.ts` or `a.ts`, through the same mapping that `jarvis structure` uses for `test-beside-unit`.
+- A file is a source file, or a test file that stands for the unit beside it. `a.test.ts` stands for `a.ts`, and `a.dev-server.test.ts` for `a.dev-server.ts` or `a.ts`, through the same mapping that `operator structure` uses for `test-beside-unit`.
 - `--since <ref>` mutates the lines that changed between the merge base with `<ref>` and the working tree, so commits, staged and unstaged edits all count. An untracked file counts as a whole. A changed test file adds its whole unit, so an agent that changed a test sees whether that test can fail.
 - `--changed-only`, with `--since`, mutates only the changed lines: a changed test file adds nothing. The agent review round runs with it, because it answers only for the lines a pull request changes (terzo-ai/cerebro#2083).
 - `--base <ref>`, with `--since`, names the branch's base branch. Only the files the branch changes since its merge base with `<ref>` count, and the lines a merge of `<ref>` brought in after `--since` are left out, as the review bots read them. The agent review round runs with it, so merging the base branch into a reviewed pull request adds nothing to the next round (terzo-ai/jarvis#297).
@@ -31,7 +31,7 @@ A local run and a CI shard pick the same units and mutants, so only the scheduli
 For each mutant, Stryker runs the project's own test script on the tests beside the unit: `bun run test --bail <tests>`, or `bun test --bail <tests>` when `package.json` has no `test` script.
 The script's flags and environment apply, such as `--isolate` or `TZ=UTC`.
 `--bail` ends the run at the first failing test, so a mutant that breaks a component render is killed at once, instead of every test waiting out its timeout.
-`jarvis structure` reports a `test` script with a path root as `test-script-no-roots`, because such a script cannot narrow to the beside tests.
+`operator structure` reports a `test` script with a path root as `test-script-no-roots`, because such a script cannot narrow to the beside tests.
 
 Only the tests beside the unit run.
 A test in another folder, such as a route-level suite, cannot kill a mutant of the unit.
@@ -44,7 +44,7 @@ A unit whose tests run at least one test is mutated as usual, also when some of 
 The check reads Bun's test summary, so with a runner that prints another summary it cannot tell, and the unit is mutated as usual.
 
 The tests run in a new process for each mutant, so a `mock.module` call works as it does under `bun run test`.
-Jarvis uses Stryker's built-in `command` test runner for this (ADR-0017).
+Operator uses Stryker's built-in `command` test runner for this (ADR-0017).
 The Bun runner plugin, `@hughescr/stryker-bun-runner`, loads each mutated file before the tests, and then a suite's `mock.module` of a module that the unit imports has no effect (#183).
 
 ## Output
@@ -70,10 +70,10 @@ A mutant that does not compile or that Stryker ignores does not count.
 
 ## Settings
 
-A project sets its values once, under `jarvis.mutate` in `package.json`:
+A project sets its values once, under `operator.mutate` in `package.json`:
 
 ```json
-"jarvis": {
+"operator": {
   "mutate": {
     "ignore": ["src/legacy/**"],
     "break": 100
@@ -94,12 +94,12 @@ A project sets its values once, under `jarvis.mutate` in `package.json`:
 | 0    | No survivor, or the score is at the `break` threshold or above.                                                                                                                                                                                                                                                  |
 | 1    | Usage error: no file and no `--since`, `--changed-only` or `--base` with no `--since`, a `--base` with no merge base, a named file that does not exist or that it never mutates, a named test with no unit beside it, a ref with no merge base, or a `--shard` that is not `<i>/<n>` or is past the shard count. |
 | 2    | Survivors, `untested` units or `not tested` units, listed on stdout.                                                                                                                                                                                                                                             |
-| 3    | `jarvis.mutate` is not valid. The reason is on stderr.                                                                                                                                                                                                                                                           |
+| 3    | `operator.mutate` is not valid. The reason is on stderr.                                                                                                                                                                                                                                                         |
 | 4    | Stryker could not finish a unit, for example because its beside tests fail before any mutant runs, because Stryker cannot match its path as a glob, or because the time limit stopped it or ran out before it. The reason is on stderr. The other units still run, and their findings print on stdout.           |
 
 ## What it writes
 
-Stryker copies the project into a sandbox under `node_modules/.cache/jarvis-mutate/` and deletes it after the run.
+Stryker copies the project into a sandbox under `node_modules/.cache/operator-mutate/` and deletes it after the run.
 It copies every regular file, `.env` files too, since Bun loads them in a test run.
 It skips `node_modules`, `.git`, a pipe, socket or device file and a link to a folder or to nothing, which it cannot copy, and a linked git worktree nested in the project, such as an agent's under `.claude/worktrees`, which no beside test reads.
 A submodule is copied.
@@ -113,7 +113,7 @@ Add a script that agents run:
 
 ```json
 "scripts": {
-  "mutate": "jarvis mutate"
+  "mutate": "operator mutate"
 }
 ```
 

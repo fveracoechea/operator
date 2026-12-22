@@ -13,7 +13,7 @@ import {
 } from '../../fixtures/lint-project.ts'
 import {PackageRoot} from '../../lib/package-root.ts'
 
-const RULE = 'jarvis(no-service-make)'
+const RULE = 'operator(no-service-make)'
 
 const TOPIC = readFileSync(
   join(PackageRoot.path, 'skills/tooling/deep-modules/effect.md'),
@@ -22,7 +22,7 @@ const TOPIC = readFileSync(
 
 const CLASS = "export class Git extends Context.Service<Git, GitShape>()('k'"
 
-describe('jarvis/no-service-make', () => {
+describe('operator/no-service-make', () => {
   let diagnostics: Diagnostic[] = []
 
   beforeAll(async () => {
@@ -64,6 +64,6 @@ describe('jarvis/no-service-make', () => {
       expect(messagesFor(diagnostics, file, RULE).at(0)).toEndWith(
         'See the `deep-modules` skill, topic `effect.md`.'
       )
-    expect(TOPIC).toContain('`jarvis/no-service-make`')
+    expect(TOPIC).toContain('`operator/no-service-make`')
   })
 })

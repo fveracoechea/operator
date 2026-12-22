@@ -151,7 +151,7 @@ describe('CodeReview, mutation testing', () => {
         expect(draft.event).toBe('APPROVE')
         expect(draft.body).not.toContain('Mutation testing')
         const timings = yield* Files.exists(
-          `${cwd}/.jarvis/mutation-timings.json`
+          `${cwd}/.operator/mutation-timings.json`
         )
         expect(timings).toBe(false)
       }),
@@ -170,7 +170,7 @@ describe('CodeReview, mutation testing', () => {
           'src/adult.ts:2: survived: ConditionalExpression: `age >= 18` to `true`'
         )
         const cached = yield* Files.readText(
-          `${cwd}/.jarvis/mutation-timings.json`
+          `${cwd}/.operator/mutation-timings.json`
         )
         expect(Option.getOrElse(cached, () => '')).toContain('"src/adult.ts"')
       }),
@@ -192,9 +192,9 @@ describe('CodeReview, mutation testing', () => {
       effect: Effect.gen(function* () {
         const cwd = yield* clone(MUTATED, [
           ...CHANGE,
-          'mkdir -p .jarvis',
+          'mkdir -p .operator',
           write(
-            '.jarvis/mutation-timings.json',
+            '.operator/mutation-timings.json',
             '{"version": 1, "units": {"src/slow.ts": 9000, "src/long.ts": 1000, "src/b.ts": 10, "src/c.ts": 10}}\n'
           ),
         ])

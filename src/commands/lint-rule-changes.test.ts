@@ -16,14 +16,14 @@ import {Oxlint} from '../modules/oxlint/main.ts'
 import {RuleChanges} from '../workflows/rule-changes.ts'
 import {lintRuleChanges} from './lint-rule-changes.ts'
 
-interface JarvisInput {
+interface OperatorInput {
   readonly url: string
   readonly argv: readonly string[]
 }
 
-/** `jarvis lint-rule-changes <argv>` against the releases at `url`. */
-const jarvis = Effect.fn('LintRuleChangesTest.jarvis')(function* (
-  input: JarvisInput
+/** `operator lint-rule-changes <argv>` against the releases at `url`. */
+const operator = Effect.fn('LintRuleChangesTest.operator')(function* (
+  input: OperatorInput
 ) {
   const command = Command.runWith(lintRuleChanges(RuleChanges), {
     version: 'test',
@@ -45,14 +45,14 @@ function layerWith(asked: string[]) {
   )
 }
 
-describe('jarvis lint-rule-changes', () => {
+describe('operator lint-rule-changes', () => {
   test('prints the Markdown report of the project alone on stdout', async () =>
     EffectTest.run({
       layer: layerWith([]),
       effect: Effect.gen(function* () {
         const cwd = yield* reviewedProject('1.95.0')
         const served = yield* serve({pages: PAGES})
-        const run = yield* jarvis({
+        const run = yield* operator({
           url: served.url,
           argv: ['--project', cwd],
         })
@@ -79,7 +79,7 @@ describe('jarvis lint-rule-changes', () => {
             'From oxlint 1.96.0, 1.97.0: the releases after the reviewed 1.95.0 and up to the installed 1.97.0.',
           ].join('\n')
         )
-        expect(run.stderr).toMatch(/^Run folder: .*\/\.jarvis\/runs\/\S+$/mu)
+        expect(run.stderr).toMatch(/^Run folder: .*\/\.operator\/runs\/\S+$/mu)
       }),
     }))
 
@@ -89,7 +89,7 @@ describe('jarvis lint-rule-changes', () => {
       effect: Effect.gen(function* () {
         const cwd = yield* reviewedProject('1.97.0')
         const served = yield* serve({pages: PAGES})
-        const run = yield* jarvis({
+        const run = yield* operator({
           url: served.url,
           argv: ['--project', cwd],
         })
@@ -107,8 +107,8 @@ describe('jarvis lint-rule-changes', () => {
         const cwd = yield* reviewedProject('1.95.0')
         const served = yield* serve({pages: PAGES})
         const argv = ['--project', cwd, '--profile', 'ci']
-        const first = yield* jarvis({url: served.url, argv})
-        const replayed = yield* jarvis({
+        const first = yield* operator({url: served.url, argv})
+        const replayed = yield* operator({
           url: served.url,
           argv: [...argv, '--records', 'strict'],
         })
@@ -129,7 +129,7 @@ describe('jarvis lint-rule-changes', () => {
       effect: Effect.gen(function* () {
         const cwd = yield* reviewedProject('1.95.0')
         const served = yield* serve({pages: PAGES})
-        const error = yield* jarvis({
+        const error = yield* operator({
           url: served.url,
           argv: ['--project', cwd],
         }).pipe(Effect.flip)
@@ -147,12 +147,12 @@ describe('jarvis lint-rule-changes', () => {
       effect: Effect.gen(function* () {
         const cwd = yield* reviewedProject('1.95.0')
         const served = yield* serve({pages: PAGES})
-        const run = yield* jarvis({
+        const run = yield* operator({
           url: served.url,
           argv: ['--project', cwd, '--steps', 'fetch', '--hand-off'],
         })
         expect(run.stdout).toMatch(
-          /^Ran the selected Steps of rule-changes\. judge\S* has no Step Record yet, so a later job runs it\.\nRun folder: .*\/\.jarvis\/runs\/\S+$/u
+          /^Ran the selected Steps of rule-changes\. judge\S* has no Step Record yet, so a later job runs it\.\nRun folder: .*\/\.operator\/runs\/\S+$/u
         )
       }),
     }))
@@ -161,7 +161,7 @@ describe('jarvis lint-rule-changes', () => {
     EffectTest.run({
       layer: layerWith([]),
       effect: Effect.gen(function* () {
-        const error = yield* jarvis({
+        const error = yield* operator({
           url: 'http://127.0.0.1:9',
           argv: ['--input', '{}', '--continue', 'run-1'],
         }).pipe(Effect.flip)
@@ -173,7 +173,7 @@ describe('jarvis lint-rule-changes', () => {
     EffectTest.run({
       layer: layerWith([]),
       effect: Effect.gen(function* () {
-        const error = yield* jarvis({
+        const error = yield* operator({
           url: 'http://127.0.0.1:9',
           argv: ['--steps', 'fetch', '--hand-off', '--continue', 'run-1'],
         }).pipe(Effect.flip)

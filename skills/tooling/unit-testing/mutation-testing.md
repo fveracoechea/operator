@@ -1,12 +1,12 @@
 # Mutation testing
 
-`jarvis mutate` changes one small piece of a unit at a time, and runs the tests beside the unit on each change.
+`operator mutate` changes one small piece of a unit at a time, and runs the tests beside the unit on each change.
 Each change is a mutant.
 A mutant that no test catches is a survivor: a break in the unit that the tests let through.
 
 When a project turns mutation testing on, the code-review Workflow runs it on the lines a change adds, and lists each survivor in the review's Mutation Testing Row.
-To check that a new test kills a survivor, run `jarvis mutate` on the unit, or on its test file, which stands for its unit.
-`jarvis mutate --help` lists the flags, and names the doc that lists the exit codes.
+To check that a new test kills a survivor, run `operator mutate` on the unit, or on its test file, which stands for its unit.
+`operator mutate --help` lists the flags, and names the doc that lists the exit codes.
 
 ## Kill each survivor with an input that tells the mutant apart
 
@@ -44,7 +44,7 @@ test('isAdult', () => {
 
 A unit with no test beside it shows as `untested`, and none of its mutants can be killed.
 Write `<unit>.test.ts` beside it, then run the Command again.
-A file with no logic of its own needs no test: add it to `ignore` in `jarvis.mutate`.
+A file with no logic of its own needs no test: add it to `ignore` in `operator.mutate`.
 
 ## Look for a test that passes and cannot fail
 
@@ -126,4 +126,4 @@ First look for a simpler form of the code that has no such mutant, such as `Math
 If there is none, keep the code, and name the mutant and why it is equivalent in your report or your PR.
 
 The tests stay on behavior: a test that asserts how the code is written, to kill an equivalent mutant, breaks on the next refactor.
-`break` in `jarvis.mutate` stays where it is, because one equivalent mutant is a reason to explain, not a reason to lower the bar for each unit.
+`break` in `operator.mutate` stays where it is, because one equivalent mutant is a reason to explain, not a reason to lower the bar for each unit.

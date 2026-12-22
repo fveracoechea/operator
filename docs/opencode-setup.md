@@ -1,14 +1,14 @@
 # Recommended OpenCode setup
 
-The setup that gives OpenCode the same guardrails as Claude Code, for jarvis and for a Consumer Project.
-It has two parts: the jarvis Plugin for the Policies, and OpenCode's own `formatter` config for formatting.
+The setup that gives OpenCode the same guardrails as Claude Code, for operator and for a Consumer Project.
+It has two parts: the operator Plugin for the Policies, and OpenCode's own `formatter` config for formatting.
 
 ## The whole `opencode.json`
 
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugins": ["@terzo-ai/jarvis@<released-version>"],
+  "plugins": ["@fveracoechea/operator@<released-version>"],
   "formatter": {
     "oxfmt": {
       "command": [
@@ -37,12 +37,12 @@ It has two parts: the jarvis Plugin for the Policies, and OpenCode's own `format
 }
 ```
 
-It needs jarvis 3.0.0 or later.
+It needs operator 3.0.0 or later.
 On 2.x the Plugin still formats each written file itself, so with this `formatter` entry a file is formatted twice.
 
 Quit and restart OpenCode after you change it.
 
-Jarvis itself commits the `formatter` part as its root `opencode.json`, and loads the Plugin from source through `.opencode/plugins/jarvis.ts` instead of a `plugins` entry.
+Operator itself commits the `formatter` part as its root `opencode.json`, and loads the Plugin from source through `.opencode/plugins/operator.ts` instead of a `plugins` entry.
 
 ## 1. Install the Plugin
 
@@ -63,7 +63,7 @@ The entry above runs the project's own oxfmt on each file an edit tool wrote, wi
 The project needs oxfmt as a dev dependency and an oxfmt config, for example the shared one from the root README section [Use the formatter config](../README.md#use-the-formatter-config):
 
 ```sh
-bun add -d oxfmt @terzo-ai/jarvis
+bun add -d oxfmt @fveracoechea/operator
 ```
 
 ### Why `bun --bun`
@@ -100,7 +100,7 @@ A formatter does not stop an agent from running `npx prettier` in the shell, so 
 
 ## Claude Agent
 
-The jarvis agents you select in OpenCode run on your Claude subscription, through OpenCode's Claude Agent provider, which runs Claude Code on your login.
+The operator agents you select in OpenCode run on your Claude subscription, through OpenCode's Claude Agent provider, which runs Claude Code on your login.
 Connect it once:
 
 ```sh
@@ -109,6 +109,6 @@ opencode auth login claude-agent
 ```
 
 It needs Claude Code 2.1.248 or later.
-To run them on an Anthropic API key instead, start OpenCode with `JARVIS_MODEL_SOURCE=api-key`.
+To run them on an Anthropic API key instead, start OpenCode with `OPERATOR_MODEL_SOURCE=api-key`.
 
-`jarvis workflow` and the jarvis Workflow tools need none of this: they connect Claude Agent in their own host and need only `claude auth login`.
+`operator workflow` and the operator Workflow tools need none of this: they connect Claude Agent in their own host and need only `claude auth login`.

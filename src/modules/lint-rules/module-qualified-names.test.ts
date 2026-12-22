@@ -13,7 +13,7 @@ import {
 } from '../../fixtures/lint-project.ts'
 import {PackageRoot} from '../../lib/package-root.ts'
 
-const RULE = 'jarvis(module-qualified-names)'
+const RULE = 'operator(module-qualified-names)'
 
 const TOPIC = readFileSync(
   join(PackageRoot.path, 'skills/tooling/deep-modules/effect.md'),
@@ -35,15 +35,16 @@ function errors(...tags: string[]) {
     .join('')
 }
 
-describe('jarvis/module-qualified-names', () => {
+describe('operator/module-qualified-names', () => {
   let diagnostics: Diagnostic[] = []
 
   beforeAll(async () => {
     const project = await consumerProject({
       config: spreadConfig(),
       files: {
-        'package.json': '{"name": "@terzo-ai/jarvis", "type": "module"}\n',
-        'src/modules/git/main.ts': service('Git', 'jarvis/modules/git/Git'),
+        'package.json':
+          '{"name": "@fveracoechea/operator", "type": "module"}\n',
+        'src/modules/git/main.ts': service('Git', 'operator/modules/git/Git'),
         'src/modules/git/errors.ts': [
           errors('Git.GitFailed', 'GitFailed', 'GitHub.GitFailed'),
           "export class Data1 extends Data.TaggedError('Git.Missing') {}",
@@ -52,29 +53,29 @@ describe('jarvis/module-qualified-names', () => {
         ].join('\n'),
         'src/modules/github/main.ts': service(
           'GitHub',
-          'jarvis/modules/git/GitHub'
+          'operator/modules/git/GitHub'
         ),
         'src/modules/review/main.ts': service(
           'Review',
-          'jarvis/modules/review/Reviewer'
+          'operator/modules/review/Reviewer'
         ),
         'src/modules/mutation-testing/main.ts': service(
           'MutationTesting',
-          '@terzo-ai/jarvis/modules/mutation-testing/MutationTesting'
+          '@fveracoechea/operator/modules/mutation-testing/MutationTesting'
         ),
         'src/modules/chat/main.ts': 'export const Chat = {}\n',
         'src/modules/chat/main.server.ts': service(
           'ServerChat',
-          'jarvis/modules/chat/ServerChat'
+          'operator/modules/chat/ServerChat'
         ),
         'src/modules/chat/errors.ts': errors('Chat.Closed', 'ServerChat.Lost'),
         'src/modules/workflow/main.ts': service(
           'Workflow',
-          'jarvis/modules/workflow/Workflow'
+          'operator/modules/workflow/Workflow'
         ),
         'src/modules/workflow/step-records/main.ts': service(
           'StepRecords',
-          'jarvis/modules/workflow/step-records/StepRecords'
+          'operator/modules/workflow/step-records/StepRecords'
         ),
         'src/modules/workflow/step-records/errors.ts': errors(
           'StepRecords.Corrupt',
@@ -92,7 +93,7 @@ describe('jarvis/module-qualified-names', () => {
           'Failed'
         ),
         'src/modules/scm/main.ts':
-          "class GitHub extends Context.Service<GitHub, GitHubShape>()('jarvis/modules/scm/GitHub') {}\nexport {GitHub}\n",
+          "class GitHub extends Context.Service<GitHub, GitHubShape>()('operator/modules/scm/GitHub') {}\nexport {GitHub}\n",
         'src/modules/scm/errors.ts': errors('GitHub.Failed', 'Failed'),
         'src/modules/git/make.ts': service('Local', 'local/Local'),
         'src/lib/errors.ts': errors('Plain'),
@@ -157,11 +158,11 @@ describe('jarvis/module-qualified-names', () => {
   })
 
   test.each([
-    ['src/modules/github/main.ts', 'jarvis/modules/github/GitHub'],
-    ['src/modules/review/main.ts', 'jarvis/modules/review/Review'],
+    ['src/modules/github/main.ts', 'operator/modules/github/GitHub'],
+    ['src/modules/review/main.ts', 'operator/modules/review/Review'],
     [
       'src/modules/mutation-testing/main.ts',
-      'jarvis/modules/mutation-testing/MutationTesting',
+      'operator/modules/mutation-testing/MutationTesting',
     ],
   ])(
     '%s has a key of another folder, class or form, and fails',
@@ -185,11 +186,11 @@ describe('jarvis/module-qualified-names', () => {
       expect(messagesFor(diagnostics, file, RULE).at(0)).toEndWith(
         'See the `deep-modules` skill, topic `effect.md`.'
       )
-    expect(TOPIC).toContain('`jarvis/module-qualified-names`')
+    expect(TOPIC).toContain('`operator/module-qualified-names`')
   })
 })
 
-describe('jarvis/module-qualified-names, in a project with an unscoped name', () => {
+describe('operator/module-qualified-names, in a project with an unscoped name', () => {
   test('the key starts with the package name', async () => {
     const project = await consumerProject({
       config: spreadConfig(),
@@ -199,7 +200,10 @@ describe('jarvis/module-qualified-names, in a project with an unscoped name', ()
           'ServerChat',
           'cerebro/modules/chat/ServerChat'
         ),
-        'src/modules/auth/main.ts': service('Auth', 'jarvis/modules/auth/Auth'),
+        'src/modules/auth/main.ts': service(
+          'Auth',
+          'operator/modules/auth/Auth'
+        ),
       },
     })
     const diagnostics = await lint(project)

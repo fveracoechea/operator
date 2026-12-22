@@ -9,11 +9,11 @@ Build the object in separate statements, and add the property only when it is pr
 
 ```ts
 // Wrong
-const request = { url, ...(token ? { token } : {}) };
+const request = {url, ...(token ? {token} : {})}
 
 // Right
-const request: Request = { url };
-if (token) request.token = token;
+const request: Request = {url}
+if (token) request.token = token
 ```
 
 ## `anti-slop/no-reduce-accumulator-copy`
@@ -23,8 +23,11 @@ Mutate a fresh accumulator that the reducer owns, or use a loop, `Map`, or `flat
 
 ```ts
 // Wrong
-const byId = items.reduce((all, item) => Object.assign({}, all, { [item.id]: item }), {});
+const byId = items.reduce(
+  (all, item) => Object.assign({}, all, {[item.id]: item}),
+  {}
+)
 
 // Right
-const byId = new Map(items.map((item) => [item.id, item]));
+const byId = new Map(items.map(item => [item.id, item]))
 ```

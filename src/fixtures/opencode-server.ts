@@ -10,14 +10,14 @@ import {Files} from '../lib/files.ts'
 import {GitTest} from '../lib/git-test.ts'
 import {OpencodeTest} from '../lib/opencode-test.ts'
 import {Workflow} from '../modules/workflow/main.ts'
-import {jarvisPlugin} from '../opencode-server.ts'
+import {operatorPlugin} from '../opencode-server.ts'
 
 export type Request = Parameters<TestLLM.Responder>[0]
 export type Response = ReturnType<TestLLM.Responder>
 
 /** What OpenCode hands the Plugin's `setup`. */
 export type PluginContext = Parameters<
-  ReturnType<typeof jarvisPlugin>['setup']
+  ReturnType<typeof operatorPlugin>['setup']
 >[0]
 
 export const REPORT = 'comment_sicko_report'
@@ -43,7 +43,7 @@ export interface ServeInput {
  * The variables the Plugin reads before the process's own: the API key as the
  * Model Source, since the fake model stands in for the `anthropic` provider.
  */
-const ENVIRONMENT = {JARVIS_MODEL_SOURCE: 'api-key'}
+const ENVIRONMENT = {OPERATOR_MODEL_SOURCE: 'api-key'}
 
 /**
  * The input of a stand-in tool, a shape OpenCode's own `write` and `edit`
@@ -88,7 +88,7 @@ export const project = Effect.fn('OpencodeServerTest.project')(function* () {
 })
 
 /**
- * A real OpenCode on the fake model with jarvis's server part loaded, as a
+ * A real OpenCode on the fake model with operator's server part loaded, as a
  * developer's OpenCode loads it with the `options` of its `plugins` entry,
  * waiting until its agents are registered for `directory`.
  */
@@ -111,7 +111,7 @@ export const serve = Effect.fn('OpencodeServerTest.serve')(function* (
   const logger = Logger.make(({logLevel, message}) => {
     logged.push({level: logLevel, message: String(message)})
   })
-  const plugin = jarvisPlugin({
+  const plugin = operatorPlugin({
     layer: Layer.mergeAll(
       Logger.layer([logger]),
       ConfigProvider.layerAdd(ConfigProvider.fromUnknown(environment), {
@@ -141,7 +141,7 @@ export const serve = Effect.fn('OpencodeServerTest.serve')(function* (
           ),
       }),
       {
-        id: 'jarvis-server-test-skills',
+        id: 'operator-server-test-skills',
         effect: context =>
           Effect.gen(function* () {
             yield* context.tool.transform(editor => {

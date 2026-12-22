@@ -42,7 +42,7 @@ function targetOf(flags: TargetFlags) {
 }
 
 /**
- * `jarvis workflow adr-review`: the ADR review of the working tree or a pull
+ * `operator workflow adr-review`: the ADR review of the working tree or a pull
  * request, which exits 1 when the review fails or did not complete, and never
  * posts from its flags.
  */

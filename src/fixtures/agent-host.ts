@@ -153,7 +153,7 @@ export const review = Effect.fn('AgentHostTest.review')(function* (
     .pipe(
       Effect.provideService(AgentHost.CreateHost, model.create),
       Effect.provideService(AgentHost.Skills, [skills]),
-      Effect.provideService(AgentHost.Logs, `${cwd}/.jarvis/agent-sessions`),
+      Effect.provideService(AgentHost.Logs, `${cwd}/.operator/agent-sessions`),
       Effect.provideService(DomainSpecificAgents.Directory, agents),
       Effect.provideService(
         DomainSpecificAgents.Profile,

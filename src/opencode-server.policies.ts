@@ -29,7 +29,7 @@ const POLICIES = [...SHELL_POLICIES, 'adr-gate', ...CHECK_POLICIES] as const
 const RETIRED = 'format-on-save'
 
 const RETIRED_NOTE =
-  "format-on-save is gone from the plugin; set OpenCode's formatter config instead, as https://github.com/terzo-ai/jarvis/blob/main/docs/opencode-setup.md sets out"
+  "format-on-save is gone from the plugin; set OpenCode's formatter config instead, as https://github.com/fveracoechea/operator/blob/main/docs/opencode-setup.md sets out"
 
 const decodeDisable = Schema.decodeUnknownOption(
   Schema.Array(Schema.Literals([...POLICIES, RETIRED]))
@@ -54,12 +54,12 @@ const disabledPolicies = Effect.fn('OpencodeServer.disabledPolicies')(
     const names = decodeDisable(disable)
     if (Option.isNone(names)) {
       yield* Effect.logWarning(
-        `jarvis: options.disable must be an array of ${POLICIES.join(', ')}; got ${jsonOf(disable)}, so every policy stays on`
+        `operator: options.disable must be an array of ${POLICIES.join(', ')}; got ${jsonOf(disable)}, so every policy stays on`
       )
       return new Set<string>()
     }
     if (names.value.includes(RETIRED))
-      yield* Effect.logInfo(`jarvis: ${RETIRED_NOTE}`)
+      yield* Effect.logInfo(`operator: ${RETIRED_NOTE}`)
     return new Set<string>(names.value)
   }
 )
@@ -110,7 +110,7 @@ interface FindingsInput {
 /**
  * The findings of each check Policy that is on, as the text to add to the tool
  * result, where a check that cannot run or dies is logged and a call whose
- * arguments are not the shape jarvis supports dies, with every check off too,
+ * arguments are not the shape operator supports dies, with every check off too,
  * so an upstream change fails at one place.
  */
 const findings = Effect.fn('OpencodeServer.findings')(function* (
@@ -130,7 +130,7 @@ const findings = Effect.fn('OpencodeServer.findings')(function* (
         Effect.catch(error =>
           Effect.as(
             Effect.logWarning(
-              `jarvis: ${policy}: could not check: ${error.message}`
+              `operator: ${policy}: could not check: ${error.message}`
             ),
             ''
           )
@@ -138,7 +138,7 @@ const findings = Effect.fn('OpencodeServer.findings')(function* (
         Effect.catchDefect(defect =>
           Effect.as(
             Effect.logWarning(
-              `jarvis: ${policy}: could not check: ${String(defect)}`
+              `operator: ${policy}: could not check: ${String(defect)}`
             ),
             ''
           )
@@ -225,7 +225,7 @@ export async function applyPolicies(input: PluginInput) {
         if (Option.isNone(loaded))
           await runtime.runPromise(
             Effect.logWarning(
-              `jarvis: adr-gate: a skill call's input names no skill: ${jsonOf(event.input)}, so it grants nothing`
+              `operator: adr-gate: a skill call's input names no skill: ${jsonOf(event.input)}, so it grants nothing`
             )
           )
         if (
@@ -257,7 +257,7 @@ export async function applyPolicies(input: PluginInput) {
     })().catch(async (error: unknown) => {
       if (events.signal.aborted) return
       await runtime.runPromise(
-        Effect.logWarning('jarvis: session.deleted: stopped listening', error)
+        Effect.logWarning('operator: session.deleted: stopped listening', error)
       )
     })
   return () => {

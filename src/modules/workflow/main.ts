@@ -33,7 +33,7 @@ import {
   HandOff,
   Records,
   Steps,
-  jarvisFolder,
+  operatorFolder,
 } from './settings.ts'
 import {StepRecords} from './step-records/main.ts'
 
@@ -57,7 +57,7 @@ export interface WorkflowDefinition<
  * run folder and end with `HandedOff` at the Step a hand-off leaves to a later
  * job, which never resumes, `start` runs or continues one from a Command's
  * runner flags and ends with none after it printed that Step and the run
- * folder, and `spawn` runs a Workflow as its own `jarvis` process.
+ * folder, and `spawn` runs a Workflow as its own `operator` process.
  */
 export interface WorkflowShape {
   readonly step: <S extends Codec, E, R>(
@@ -84,12 +84,12 @@ export interface WorkflowShape {
 }
 
 export class Workflow extends Context.Service<Workflow, WorkflowShape>()(
-  'jarvis/modules/workflow/Workflow'
+  'operator/modules/workflow/Workflow'
 ) {
   static readonly layerNoDeps = Layer.effect(this, make)
   static readonly layer = this.layerNoDeps.pipe(
     Layer.provide([
-      StepRecords.layerIn(Effect.map(Directory, jarvisFolder)),
+      StepRecords.layerIn(Effect.map(Directory, operatorFolder)),
       Git.layer,
     ])
   )

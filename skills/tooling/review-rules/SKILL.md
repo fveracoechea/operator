@@ -1,11 +1,11 @@
 ---
 name: review-rules
-description: Use when you are a jarvis Reviewer that reports findings on a change, or when you change how a Reviewer reports its findings.
+description: Use when you are an operator Reviewer that reports findings on a change, or when you change how a Reviewer reports its findings.
 ---
 
 # Review rules
 
-These rules apply to every Reviewer of jarvis's code-review Workflow.
+These rules apply to every Reviewer of operator's code-review Workflow.
 Your instructions give your scope, your checks, your category list and the name of your report tool. This skill gives the inputs, the evidence bar, the tiers, the report's fields, the citations and the voice.
 The Workflow renders each finding as one inline comment, so write content and never layout.
 

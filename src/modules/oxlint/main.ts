@@ -58,18 +58,18 @@ export interface OxlintShape {
 
 /**
  * A project's oxlint: its config, read the way oxlint itself resolves it, the
- * `settings.jarvis` Layout the config file sets, the version it pins against
+ * `settings.operator` Layout the config file sets, the version it pins against
  * the reviewed and the latest one, and the rule changes of the releases
  * between, which the oxlint-release-reader reads and `render` checks and
  * merges.
  */
 export class Oxlint extends Context.Service<Oxlint, OxlintShape>()(
-  'jarvis/modules/oxlint/Oxlint'
+  'operator/modules/oxlint/Oxlint'
 ) {
   static readonly configFiles = CONFIG_FILES
   static readonly layerNoDeps = Layer.effect(this, make)
   static readonly layer = this.layerNoDeps.pipe(
-    // oxlint-disable-next-line effecttsgo/unstable-api-usage -- effect/http is unstable as effect/cli is, and jarvis pins effect exactly
+    // oxlint-disable-next-line effecttsgo/unstable-api-usage -- effect/http is unstable as effect/cli is, and operator pins effect exactly
     Layer.provide([Project.layer, FetchHttpClient.layer])
   )
   static readonly ReleasesUrl = ReleasesUrl

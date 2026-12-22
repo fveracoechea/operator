@@ -10,7 +10,7 @@ import {
   spreadConfig,
 } from '../../fixtures/lint-project.ts'
 
-const CALLERS = 'jarvis(caller-imports)'
+const CALLERS = 'operator(caller-imports)'
 
 const LAYOUT = {
   callerRoots: ['src/commands', 'src/hooks', 'src/workflows'],
@@ -60,7 +60,7 @@ const CASES: [string, string, string | undefined][] = [
   ['src/commands/structure.test.ts', './structure', undefined],
 ]
 
-describe('jarvis/caller-imports', () => {
+describe('operator/caller-imports', () => {
   let diagnostics: Diagnostic[] = []
 
   beforeAll(async () => {
@@ -73,7 +73,7 @@ describe('jarvis/caller-imports', () => {
     for (const [file, specifier] of CASES)
       files[file] = `${files[file] ?? ''}import '${specifier}'\n`
     const project = await consumerProject({
-      config: spreadConfig({settings: {jarvis: LAYOUT}}),
+      config: spreadConfig({settings: {operator: LAYOUT}}),
       files,
     })
     diagnostics = await lint(project)
@@ -106,7 +106,7 @@ describe('jarvis/caller-imports', () => {
 
   test('a bare import of a caller root or a Workflow root fails as its index file does', async () => {
     const project = await consumerProject({
-      config: spreadConfig({settings: {jarvis: LAYOUT}}),
+      config: spreadConfig({settings: {operator: LAYOUT}}),
       files: {
         'src/commands/index.ts': 'export const commands = 1\n',
         'src/workflows/index.ts': 'export const workflows = 1\n',
@@ -131,7 +131,7 @@ describe('jarvis/caller-imports', () => {
 
   test('a type import of a caller fails as a value import does', async () => {
     const project = await consumerProject({
-      config: spreadConfig({settings: {jarvis: LAYOUT}}),
+      config: spreadConfig({settings: {operator: LAYOUT}}),
       files: {
         'src/commands/structure.ts':
           'export interface Flags {\n  json: boolean\n}\n',
@@ -161,6 +161,6 @@ describe('jarvis/caller-imports', () => {
       )
     expect(
       await Bun.file('skills/tooling/deep-modules/module-shape.md').text()
-    ).toContain('`jarvis/caller-imports`')
+    ).toContain('`operator/caller-imports`')
   })
 })

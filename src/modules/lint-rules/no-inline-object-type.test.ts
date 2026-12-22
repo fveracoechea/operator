@@ -14,7 +14,7 @@ import {
 } from '../../fixtures/lint-project.ts'
 import {PackageRoot} from '../../lib/package-root.ts'
 
-const RULE = 'jarvis(no-inline-object-type)'
+const RULE = 'operator(no-inline-object-type)'
 
 const TOPIC = readFileSync(
   join(PackageRoot.path, 'skills/tooling/deep-modules/interface-design.md'),
@@ -54,7 +54,7 @@ const FILES: Record<string, string> = {
   ].join('\n'),
 }
 
-describe('jarvis/no-inline-object-type', () => {
+describe('operator/no-inline-object-type', () => {
   let diagnostics: Diagnostic[] = []
   let fixed: Record<string, string> = {}
 
@@ -103,6 +103,6 @@ describe('jarvis/no-inline-object-type', () => {
     expect(messagesFor(diagnostics, 'src/function.ts', RULE).at(0)).toEndWith(
       'See the `deep-modules` skill, topic `interface-design.md`.'
     )
-    expect(TOPIC).toContain('`jarvis/no-inline-object-type`')
+    expect(TOPIC).toContain('`operator/no-inline-object-type`')
   })
 })

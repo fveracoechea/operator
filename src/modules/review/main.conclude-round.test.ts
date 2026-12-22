@@ -61,7 +61,7 @@ describe('Review.concludeRound, with text from Step Records', () => {
             head: HEAD,
             author: 'fveracoechea',
           },
-          context: {run: 7, bot: 'jarvis[bot]', approval: true},
+          context: {run: 7, bot: 'operator[bot]', approval: true},
         })
         const body = outcome._tag === 'Review' ? outcome.review.body : ''
         expect(body).toContain(`: ${PLAIN}`)
@@ -115,7 +115,7 @@ describe('Review.concludeRound, on a Round posted after the plan ran', () => {
             head: HEAD,
             author: 'fveracoechea',
           },
-          context: {run: 7, bot: 'jarvis[bot]', approval: true},
+          context: {run: 7, bot: 'operator[bot]', approval: true},
         })
         const {message, body} =
           outcome._tag === 'Refusal' ? outcome : {message: '', body: ''}
@@ -158,7 +158,7 @@ describe('Review.concludeRound, on a body past what GitHub takes', () => {
             {reviewer: 'review-performance', reason: 'x'.repeat(70_000)},
           ],
           live: {state: NO_ROUND, head: HEAD, author: 'fveracoechea'},
-          context: {run: 7, bot: 'jarvis[bot]', approval: true},
+          context: {run: 7, bot: 'operator[bot]', approval: true},
         })
         const body = outcome._tag === 'Review' ? outcome.review.body : ''
         expect(body.length).toBeGreaterThan(0)
@@ -190,7 +190,7 @@ describe('Review.concludeRound, with the triggers the publish read live', () => 
               {path: '.github/workflows/ci.yml', reason: 'changes a workflow'},
             ],
           },
-          context: {run: 7, bot: 'jarvis[bot]', approval: true},
+          context: {run: 7, bot: 'operator[bot]', approval: true},
         })
         expect(outcome).toMatchObject({
           _tag: 'Review',
@@ -255,7 +255,7 @@ describe('Review.concludeRound, on a finding whose thread the bot resolved', () 
             head: HEAD,
             author: 'fveracoechea',
           },
-          context: {run: 7, bot: 'jarvis[bot]', approval: true},
+          context: {run: 7, bot: 'operator[bot]', approval: true},
         })
         const posted =
           outcome._tag === 'Review' ? outcome.review : {body: '', comments: []}

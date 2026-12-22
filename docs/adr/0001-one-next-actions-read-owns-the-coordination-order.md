@@ -26,18 +26,18 @@ Agents invoke the named CLI operations rather than keep a separate schedule or p
 
 Assignment rows keep these ten actions because worker kinds govern work inside a launch, not the SuperAgent's decisions:
 
-| Action | Reasons |
-| --- | --- |
-| `ready_assignment` | `assignment_ready` |
-| `answer_question` | `question_open` |
-| `review_report` | `report_submitted` |
-| `resume_pr_feedback` | `pr_feedback`, `ci_failed`, `pr_relay_blocked` |
-| `replace_worker` | `launch_failed`, `launch_abandoned`, `worker_interrupted`, `handoff_failed` |
-| `worker_attention` | `worker_idle`, `follow_up_returned` |
-| `person_decision` | `cleanup_unlanded_work`, `cleanup_resource_mismatch`, `question_awaiting_person` |
-| `clean_up` | `cleanup_failed`, `cleanup_stopped`, `pr_closed` |
-| `wait` | `launch_starting`, `kind_handoff`, `assignment_active`, `dependencies_pending`, `running_cap_reached`, `cleanup_running`, `pr_parked` |
-| `ended` | `assignment_ended` |
+| Action               | Reasons                                                                                                                               |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `ready_assignment`   | `assignment_ready`                                                                                                                    |
+| `answer_question`    | `question_open`                                                                                                                       |
+| `review_report`      | `report_submitted`                                                                                                                    |
+| `resume_pr_feedback` | `pr_feedback`, `ci_failed`, `pr_relay_blocked`                                                                                        |
+| `replace_worker`     | `launch_failed`, `launch_abandoned`, `worker_interrupted`, `handoff_failed`                                                           |
+| `worker_attention`   | `worker_idle`, `follow_up_returned`                                                                                                   |
+| `person_decision`    | `cleanup_unlanded_work`, `cleanup_resource_mismatch`, `question_awaiting_person`                                                      |
+| `clean_up`           | `cleanup_failed`, `cleanup_stopped`, `pr_closed`                                                                                      |
+| `wait`               | `launch_starting`, `kind_handoff`, `assignment_active`, `dependencies_pending`, `running_cap_reached`, `cleanup_running`, `pr_parked` |
+| `ended`              | `assignment_ended`                                                                                                                    |
 
 Every next-action row carries `next`, which names a command or the decider and question (ADR-0031).
 Review request, message, and source rows remain outside this assignment action set.

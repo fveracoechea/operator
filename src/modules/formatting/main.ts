@@ -21,7 +21,7 @@ export interface FormattingShape {
  * with nothing downloaded and no global folder or environment touched.
  */
 export class Formatting extends Context.Service<Formatting, FormattingShape>()(
-  'jarvis/modules/formatting/Formatting'
+  'operator/modules/formatting/Formatting'
 ) {
   static readonly layer = Layer.effect(this, make)
 }

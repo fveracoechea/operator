@@ -6,7 +6,7 @@ import {Subprocess} from '../../lib/subprocess.ts'
 
 /**
  * One `gh` call: its arguments, the folder whose repo it reads, its stdin, and
- * the variables it runs with on top of jarvis's, such as its own `GH_TOKEN`.
+ * the variables it runs with on top of operator's, such as its own `GH_TOKEN`.
  */
 export interface GhInput {
   readonly cwd: string
@@ -42,4 +42,4 @@ function runGh(input: GhInput) {
  */
 export const Gh = Context.Reference<
   (input: GhInput) => Effect.Effect<GhResult>
->('jarvis/modules/github/Gh', {defaultValue: () => runGh})
+>('operator/modules/github/Gh', {defaultValue: () => runGh})

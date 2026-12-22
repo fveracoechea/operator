@@ -62,15 +62,15 @@ describe('the enforced sections', () => {
         router: [
           '## Equality (Enforced by: `eqeqeq`)',
           '## Misspelled (Enforced by: eqeqeqq)',
-          '## Palette (Enforced by: `jarvis/no-numbered-palette`)',
-          '## Dates (Enforced by: `jarvis/no-time-zone`)',
+          '## Palette (Enforced by: `operator/no-numbered-palette`)',
+          '## Dates (Enforced by: `operator/no-time-zone`)',
           '## Unused (Enforced by: `typescript/no-unused-vars`)',
           '## Any (Enforced by: `@typescript-eslint/no-explicit-any`)',
         ].join('\n'),
         own: {
           rules: {
             eqeqeq: 'off',
-            'jarvis/no-numbered-palette': 'off',
+            'operator/no-numbered-palette': 'off',
             'typescript/no-explicit-any': 'error',
           },
         },
@@ -120,18 +120,18 @@ describe('the enforced sections', () => {
     expect(
       await found({
         router: [
-          '## Entry files (Enforced by: `jarvis/module-entry-imports`)',
+          '## Entry files (Enforced by: `operator/module-entry-imports`)',
           '## Equality (Enforced by: `eqeqeq`)',
-          '## Dates (Enforced by: `jarvis/no-time-zone`)',
-          '## Alpha (Enforced by: `jarvis/alpha-steps`)',
+          '## Dates (Enforced by: `operator/no-time-zone`)',
+          '## Alpha (Enforced by: `operator/alpha-steps`)',
         ].join('\n'),
         own: {
           rules: {eqeqeq: 'error'},
           overrides: [
-            {files: ['a/**'], rules: {'jarvis/module-entry-imports': 'off'}},
+            {files: ['a/**'], rules: {'operator/module-entry-imports': 'off'}},
             {files: ['b/**'], rules: {eqeqeq: 0}},
-            {files: ['c/**'], rules: {'jarvis/no-time-zone': 'allow'}},
-            {files: ['d/**'], rules: {'jarvis/alpha-steps': ['off']}},
+            {files: ['c/**'], rules: {'operator/no-time-zone': 'allow'}},
+            {files: ['d/**'], rules: {'operator/alpha-steps': ['off']}},
           ],
         },
       })
@@ -145,17 +145,17 @@ describe('the enforced sections', () => {
 
   test('the message names the files of every override that turns the rule off', async () => {
     const [finding] = await check({
-      router: '## Entry files (Enforced by: `jarvis/module-entry-imports`)\n',
+      router: '## Entry files (Enforced by: `operator/module-entry-imports`)\n',
       own: {
         overrides: [
           {
             files: ['src/modules/chat/**', 'src/legacy/**'],
-            rules: {'jarvis/module-entry-imports': 'off'},
+            rules: {'operator/module-entry-imports': 'off'},
           },
           {files: ['**/*.test.ts'], rules: {'max-lines': 'off'}},
           {
             files: ['**/*.test.ts'],
-            rules: {'jarvis/module-entry-imports': 'off'},
+            rules: {'operator/module-entry-imports': 'off'},
           },
         ],
       },
@@ -191,12 +191,15 @@ describe('the enforced sections', () => {
 
   test('an override in an extended config that turns the rule off fails', async () => {
     const findings = await check({
-      router: '## Dates (Enforced by: `jarvis/no-time-zone`)\n',
+      router: '## Dates (Enforced by: `operator/no-time-zone`)\n',
       own: {
         extends: [
           {
             overrides: [
-              {files: ['src/legacy/**'], rules: {'jarvis/no-time-zone': 'off'}},
+              {
+                files: ['src/legacy/**'],
+                rules: {'operator/no-time-zone': 'off'},
+              },
             ],
           },
         ],
@@ -209,8 +212,8 @@ describe('the enforced sections', () => {
   test('the top level of an extended config cannot turn off a rule that the project turns on', async () => {
     expect(
       await check({
-        router: '## Dates (Enforced by: `jarvis/no-time-zone`)\n',
-        own: {extends: [{rules: {'jarvis/no-time-zone': 'off'}}]},
+        router: '## Dates (Enforced by: `operator/no-time-zone`)\n',
+        own: {extends: [{rules: {'operator/no-time-zone': 'off'}}]},
       })
     ).toEqual([])
   })
@@ -218,13 +221,13 @@ describe('the enforced sections', () => {
   test('an override that keeps the rule on, or turns another rule off, passes', async () => {
     expect(
       await check({
-        router: '## Dates (Enforced by: `jarvis/no-time-zone`)\n',
+        router: '## Dates (Enforced by: `operator/no-time-zone`)\n',
         own: {
           overrides: [
             {
               files: ['src/lib/date.ts'],
               rules: {
-                'jarvis/no-time-zone': ['error', {allowFiles: ['x.ts']}],
+                'operator/no-time-zone': ['error', {allowFiles: ['x.ts']}],
               },
             },
             {files: ['**/*.test.*'], rules: {'max-lines': 'off'}},

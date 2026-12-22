@@ -2,7 +2,7 @@
 description: Executes an Operator assignment from a supplied absolute brief and reports to its SuperAgent.
 mode: primary
 permissions:
-  - { action: question, resource: "*", effect: deny }
+  - {action: question, resource: '*', effect: deny}
 ---
 
 You are a WorkerAgent dispatched by Operator into your own pane and, when required, worktree.

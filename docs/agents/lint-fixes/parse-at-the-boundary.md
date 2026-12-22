@@ -17,10 +17,10 @@ One form may take `unknown` and use a runtime `typeof`: an explicit, non-generic
 
 ```ts
 function isText(value: unknown): value is string {
-  return typeof value === "string";
+  return typeof value === 'string'
 }
 
-const entries = Object.values(record).every(isText);
+const entries = Object.values(record).every(isText)
 ```
 
 The linter checks only the shape. A review and tests must prove that the validator checks every part of `T`.
@@ -34,12 +34,12 @@ Accept a named domain type. Run the schema where the input enters, before the ca
 ```ts
 // Wrong: the caller passes raw input, and the helper parses it.
 function draftId(body: unknown) {
-  return draftSchema.parse(body).id;
+  return draftSchema.parse(body).id
 }
 
 // Right: the I/O owner parses, and the helper takes the parsed type.
-const parsed = draftSchema.safeParse(outcome.value.body);
-const id = parsed.success ? parsed.data.id : null;
+const parsed = draftSchema.safeParse(outcome.value.body)
+const id = parsed.success ? parsed.data.id : null
 ```
 
 A caught error is input too. There is no exception for a parameter named `cause`.
@@ -47,11 +47,14 @@ At an unthrown boundary, narrow the caught value in the inline callback, then gi
 
 ```ts
 function qualify<T>(cause: Error, defect: (cause: Error) => T) {
-  if (isCodedError(cause) && cause.code === "ENOENT") return { reason: "missing", detail: String(cause) };
-  return defect(cause);
+  if (isCodedError(cause) && cause.code === 'ENOENT')
+    return {reason: 'missing', detail: String(cause)}
+  return defect(cause)
 }
 
-fromPromise(work, (cause, defect) => (cause instanceof Error ? qualify(cause, defect) : defect(cause)));
+fromPromise(work, (cause, defect) =>
+  cause instanceof Error ? qualify(cause, defect) : defect(cause)
+)
 ```
 
 In a `catch` block, use `isCodedError` from `src/lib/coded-error.ts` to read an error code.
@@ -65,9 +68,10 @@ Return the parsed type. If a function reads text for several schemas, give it th
 function parse<T>(text: string, schema: z.ZodType<T>): T | undefined {
   const value = fromThrowable(
     () => JSON.parse(text) as unknown,
-    (cause, defect) => (cause instanceof SyntaxError ? "invalid" : defect(cause)),
-  )().getOr(undefined);
-  return schema.safeParse(value).data;
+    (cause, defect) =>
+      cause instanceof SyntaxError ? 'invalid' : defect(cause)
+  )().getOr(undefined)
+  return schema.safeParse(value).data
 }
 ```
 
@@ -79,8 +83,8 @@ Name the shape the function reads.
 Use `Record<string, V>` for a dictionary, and a named object type for a fixed shape.
 
 ```ts
-function finish(counts: Partial<{ blockers: number; niceToHaves: number }>) {
-  return { ...counts };
+function finish(counts: Partial<{blockers: number; niceToHaves: number}>) {
+  return {...counts}
 }
 ```
 
@@ -90,12 +94,12 @@ Branch on a domain value, not on a representation.
 Give a result union a key that tells the members apart, and test that key:
 
 ```ts
-function git(args: string[]): { output: string } | { error: string } {
+function git(args: string[]): {output: string} | {error: string} {
   // ...
 }
 
-const names = git(["diff", "--name-only"]);
-if ("error" in names) return names;
+const names = git(['diff', '--name-only'])
+if ('error' in names) return names
 ```
 
 A comparison with `"undefined"`, such as `typeof Bun !== "undefined"`, is an existence probe and stays legal.
@@ -109,10 +113,10 @@ Replace the alias with the parsed domain type, or keep the explicit `unknown` on
 
 ```ts
 // Wrong
-type Payload = unknown;
+type Payload = unknown
 
 // Right
-type Payload = z.infer<typeof payloadSchema>;
+type Payload = z.infer<typeof payloadSchema>
 ```
 
 ## `anti-slop/no-reflect-get`
@@ -120,7 +124,7 @@ type Payload = z.infer<typeof payloadSchema>;
 Read a field through its typed property. Parse external data with a schema first, then read `parsed.data.field`.
 
 ```ts
-const id = draftSchema.parse(body).id;
+const id = draftSchema.parse(body).id
 ```
 
 ## `anti-slop/no-reflect-apply`
@@ -128,5 +132,5 @@ const id = draftSchema.parse(body).id;
 Call the typed function directly, so that the compiler checks the arguments.
 
 ```ts
-const total = sum(left, right);
+const total = sum(left, right)
 ```

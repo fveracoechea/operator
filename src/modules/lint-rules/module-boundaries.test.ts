@@ -10,9 +10,9 @@ import {
   spreadConfig,
 } from '../../fixtures/lint-project.ts'
 
-const ROUTE = 'jarvis(no-route-import-in-module)'
-const CLIENT = 'jarvis(no-client-module-entry)'
-const UI = 'jarvis(no-server-functions-in-ui)'
+const ROUTE = 'operator(no-route-import-in-module)'
+const CLIENT = 'operator(no-client-module-entry)'
+const UI = 'operator(no-server-functions-in-ui)'
 
 describe('the module boundary rules, in the default layout', () => {
   let diagnostics: Diagnostic[] = []
@@ -68,12 +68,12 @@ describe('the module boundary rules, in the default layout', () => {
   })
 })
 
-describe('a project with its own layout in settings.jarvis', () => {
+describe('a project with its own layout in settings.operator', () => {
   test('the rules read its modules root and routes root', async () => {
     const project = await consumerProject({
       config: spreadConfig({
         settings: {
-          jarvis: {
+          operator: {
             modulesRoot: 'app/features',
             routesRoot: 'app/pages',
             aliases: {'~/': 'app/'},

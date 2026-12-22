@@ -65,10 +65,10 @@ async function tagAndRelease(version: string): Promise<void> {
     '--title',
     tag,
     '--notes',
-    notes || `\`@terzo-ai/jarvis@${version}\` is on GitHub Packages.`,
+    notes || `\`@fveracoechea/operator@${version}\` is on GitHub Packages.`,
   ])
 
-  console.log(`Published @terzo-ai/jarvis@${version} and cut ${tag}.`)
+  console.log(`Published @fveracoechea/operator@${version} and cut ${tag}.`)
 }
 
 /**

@@ -68,7 +68,7 @@ interface InFolderInput<A, E> {
   readonly body: (folder: string) => Effect.Effect<A, E, Workflow>
 }
 
-/** Runs a test with `.jarvis/` in a fresh folder. */
+/** Runs a test with `.operator/` in a fresh folder. */
 async function inFolder<A, E>(input: InFolderInput<A, E>) {
   const {layer, folder, body} = input
   return EffectTest.runLive({
@@ -82,12 +82,12 @@ async function inFolder<A, E>(input: InFolderInput<A, E>) {
   })
 }
 
-/** The record files under `.jarvis/step-records/`, by name. */
+/** The record files under `.operator/step-records/`, by name. */
 const recordFiles = Effect.fn('WorkflowTest.recordFiles')(function* (
   folder: string
 ) {
   const listed = yield* Subprocess.run({
-    cmd: ['ls', `${folder}/.jarvis/step-records`],
+    cmd: ['ls', `${folder}/.operator/step-records`],
   })
   return listed.stdout.split('\n').filter(name => name !== '')
 })
@@ -97,7 +97,7 @@ function named(runId: string) {
 }
 
 describe('Workflow.run folder', () => {
-  test('writes input.json and result.json under .jarvis/runs, and ignores .jarvis', async () =>
+  test('writes input.json and result.json under .operator/runs, and ignores .operator', async () =>
     inFolder({
       layer: memoryLayer,
       folder: Files.tempFolder,
@@ -109,16 +109,16 @@ describe('Workflow.run folder', () => {
             .pipe(named('r1'))
           const files = yield* Effect.all(
             [
-              Files.readText(`${folder}/.jarvis/runs/r1/input.json`),
-              Files.readText(`${folder}/.jarvis/runs/r1/result.json`),
-              Files.readText(`${folder}/.jarvis/.gitignore`),
+              Files.readText(`${folder}/.operator/runs/r1/input.json`),
+              Files.readText(`${folder}/.operator/runs/r1/result.json`),
+              Files.readText(`${folder}/.operator/.gitignore`),
             ],
             {concurrency: 'unbounded'}
           )
           expect(run).toEqual({
             _tag: 'Finished',
             runId: RunId.make('r1'),
-            folder: `${folder}/.jarvis/runs/r1`,
+            folder: `${folder}/.operator/runs/r1`,
             result: {shout: 'HI'},
           })
           expect(files).toEqual([
@@ -151,7 +151,7 @@ describe('Workflow.run folder', () => {
             .run({definition: noting, input: {word: 'hi'}})
             .pipe(Effect.map(Workflow.finished), named('r1'))
           const note = yield* Files.readText(run.result.shout)
-          expect(run.result.shout).toBe(`${folder}/.jarvis/runs/r1/note.md`)
+          expect(run.result.shout).toBe(`${folder}/.operator/runs/r1/note.md`)
           expect(note).toEqual(Option.some('hi\n'))
         }),
     }))
@@ -167,7 +167,7 @@ describe('Workflow.run folder', () => {
           const first = yield* workflow.run({definition, input: {word: 'a'}})
           const second = yield* workflow.run({definition, input: {word: 'a'}})
           expect(first.runId).not.toBe(second.runId)
-          expect(first.folder).toEndWith(`/.jarvis/runs/${first.runId}`)
+          expect(first.folder).toEndWith(`/.operator/runs/${first.runId}`)
         }),
     }))
 
@@ -245,7 +245,7 @@ describe('Workflow.run folder', () => {
 })
 
 describe('Workflow.layer, Step Records on disk in a git repo', () => {
-  test('writes one file per Step and replays it, since .jarvis ignores itself', async () => {
+  test('writes one file per Step and replays it, since .operator ignores itself', async () => {
     const calls: string[] = []
     await inFolder({
       layer: Workflow.layer,
@@ -311,7 +311,7 @@ describe('Workflow.layer, Step Records on disk in a git repo', () => {
           yield* workflow.run({definition, input: {word: 'hi'}})
           const [name] = yield* recordFiles(folder)
           yield* Files.writeText({
-            path: `${folder}/.jarvis/step-records/${name}`,
+            path: `${folder}/.operator/step-records/${name}`,
             text: '{"not": "a record"}',
           })
           yield* workflow.run({definition, input: {word: 'hi'}})

@@ -3,7 +3,7 @@ import {join} from 'node:path'
 
 const REPO = join(import.meta.dir, '..')
 
-/** The one file that owns jarvis's package root, so it alone may climb. */
+/** The one file that owns operator's package root, so it alone may climb. */
 const PACKAGE_ROOT = 'src/lib/package-root.ts'
 
 const META = /import\.meta\.(?:dirname|dir|url|filename|path)\b/gu

@@ -24,7 +24,7 @@ function scriptLoaderOf(path: string) {
 }
 
 /** The entry name Bun builds a stylesheet from, which no file on disk holds. */
-const SHEET = '/jarvis-comment-sicko/sheet.css'
+const SHEET = '/operator-comment-sicko/sheet.css'
 
 const sheetCode = Effect.fnUntraced(function* (text: string) {
   const built = yield* Effect.promise(() =>

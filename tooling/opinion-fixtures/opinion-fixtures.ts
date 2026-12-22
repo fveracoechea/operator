@@ -32,7 +32,7 @@ type Input = typeof Input.Type
  */
 const ReviewLayer = Context.Reference<
   Layer.Layer<Review, never, DomainSpecificAgents>
->('jarvis/tooling/opinion-fixtures/ReviewLayer', {
+>('operator/tooling/opinion-fixtures/ReviewLayer', {
   defaultValue: () => Review.layer,
 })
 
@@ -250,7 +250,7 @@ function byReviewer(fixtures: readonly Fixture[]) {
 }
 
 /**
- * The API key, as the opinion-fixtures job runs, unless `JARVIS_MODEL_SOURCE`
+ * The API key, as the opinion-fixtures job runs, unless `OPERATOR_MODEL_SOURCE`
  * puts a local run on the developer's subscription.
  */
 const FixtureModelSource = DomainSpecificAgents.modelSourceVariable.pipe(
@@ -279,7 +279,7 @@ const run = Effect.fn('OpinionFixtures.run')(
 
 /**
  * Each Reviewer reviews the flag and pass diffs of its
- * smoke-set opinion in a scratch repo built from this jarvis, with the
+ * smoke-set opinion in a scratch repo built from this operator, with the
  * code-review plan and Reviewer Step under the ci Profile, and a plain judge
  * reads the reports.
  */

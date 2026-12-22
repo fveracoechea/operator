@@ -15,7 +15,7 @@ function withEnv(env: Record<string, string>) {
 
 const modes = Effect.fnUntraced(function* (folder: string) {
   return yield* Effect.forEach(
-    ['jarvis/adr-gate', 'jarvis/adr-gate/s1'],
+    ['operator/adr-gate', 'operator/adr-gate/s1'],
     path =>
       Effect.promise(async () => Bun.file(`${folder}/${path}`).stat()).pipe(
         Effect.map(({mode}) => mode.toString(8).slice(-3))
@@ -72,7 +72,7 @@ describe('the adr-gate grant file', () => {
           yield* hooks.grant('s1')
         }).pipe(withEnv({...env, HOME: home}))
         const kept = yield* Files.exists(
-          `${home}/.local/state/jarvis/adr-gate/s1`
+          `${home}/.local/state/operator/adr-gate/s1`
         )
         expect(kept).toBe(true)
       }),

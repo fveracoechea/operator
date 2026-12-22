@@ -55,7 +55,7 @@ const PUBLISHED =
   '{"_tag":"Published","published":{"url":"https://github.com/o/r/pull/7#pullrequestreview-1","event":"COMMENT","intended":"COMMENT","comments":2,"ownPullRequest":false},"review":"review.md"}'
 
 /**
- * A stand-in for `jarvis`, which writes its arguments to `argv` beside itself
+ * A stand-in for `operator`, which writes its arguments to `argv` beside itself
  * and runs `body` in the folder of the run it continues, `$folder`.
  */
 const fakeCli = Effect.fn('PublishReviewTest.fakeCli')(function* (
@@ -63,16 +63,16 @@ const fakeCli = Effect.fn('PublishReviewTest.fakeCli')(function* (
 ) {
   const bin = yield* Files.tempFolder
   yield* Files.writeText({
-    path: `${bin}/jarvis`,
+    path: `${bin}/operator`,
     text: [
       'printf "%s\\n" "$@" > "$(dirname "$0")/argv"',
       'while [ "$1" != "--continue" ]; do shift; done',
-      'folder="$PWD/.jarvis/runs/$2"',
+      'folder="$PWD/.operator/runs/$2"',
       'mkdir -p "$folder"',
       body,
     ].join('\n'),
   })
-  return {cli: ['bash', `${bin}/jarvis`], argv: `${bin}/argv`}
+  return {cli: ['bash', `${bin}/operator`], argv: `${bin}/argv`}
 })
 
 interface AskedInput {
@@ -85,7 +85,7 @@ interface AskedInput {
 
 /**
  * One prompt in a session whose rules allow every action, waited to its end:
- * it waits for OpenCode to ask the developer, notes whether jarvis ran before
+ * it waits for OpenCode to ask the developer, notes whether operator ran before
  * the answer, and answers with `reply`.
  */
 const converseAsked = Effect.fn('PublishReviewTest.converseAsked')(function* (
@@ -199,7 +199,7 @@ describe('publish_review', () => {
           [
             'code-review posted a review that comments, with 2 inline comments.',
             'Files:',
-            `- ${real}/.jarvis/runs/r1/result.json`,
+            `- ${real}/.operator/runs/r1/result.json`,
           ].join('\n'),
         ])
       }),
@@ -274,7 +274,7 @@ describe('publish_review', () => {
           argv: fake.argv,
         })
         expect(results(context)).toEqual([
-          'jarvis workflow code-review exited with 1: The draft holds no finding cccccccccccc.',
+          'operator workflow code-review exited with 1: The draft holds no finding cccccccccccc.',
         ])
       }),
     }))

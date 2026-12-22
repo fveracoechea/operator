@@ -78,15 +78,15 @@ describe('the ADR grant, on a call the Plugin cannot place', () => {
   test('a skill call whose input names no skill grants nothing and logs a warning', async () =>
     EffectTest.runLive({
       effect: Effect.gen(function* () {
-        const {calls, jarvisLogs} = yield* served({
+        const {calls, operatorLogs} = yield* served({
           skills: ['adr'],
           context: withRenamedSkillInput,
         })
         const ran = yield* calls([skill('adr'), write('docs/adr/0099-new.md')])
         expect(verdicts(ran.outcomes)).toEqual(['ran', 'failed'])
-        expect(jarvisLogs().map(entry => entry.level)).toEqual(['Warn'])
-        expect(jarvisLogs()[0]?.message).toContain(
-          'jarvis: adr-gate: a skill call\'s input names no skill: {"name":"adr"}'
+        expect(operatorLogs().map(entry => entry.level)).toEqual(['Warn'])
+        expect(operatorLogs()[0]?.message).toContain(
+          'operator: adr-gate: a skill call\'s input names no skill: {"name":"adr"}'
         )
       }),
     }))

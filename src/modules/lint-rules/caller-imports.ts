@@ -59,7 +59,7 @@ export const callerImports: Rule = {
     messages: {
       module: `A module never imports a caller, such as \`{{specifier}}\`, because callers import modules. Move what both need into the module. ${POINTER}`,
       caller: `A caller never imports another caller, such as \`{{specifier}}\`. Move what both need into a module, and let the export target pass one caller to the other. ${POINTER}`,
-      workflow: `Only the entries that \`workflowCallers\` in \`settings.jarvis\` lists import a Workflow, such as \`{{specifier}}\`, and pass it to the Command or tool that runs it. ${POINTER}`,
+      workflow: `Only the entries that \`workflowCallers\` in \`settings.operator\` lists import a Workflow, such as \`{{specifier}}\`, and pass it to the Command or tool that runs it. ${POINTER}`,
     },
     schema: [],
   },

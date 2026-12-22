@@ -1,21 +1,21 @@
 {
-  "name": "@terzo-ai/jarvis",
-  "version": "3.0.0",
-  "description": "Centralized utilities, scripts, and agent skills for the Terzo Frontend team",
+  "name": "@fveracoechea/operator",
+  "version": "3.2.0",
+  "description": "Personal agent tooling: Workflows on an embedded OpenCode host, Domain-specific Agents, Policies, skills and the deep-module Oxlint rules",
   "private": false,
   "type": "module",
-  "author": "Terzo AI",
-  "license": "UNLICENSED",
+  "author": "Francisco Veracoechea",
+  "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/terzo-ai/jarvis.git"
+    "url": "git+https://github.com/fveracoechea/operator.git"
   },
   "publishConfig": {
     "registry": "https://npm.pkg.github.com",
     "access": "restricted"
   },
   "reviewed-oxlint-version": "1.96.0",
-  "jarvis": {
+  "operator": {
     "structure": {
       "exempt": [
         "repos/**",
@@ -64,7 +64,7 @@
     }
   },
   "bin": {
-    "jarvis": "./src/bin.ts"
+    "operator": "./src/bin.ts"
   },
   "exports": {
     "./server": {

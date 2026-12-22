@@ -13,7 +13,7 @@ import {
 } from '../../fixtures/lint-project.ts'
 import {PackageRoot} from '../../lib/package-root.ts'
 
-const RULE = 'jarvis(form-options-owner)'
+const RULE = 'operator(form-options-owner)'
 
 const TOPIC = readFileSync(
   join(PackageRoot.path, 'skills/tooling/deep-modules/sub-modules.md'),
@@ -34,7 +34,7 @@ function hookForm(source: string) {
   return `import {useForm} from '${source}'\nexport const form = useForm({defaultValues: {email: ''}})\n`
 }
 
-describe('jarvis/form-options-owner, in the default layout', () => {
+describe('operator/form-options-owner, in the default layout', () => {
   let diagnostics: Diagnostic[] = []
 
   beforeAll(async () => {
@@ -131,14 +131,16 @@ describe('jarvis/form-options-owner, in the default layout', () => {
       expect(messagesFor(diagnostics, file, RULE).at(0)).toEndWith(
         'See the `deep-modules` skill, topic `sub-modules.md`.'
       )
-    expect(TOPIC).toContain('`jarvis/form-options-owner`')
+    expect(TOPIC).toContain('`operator/form-options-owner`')
   })
 })
 
-describe('jarvis/form-options-owner, in a layout from settings.jarvis', () => {
+describe('operator/form-options-owner, in a layout from settings.operator', () => {
   test('the group lives below the project modules root', async () => {
     const project = await consumerProject({
-      config: spreadConfig({settings: {jarvis: {modulesRoot: 'app/features'}}}),
+      config: spreadConfig({
+        settings: {operator: {modulesRoot: 'app/features'}},
+      }),
       files: {
         'app/features/contacts/form-options.ts': GROUP,
         'src/modules/contacts/form-options.ts': GROUP,

@@ -47,7 +47,7 @@ Strength: opinion
 
 A data transform is a named, tested selector in the `selectors` group of the feature that owns the data, typed against wire shapes.
 The group starts as `selectors.ts` and becomes `selectors/main.ts` on its second file, and callers outside the feature read it as `Feature.selectors.x`.
-`jarvis/named-select` reports an inline `select`. It does not see a named selector with no test, one that lives in a component file, or one typed against a view model.
+`operator/named-select` reports an inline `select`. It does not see a named selector with no test, one that lives in a component file, or one typed against a view model.
 Evidence: the diff adds a selector with no beside test, defines it in a component file or outside its feature's `selectors`, or types its input as something other than the wire shape.
 Not a finding: a selector in its feature's `selectors.ts` or `selectors/main.ts`, typed against the wire schema, with a beside test.
 Strength: opinion
@@ -56,7 +56,7 @@ Strength: opinion
 
 Every function the code names takes at most one parameter, so a call that passes several values names each one, and a value added later breaks no caller.
 The `deep-modules` skill, topic `interface-design.md`, holds the rule, what it exempts and the examples.
-`jarvis/no-parameter-destructuring` reports a destructured parameter in a named signature. It does not count parameters, so the reviewer judges the count.
+`operator/no-parameter-destructuring` reports a destructured parameter in a named signature. It does not count parameters, so the reviewer judges the count.
 Evidence: the diff adds or changes a named function so that it takes two or more parameters.
 Not a finding: a function that takes one bare value, a function written inline as a call argument, or a callback whose arity someone else fixes.
 Strength: opinion
@@ -92,7 +92,7 @@ Evidence: the diff shows the skeleton or an empty state again when a filter, pag
 Not a finding: the first load of a surface.
 Strength: opinion
 
-## Read with a suspending query (Enforced by: `jarvis/suspending-query`)
+## Read with a suspending query (Enforced by: `operator/suspending-query`)
 
 The lint message says how: a read that must not suspend keeps its hook with a disable that states the reason.
 

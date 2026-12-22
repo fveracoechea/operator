@@ -106,7 +106,7 @@ export function changesetFile(
 
   return [
     '---',
-    "'@terzo-ai/jarvis': patch",
+    "'@fveracoechea/operator': patch",
     '---',
     '',
     `\`skills/vendor\` resynced from the manifest: ${slugs}.`,

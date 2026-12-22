@@ -2,12 +2,12 @@ import {mkdtempSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join, resolve} from 'node:path'
 
-/** The jarvis checkout, whose `package.json` names the bin and the exports. */
+/** The operator checkout, whose `package.json` names the bin and the exports. */
 export const REPO = resolve(import.meta.dir, '../..')
 
 interface Manifest {
   version: string
-  bin: {jarvis: string}
+  bin: {operator: string}
 }
 
 /** The manifest of this checkout, read fresh so a test never trusts a copy. */
@@ -29,15 +29,15 @@ interface RunOptions {
 }
 
 /**
- * Runs `jarvis` the way a Consumer Project does, through the file that
- * `bin.jarvis` names, so the test follows the bin wherever it moves.
+ * Runs `operator` the way a Consumer Project does, through the file that
+ * `bin.operator` names, so the test follows the bin wherever it moves.
  */
-export async function jarvis(
+export async function operator(
   args: string[],
   options: RunOptions = {}
 ): Promise<Run> {
   const {bin} = await manifest()
-  return spawn(['bun', join(REPO, bin.jarvis), ...args], options)
+  return spawn(['bun', join(REPO, bin.operator), ...args], options)
 }
 
 /** Runs any program to the end and keeps both of its streams. */
@@ -65,7 +65,7 @@ export async function spawn(
 
 /** A throwaway project holding `files`, outside this checkout. */
 export async function project(files: Record<string, string>) {
-  const root = mkdtempSync(join(tmpdir(), 'jarvis-contract-'))
+  const root = mkdtempSync(join(tmpdir(), 'operator-contract-'))
   await Promise.all(
     Object.entries(files).map(async ([path, text]) =>
       Bun.write(join(root, path), text)

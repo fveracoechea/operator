@@ -11,7 +11,7 @@ const INSTALL_MS = 180_000
 
 /**
  * A git Consumer Project with the tarball `bun pm pack` writes for this
- * checkout installed, so its `node_modules/.bin/jarvis` is the packed bin.
+ * checkout installed, so its `node_modules/.bin/operator` is the packed bin.
  */
 const installedConsumer = Effect.fn('CliTest.installedConsumer')(function* () {
   const work = yield* GitTest.repo([])
@@ -22,8 +22,8 @@ const installedConsumer = Effect.fn('CliTest.installedConsumer')(function* () {
   })
   return yield* GitTest.repo([
     `printf '{"name":"consumer","type":"module","private":true}\\n' > package.json`,
-    `bun add --dev --exact '${work}/terzo-ai-jarvis-${version}.tgz' --ignore-scripts`,
-    "printf 'node_modules/\\n.jarvis/\\n' > .gitignore",
+    `bun add --dev --exact '${work}/fveracoechea-operator-${version}.tgz' --ignore-scripts`,
+    "printf 'node_modules/\\n.operator/\\n' > .gitignore",
     "printf '# Consumer\\n' > README.md",
     'git add -A',
     'git commit -q -m init',
@@ -63,7 +63,7 @@ async function loaded(entry: string) {
   return [...seen].map(href => href.slice(root.href.length))
 }
 
-describe('the jarvis bin', () => {
+describe('the operator bin', () => {
   test('answers a Hook as src/cli.ts does', async () =>
     EffectTest.runLive({
       effect: Effect.gen(function* () {
@@ -143,16 +143,16 @@ describe('the jarvis bin', () => {
     }))
 })
 
-describe('the jarvis bin, installed from the packed tarball', () => {
+describe('the operator bin, installed from the packed tarball', () => {
   test(
-    'runs jarvis workflow, which only src/cli.ts serves',
+    'runs operator workflow, which only src/cli.ts serves',
     async () =>
       EffectTest.runLive({
         effect: Effect.gen(function* () {
           const cwd = yield* installedConsumer()
           const run = yield* Subprocess.run({
             cmd: [
-              `${cwd}/node_modules/.bin/jarvis`,
+              `${cwd}/node_modules/.bin/operator`,
               'workflow',
               'comment-cleanup',
               '--paths',
@@ -169,7 +169,7 @@ describe('the jarvis bin, installed from the packed tarball', () => {
           expect(summary).toBe(
             'comment-cleanup deleted 0 comments (0 -> 0 comment lines in 0 files), skipped 0 and flagged 0 symbols; the patch is in patch.diff.'
           )
-          expect(folder).toEndWith('/.jarvis/runs/packed')
+          expect(folder).toEndWith('/.operator/runs/packed')
         }),
       }),
     INSTALL_MS

@@ -1,11 +1,11 @@
 # Code style
 
-Read this before you write or review code in jarvis.
+Read this before you write or review code in operator.
 Each line names the skill, topic or doc for one task, and the skill holds the rules.
 
 ## Name things from the domain
 
-Jarvis uses Domain-Driven Design for its strategic half.
+Operator uses Domain-Driven Design for its strategic half.
 
 - `GLOSSARY.md` is the Ubiquitous Language. Name a type, a function and a module with its terms, and add a term there before you use a new one.
 - Naming a module by its subdomain, or decoding a foreign model in an Anti-Corruption Layer: `/deep-modules`, topic `domain-driven-design.md`.
@@ -21,7 +21,7 @@ Jarvis uses Domain-Driven Design for its strategic half.
 - Sorting, filtering or looping over an array, a Set, a Map or an object: `/collections-and-iteration`.
 - Writing or editing a comment: `/no-comments`.
 - Fixing a lint error whose obvious fix is wrong: `/lint-fixing`.
-- Writing or changing an oxlint rule in the `jarvis` plugin: `/lint-fixing`, and Oxc's docs at https://oxc.rs/llms.txt.
+- Writing or changing an oxlint rule in the `operator` plugin: `/lint-fixing`, and Oxc's docs at https://oxc.rs/llms.txt.
 - Recording a decision, or changing code an ADR in `docs/adr/` covers: `/adr`.
 - Reviewing code, or citing a team opinion: `/engineering-opinions`.
 - Changing what a Reviewer reports in its findings: `/review-rules`.

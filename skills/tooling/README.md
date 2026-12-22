@@ -19,5 +19,5 @@ The `add-screenshots` skill also sets `disable-model-invocation: true`, because 
 - **[engineering-opinions](./engineering-opinions/SKILL.md)** - Use when you write or review code against the team's engineering opinions, or cite a team opinion in a review finding.
 - **[lint-fixing](./lint-fixing/SKILL.md)** - Use when a lint error or warning has a gotcha the obvious fix misses: `complexity`, `max-lines`, `import/no-namespace`, `promise-function-async`, `switch-exhaustiveness-check`, `no-unsafe-type-assertion`, `unbound-method`, `no-abusive-eslint-disable`, or a React Compiler bailout.
 - **[no-comments](./no-comments/SKILL.md)** - Use before writing or editing a comment in any code, when the user wants comments cut, or when auditing a Comment Sicko report.
-- **[review-rules](./review-rules/SKILL.md)** - Use when you are a jarvis Reviewer that reports findings on a change, or when you change how a Reviewer reports its findings.
+- **[review-rules](./review-rules/SKILL.md)** - Use when you are an operator Reviewer that reports findings on a change, or when you change how a Reviewer reports its findings.
 - **[unit-testing](./unit-testing/SKILL.md)** - Use when you write, change or review a unit test, decide whether a file needs one, or when a review reports a mutation testing survivor.

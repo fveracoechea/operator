@@ -120,7 +120,7 @@ describe('Review.publish', () => {
           .pipe(Effect.flip)
         expect(error).toEqual(new HeadMoved({number: 7, reviewed, head: HEAD}))
         expect(error.message).toBe(
-          'Pull request #7 is now at c0ffee5, and the draft reviewed aaaaaaa, so nothing was posted. Run the review again: jarvis workflow code-review --pr 7 --records fresh'
+          'Pull request #7 is now at c0ffee5, and the draft reviewed aaaaaaa, so nothing was posted. Run the review again: operator workflow code-review --pr 7 --records fresh'
         )
         expect(posted).toEqual([])
       }),

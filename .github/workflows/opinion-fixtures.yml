@@ -1,11 +1,11 @@
 # Runs the smoke set of opinion fixtures through the Reviewers on OpenCode, on
-# a jarvis pull request that changes a Reviewer agent file, a skill or the
+# an operator pull request that changes a Reviewer agent file, a skill or the
 # Reviewer Step code. Each run calls the model, so only the opinion-fixtures
 # label starts it.
 #
 # tooling/opinion-fixtures/smoke-set/ holds one flag diff and one pass diff
 # for each opinion-based Reviewer. Each Reviewer gets a scratch repo whose base
-# is what sync-skills installs from this pull request's jarvis, plus its base
+# is what sync-skills installs from this pull request's operator, plus its base
 # diff, and it reviews each diff with the code-review plan and Reviewer Step
 # under the ci Profile. A miss gets a second attempt, and a fixture passes on
 # any hit. A design-system-gap finding written as a blocker fails its fixture.
@@ -57,7 +57,7 @@ jobs:
       - name: Restore the Step Records of earlier attempts
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: .jarvis/step-records
+          path: .operator/step-records
           key: opinion-fixtures-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: opinion-fixtures-${{ github.run_id }}-
 
@@ -70,7 +70,7 @@ jobs:
       - name: Write the job summary
         if: '!cancelled()'
         env:
-          REPORT: .jarvis/runs/${{ github.run_id }}-${{ github.run_attempt }}/report.md
+          REPORT: .operator/runs/${{ github.run_id }}-${{ github.run_attempt }}/report.md
         run: |
           if [ -f "$REPORT" ]; then
             cat "$REPORT" >>"$GITHUB_STEP_SUMMARY"
@@ -82,7 +82,7 @@ jobs:
         if: '!cancelled()'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: .jarvis/step-records
+          path: .operator/step-records
           key: opinion-fixtures-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Upload the run
@@ -91,9 +91,9 @@ jobs:
         with:
           name: opinion-fixtures-${{ github.run_attempt }}
           path: |
-            .jarvis/runs/${{ github.run_id }}-${{ github.run_attempt }}
-            .jarvis/step-records
-            .jarvis/agent-sessions
+            .operator/runs/${{ github.run_id }}-${{ github.run_attempt }}
+            .operator/step-records
+            .operator/agent-sessions
           if-no-files-found: ignore
           retention-days: 7
           include-hidden-files: true

@@ -1,6 +1,6 @@
 # Migrating modules
 
-A reference for people and coding agents who move Cerebro, or another repo shaped like jarvis, onto the `deep-modules` layout and then onto Effect, one module at a time.
+A reference for people and coding agents who move Cerebro, or another repo shaped like operator, onto the `deep-modules` layout and then onto Effect, one module at a time.
 The `deep-modules` skill holds the rules. This page holds the order of work and the glue that lives only while a repo is half migrated.
 
 - [Part 1: the layout](#part-1-the-layout) applies to any repo, with or without Effect.
@@ -12,8 +12,8 @@ The `deep-modules` skill holds the rules. This page holds the order of work and 
 
 1. Write or update `GLOSSARY.md` with the `domain-modeling` skill, so every feature has a term.
 2. Give each feature one folder, `src/modules/<term>/`, named by its term in kebab case. A feature is a core or supporting subdomain, such as `invoices` or `chat`.
-3. Give each capability one folder too, such as `auth`, `redis` or `upstream`, and list it under `settings.jarvis` in the oxlint config. A capability is a generic subdomain, and it has no glossary term.
-4. Run `jarvis structure`. It reports a module that is neither a term nor a listed capability as `module-name`, and a cycle between modules as `module-cycle`.
+3. Give each capability one folder too, such as `auth`, `redis` or `upstream`, and list it under `settings.operator` in the oxlint config. A capability is a generic subdomain, and it has no glossary term.
+4. Run `operator structure`. It reports a module that is neither a term nor a listed capability as `module-name`, and a cycle between modules as `module-cycle`.
 
 The `deep-modules` skill, topics `finding-features.md` and `domain-driven-design.md`, says which code belongs to which module.
 
@@ -24,7 +24,7 @@ The `deep-modules` skill, topics `finding-features.md` and `domain-driven-design
 - Every other file is private, and callers import only the entry files.
 - `src/lib/` holds only ownerless files that each export one plain object.
 
-A module is on the layout when its callers import only its entry files and `jarvis structure` reports nothing for its folder.
+A module is on the layout when its callers import only its entry files and `operator structure` reports nothing for its folder.
 Move one module per pull request, and leave every other module where it is.
 
 ## Part 2: Effect
@@ -70,7 +70,7 @@ The `deep-modules` skill, topic `effect.md`, has every file of a service module.
 - `main.ts` exports the `Context.Service` class with a named `XShape` and its Layer statics: `layer`, and `layerNoDeps`, `layerTest` or `layer<Variant>` when needed.
 - `make.ts` exports `make`, which yields each dependency once and defines every method in one closure that `satisfies` the shape.
 - The module's `schemas.ts` moves from zod to Effect Schema in the same pull request. A form switches with its feature, through `Schema.toStandardSchemaV1`.
-- Its tests run through an `EffectTest.run` helper with Layers. Jarvis's is `src/lib/effect-test.ts`, and a repo copies it, since nothing ships it to Consumer Projects.
+- Its tests run through an `EffectTest.run` helper with Layers. Operator's is `src/lib/effect-test.ts`, and a repo copies it, since nothing ships it to Consumer Projects.
 
 ### Reach a migrated service from code that is not migrated
 
@@ -126,7 +126,7 @@ The wrapper goes when the code it calls migrates.
 
 A service that grows into sub-modules turns their operations into methods that require nothing with `EffectOperations.provide`, as `effect.md` describes.
 Nothing ships it to Consumer Projects, so a repo copies this file into its own `src/lib/effect-operations.ts`.
-It is the one file that calls `Effect.provideContext`, and `jarvis/provide-at-entry` reports the call in any other file.
+It is the one file that calls `Effect.provideContext`, and `operator/provide-at-entry` reports the call in any other file.
 
 ```ts
 // src/lib/effect-operations.ts

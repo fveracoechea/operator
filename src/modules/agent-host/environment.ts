@@ -9,7 +9,7 @@ import {Redact} from '../../lib/redact.ts'
 const TEST_HOME = 'OPENCODE_TEST_HOME'
 
 /**
- * The process environment the embedded host shares with jarvis: the home
+ * The process environment the embedded host shares with operator: the home
  * OpenCode loads user files from, and the secrets a session log must not keep.
  */
 export const Environment = {

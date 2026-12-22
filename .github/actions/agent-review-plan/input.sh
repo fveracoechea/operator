@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the code-review input that every job of a round passes, from the
-# caller's inputs and the event, and writes it and the jarvis release to $OUT
+# caller's inputs and the event, and writes it and the operator release to $OUT
 # for the post job.
 #
 # A caller input reaches the Workflow as a CI setting only when it differs
@@ -56,7 +56,7 @@ input="$(jq -n -c \
 
 mkdir -p "$OUT"
 printf '%s\n' "$input" >"$OUT/input.json"
-printf '%s\n' "$JARVIS_VERSION" >"$OUT/jarvis-version"
+printf '%s\n' "$OPERATOR_VERSION" >"$OUT/operator-version"
 
 base="$(git merge-base "$HEAD_SHA" "$BASE_SHA" 2>/dev/null || printf '%s' "$BASE_SHA")"
 settings="$(git show "$base:.github/agent-review.json" 2>/dev/null || printf '{}')"

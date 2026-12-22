@@ -1,5 +1,5 @@
 # One agent review round of the code-review Workflow (ADR 0024). Each job
-# runs `jarvis workflow code-review --profile ci` with a Step selection, and
+# runs `operator workflow code-review --profile ci` with a Step selection, and
 # replays every other Step strictly from the Step Records of the jobs before
 # it. A sibling workflow, agent-review-post.yml, posts the round from the
 # default branch once this run completes. A consumer wires two caller files.
@@ -17,7 +17,7 @@
 #         group: agent-review-pr-${{ github.event.pull_request.number }}
 #         cancel-in-progress: true
 #       permissions: {contents: read, pull-requests: read, issues: read, packages: read, checks: read}
-#       uses: terzo-ai/jarvis/.github/workflows/agent-review.yml@main
+#       uses: fveracoechea/operator/.github/workflows/agent-review.yml@main
 #       with:
 #         bot-login: ${{ vars.AGENT_REVIEW_BOT_LOGIN }}
 #         project-context: ...
@@ -30,8 +30,8 @@
 #
 # The jobs keep the trust split:
 #
-# - Plan the round: no secret but the records key. It installs the jarvis release that this
-#   workflow's jarvis names, waits for the project's quality checks on the
+# - Plan the round: no secret but the records key. It installs the operator release that this
+#   workflow's operator names, waits for the project's quality checks on the
 #   head commit, reads the pull request's earlier Rounds and plans the Round.
 #   A failed check, or a pull request past its last Round, stops the round
 #   with a passing plan job, and no other job runs.
@@ -59,16 +59,16 @@
 # job replays, whatever artifact or cache it reaches. Without it nothing is
 # signed or checked.
 #
-# Every job installs the exact jarvis release the plan job recorded, keeps
+# Every job installs the exact operator release the plan job recorded, keeps
 # an empty HOME, and uploads its Step Records in an artifact, which the post
 # job replays. The plan and Reviewers jobs also cache theirs per pull request.
 # A mutation shard runs the pull request's code, so its artifact is not
-# trusted: no job merges it into .jarvis/step-records, and the post job takes
+# trusted: no job merges it into .operator/step-records, and the post job takes
 # only its mutation-shard records from it.
 #
 # The plan job reads checks with the job token, so a caller without checks
 # read gets a startup failure on every round, also with the wait off. Every
-# job reads GitHub Packages for jarvis with the job token, so the caller
+# job reads GitHub Packages for operator with the job token, so the caller
 # grants packages read too.
 #
 # Review settings live in .github/agent-review.json at the pull request's
@@ -114,7 +114,7 @@ on:
           and Base UI), which already bakes in ARIA roles, keyboard
           navigation, and focus management for its components. Your
           highest-value job is catching custom or raw HTML markup that
-          bypasses Mystique and loses that built-in accessibility — not
+          bypasses Mystique and loses that built-in accessibility, not
           re-deriving accessibility rules a Mystique component would have
           handled for free. When you flag this, say so explicitly and
           suggest the Mystique component that would have covered it.
@@ -129,7 +129,7 @@ on:
         required: false
         default: ''
       mutation-testing:
-        description: 'Run jarvis mutate on the lines the round reviews, in 4 shards beside the reviewers. One survivor or more requests changes. true wins over .github/agent-review.json.'
+        description: 'Run operator mutate on the lines the round reviews, in 4 shards beside the reviewers. One survivor or more requests changes. true wins over .github/agent-review.json.'
         type: boolean
         required: false
         default: false
@@ -171,7 +171,7 @@ jobs:
       packages: read
       checks: read
     outputs:
-      jarvis: ${{ steps.jarvis.outputs.version }}
+      operator: ${{ steps.operator.outputs.version }}
       input: ${{ steps.plan.outputs.input }}
       mutation: ${{ steps.plan.outputs.mutation }}
       mutation-install: ${{ steps.plan.outputs.mutation-install }}
@@ -187,7 +187,7 @@ jobs:
 
       - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: .jarvis/step-records
+          path: .operator/step-records
           key: agent-review-${{ github.event.pull_request.number }}-${{ github.run_id }}-${{ github.run_attempt }}-plan
           restore-keys: agent-review-${{ github.event.pull_request.number }}-
 
@@ -195,27 +195,27 @@ jobs:
       # branch, so every shard of a round deals its units by them.
       - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: .jarvis/mutation-timings.json
+          path: .operator/mutation-timings.json
           key: agent-review-mutation-timings-${{ github.run_id }}
           restore-keys: agent-review-mutation-timings-
 
       # @main, not a ./ path: in a reusable workflow a local path resolves
-      # against the consumer's checkout, not jarvis (ADR 0013).
-      - id: jarvis
-        uses: terzo-ai/jarvis/.github/actions/agent-review-jarvis@main
+      # against the consumer's checkout, not operator (ADR 0013).
+      - id: operator
+        uses: fveracoechea/operator/.github/actions/agent-review-operator@main
         with:
           from: registry
           token: ${{ github.token }}
 
       - id: plan
-        uses: terzo-ai/jarvis/.github/actions/agent-review-plan@main
+        uses: fveracoechea/operator/.github/actions/agent-review-plan@main
         with:
           bot-login: ${{ inputs.bot-login }}
           pr-number: ${{ github.event.pull_request.number }}
           run-id: ${{ github.run_id }}
           base-sha: ${{ github.event.pull_request.base.sha }}
           head-sha: ${{ github.event.pull_request.head.sha }}
-          jarvis-version: ${{ steps.jarvis.outputs.version }}
+          operator-version: ${{ steps.operator.outputs.version }}
           out-dir: ${{ runner.temp }}/agent-review-plan
           project-context: ${{ inputs.project-context }}
           accessibility-project-context: ${{ inputs.accessibility-project-context }}
@@ -226,9 +226,9 @@ jobs:
           mutation-time-limit: ${{ inputs.mutation-time-limit }}
 
       - id: run
-        uses: terzo-ai/jarvis/.github/actions/agent-review-run@main
+        uses: fveracoechea/operator/.github/actions/agent-review-run@main
         with:
-          jarvis-root: ${{ steps.jarvis.outputs.root }}
+          operator-root: ${{ steps.operator.outputs.root }}
           input: ${{ steps.plan.outputs.input }}
           steps: snapshot,gate,pull-state,plan,mutation-timings
           hand-off: 'true'
@@ -250,7 +250,7 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: agent-review-records-plan
-          path: .jarvis/step-records
+          path: .operator/step-records
           if-no-files-found: ignore
           include-hidden-files: true
           overwrite: true
@@ -259,7 +259,7 @@ jobs:
       - if: always()
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: .jarvis/step-records
+          path: .operator/step-records
           key: agent-review-${{ github.event.pull_request.number }}-${{ github.run_id }}-${{ github.run_attempt }}-plan
 
   # Every Reviewer on one host, with only the model key, never a write token.
@@ -283,14 +283,14 @@ jobs:
 
       - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: .jarvis/step-records
+          path: .operator/step-records
           key: agent-review-${{ github.event.pull_request.number }}-${{ github.run_id }}-${{ github.run_attempt }}-reviewers
           restore-keys: agent-review-${{ github.event.pull_request.number }}-
 
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           name: agent-review-records-plan
-          path: .jarvis/step-records
+          path: .operator/step-records
 
       # A re-run replays the Reviewers that finished. Never a mutation
       # shard's artifact: the pull request's code wrote it, and this folder
@@ -298,19 +298,19 @@ jobs:
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           pattern: agent-review-records-reviewers
-          path: .jarvis/step-records
+          path: .operator/step-records
           merge-multiple: true
 
-      - id: jarvis
-        uses: terzo-ai/jarvis/.github/actions/agent-review-jarvis@main
+      - id: operator
+        uses: fveracoechea/operator/.github/actions/agent-review-operator@main
         with:
-          version: ${{ needs.plan.outputs.jarvis }}
+          version: ${{ needs.plan.outputs.operator }}
           from: registry
           token: ${{ github.token }}
 
-      - uses: terzo-ai/jarvis/.github/actions/agent-review-run@main
+      - uses: fveracoechea/operator/.github/actions/agent-review-run@main
         with:
-          jarvis-root: ${{ steps.jarvis.outputs.root }}
+          operator-root: ${{ steps.operator.outputs.root }}
           input: ${{ needs.plan.outputs.input }}
           # comment-sicko runs only for a project that lists it under
           # reviewers, since a Reviewer the plan leaves out has no Step.
@@ -324,7 +324,7 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: agent-review-records-reviewers
-          path: .jarvis/step-records
+          path: .operator/step-records
           if-no-files-found: ignore
           include-hidden-files: true
           overwrite: true
@@ -333,11 +333,11 @@ jobs:
       - if: always()
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: .jarvis/step-records
+          path: .operator/step-records
           key: agent-review-${{ github.event.pull_request.number }}-${{ github.run_id }}-${{ github.run_attempt }}-reviewers
 
   # Mutation testing, with no model and no secret: each shard runs its share
-  # of jarvis mutate after the project's install, which runs the pull
+  # of operator mutate after the project's install, which runs the pull
   # request's code, so it gets only read permissions. No step here names the
   # records key, so GitHub never sends it to a shard's runner.
   mutation:
@@ -363,25 +363,25 @@ jobs:
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           name: agent-review-records-plan
-          path: .jarvis/step-records
+          path: .operator/step-records
 
-      - id: jarvis
-        uses: terzo-ai/jarvis/.github/actions/agent-review-jarvis@main
+      - id: operator
+        uses: fveracoechea/operator/.github/actions/agent-review-operator@main
         with:
-          version: ${{ needs.plan.outputs.jarvis }}
+          version: ${{ needs.plan.outputs.operator }}
           from: registry
           token: ${{ github.token }}
 
-      - uses: terzo-ai/jarvis/.github/actions/agent-review-mutate@main
+      - uses: fveracoechea/operator/.github/actions/agent-review-mutate@main
         with:
           install: ${{ needs.plan.outputs.mutation-install }}
           github-token: ${{ github.token }}
 
       # verify runs here too, so the shard does not wait for the Reviewers
       # job: a Reviewer with no record yet counts as not completed.
-      - uses: terzo-ai/jarvis/.github/actions/agent-review-run@main
+      - uses: fveracoechea/operator/.github/actions/agent-review-run@main
         with:
-          jarvis-root: ${{ steps.jarvis.outputs.root }}
+          operator-root: ${{ steps.operator.outputs.root }}
           input: ${{ needs.plan.outputs.input }}
           steps: verify,mutation-shard
           hand-off: 'true'
@@ -392,7 +392,7 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: agent-review-records-mutation-${{ matrix.shard }}
-          path: .jarvis/step-records
+          path: .operator/step-records
           if-no-files-found: ignore
           include-hidden-files: true
           overwrite: true

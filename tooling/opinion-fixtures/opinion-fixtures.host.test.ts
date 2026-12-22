@@ -72,7 +72,7 @@ describe('OpinionFixtures on a real host', () => {
       layer,
       effect: Effect.gen(function* () {
         const cwd = yield* GitTest.repo([
-          "printf 'jarvis\\n' > README.md",
+          "printf 'operator\\n' > README.md",
           'git add -A',
           'git commit -q -m init',
         ])
@@ -90,7 +90,7 @@ describe('OpinionFixtures on a real host', () => {
             Effect.map(Workflow.finished),
             Effect.provideService(Workflow.Directory, cwd),
             Effect.provideService(AgentHost.CreateHost, model.create),
-            Effect.provideService(AgentHost.Logs, `${cwd}/.jarvis/sessions`)
+            Effect.provideService(AgentHost.Logs, `${cwd}/.operator/sessions`)
           )
         const requests = yield* model.requests
         const primary = requests
@@ -112,7 +112,7 @@ describe('OpinionFixtures on a real host', () => {
             'Evidence: the diff adds an `index.ts` that only re-exports'
           )
         expect(
-          yield* Files.glob({cwd: `${cwd}/.jarvis/sessions`, pattern: '*'})
+          yield* Files.glob({cwd: `${cwd}/.operator/sessions`, pattern: '*'})
         ).toHaveLength(2)
       }),
     }))

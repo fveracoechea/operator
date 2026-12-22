@@ -27,18 +27,18 @@ const layer = Workflow.layerMemory.pipe(
 )
 
 /**
- * A stand-in for `jarvis`, which writes its arguments to `argv` in its folder,
- * then runs `body` with the run folder of `--run-id` in `$folder`.
+ * A stand-in for `operator`, which writes its arguments to `argv` in its
+ * folder, then runs `body` with the run folder of `--run-id` in `$folder`.
  */
 const fakeCli = Effect.fn('SpawnTest.fakeCli')(function* (body: string) {
   const bin = yield* Files.tempFolder
-  const script = `${bin}/jarvis`
+  const script = `${bin}/operator`
   yield* Files.writeText({
     path: script,
     text: [
       'printf "%s\\n" "$@" > "$(dirname "$0")/argv"',
       'while [ "$1" != "--run-id" ] && [ "$1" != "--continue" ]; do shift; done',
-      'folder=".jarvis/runs/$2"',
+      'folder=".operator/runs/$2"',
       'mkdir -p "$folder"',
       body,
     ].join('\n'),
@@ -52,7 +52,7 @@ const isAlive = Effect.fn('SpawnTest.isAlive')(function* (pid: string) {
 })
 
 describe('Workflow.spawn', () => {
-  test('runs jarvis workflow with the local Profile, a new run id and the encoded input, and returns the summary, files and decoded result', async () =>
+  test('runs operator workflow with the local Profile, a new run id and the encoded input, and returns the summary, files and decoded result', async () =>
     EffectTest.runLive({
       layer,
       effect: Effect.gen(function* () {
@@ -76,7 +76,7 @@ describe('Workflow.spawn', () => {
           .pipe(Effect.provideService(Workflow.Cli, fake.cli))
         const argv = yield* Files.readText(fake.argv)
         const real = yield* Files.canonical({root: cwd, path: '.'})
-        const folder = `${real}/.jarvis/runs/${spawned.runId}`
+        const folder = `${real}/.operator/runs/${spawned.runId}`
         expect(argv).toEqual(
           Option.some(
             [
@@ -125,7 +125,7 @@ describe('Workflow.spawn', () => {
           .pipe(Effect.provideService(Workflow.Cli, fake.cli))
         const argv = yield* Files.readText(fake.argv)
         const real = yield* Files.canonical({root: cwd, path: '.'})
-        const folder = `${real}/.jarvis/runs/r1`
+        const folder = `${real}/.operator/runs/r1`
         expect(argv).toEqual(
           Option.some(
             [
@@ -196,7 +196,7 @@ describe('Workflow.spawn', () => {
           stderr: 'error: no such path\n',
         })
         expect(error.message).toBe(
-          'jarvis workflow shout exited with 2: error: no such path'
+          'operator workflow shout exited with 2: error: no such path'
         )
       }),
     }))

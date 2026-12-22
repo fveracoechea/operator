@@ -80,7 +80,7 @@ const headingOf = Effect.fn('SmokeSet.headingOf')(function* (entry: Entry) {
   return opinion.heading
 })
 
-/** Every fixture of the smoke set, with its opinion's heading at this jarvis. */
+/** Every fixture of the smoke set, with its opinion's heading at this operator. */
 const load = Effect.gen(function* () {
   const headed = yield* Effect.forEach(ENTRIES, entry =>
     Effect.map(headingOf(entry), opinion => ({entry, opinion}))

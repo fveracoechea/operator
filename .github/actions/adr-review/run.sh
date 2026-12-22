@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs one ADR review job's Steps of the adr-review Workflow, from the jarvis
+# Runs one ADR review job's Steps of the adr-review Workflow, from the operator
 # tree this action came from, in the pull request checkout, with the ci
 # Profile.
 #
@@ -14,7 +14,7 @@
 # folder is named for the workflow run and attempt, so a pull request cannot
 # commit that folder ahead of the run and stop it.
 #
-# Each job resolves jarvis on its own, and the release is part of every Step
+# Each job resolves operator on its own, and the release is part of every Step
 # Record's key. The review job leaves its release beside its records, so the
 # post job can say that a release landed between the two, not only that the
 # review did not complete.
@@ -56,14 +56,14 @@ input="$(jq -cn \
 run_id="adr-review-$JOB${GITHUB_RUN_ID:+-$GITHUB_RUN_ID-${GITHUB_RUN_ATTEMPT:-1}}"
 
 code=0
-HOME="$home" bun --no-env-file --config="$bunfig" "$JARVIS_ROOT/src/cli.ts" \
+HOME="$home" bun --no-env-file --config="$bunfig" "$OPERATOR_ROOT/src/cli.ts" \
 	workflow adr-review --profile ci --input "$input" --run-id "$run_id" \
 	--steps "$steps" ${flags[@]+"${flags[@]}"} || code=$?
 
-release="$(jq -r '.version // ""' "$JARVIS_ROOT/package.json" 2>/dev/null || true)"
-release_file='.jarvis/step-records/jarvis-version'
+release="$(jq -r '.version // ""' "$OPERATOR_ROOT/package.json" 2>/dev/null || true)"
+release_file='.operator/step-records/operator-version'
 
-folder=".jarvis/runs/$run_id"
+folder=".operator/runs/$run_id"
 if [ "$JOB" = review ]; then
 	mkdir -p "$(dirname "$release_file")"
 	printf '%s\n' "$release" >"$release_file"
@@ -87,7 +87,7 @@ if [ -f "$release_file" ]; then
 	reviewed="$(head -n 1 "$release_file" | tr -cd '0-9A-Za-z.+-')"
 fi
 if [ "$outcome" = NotRun ] && [ -n "$reviewed" ] && [ -n "$release" ] && [ "$reviewed" != "$release" ]; then
-	echo "::error title=ADR review did not run::The review job ran jarvis $reviewed and this job runs jarvis $release, so it cannot replay that job's Step Records. A jarvis release landed between the two jobs. Re-run the workflow."
+	echo "::error title=ADR review did not run::The review job ran operator $reviewed and this job runs operator $release, so it cannot replay that job's Step Records. An operator release landed between the two jobs. Re-run the workflow."
 fi
 case "$outcome" in
 Fail) echo "::error title=ADR review::Blocking findings. See the PR comment." ;;

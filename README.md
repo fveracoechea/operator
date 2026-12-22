@@ -1,668 +1,601 @@
 # Operator
 
-Personal skills and CLI tools for coordinating coding agents in OpenCode and Claude Code through [Herdr](https://herdr.dev/).
+Operator is the Frontend team's shared repo for agent skills, scripts, and utilities.
+It publishes one curated set of skills that every Terzo Frontend project installs, so the team maintains the prose once instead of once per repo.
 
-<img width="1600" height="689" alt="image" src="https://github.com/user-attachments/assets/800655fa-8603-47d5-9f2e-6cf0b56dcad6" />
+## Get the skills into your project
 
-> Inspired by Matrix: an Operator loads programs, guides missions, and keeps the crew in the field connected.
+### The normal path: subscribe, and let operator open a pull request
 
-Operator is based on [Matt Pocock's agent skills and workflow](https://github.com/mattpocock/skills).
-His skills guide the work from clarifying a goal and writing a spec through tickets, implementation, and review.
-Operator builds on that workflow by coordinating the agents, worktrees, and recorded decisions that carry the work between those steps.
+Add one workflow to your repo.
 
-A SuperAgent coordinates WorkerAgents.
-The CLI keeps the workflow state and tells each agent its next action.
-One installed release serves every project on the device, and Operator keeps its settings and state on the device, not in a checkout.
-`GLOSSARY.md` defines the terms, and `docs/adr/` records the decisions.
+```yaml
+# .github/workflows/operator-skills.yml
+name: Operator skills
 
-## How the workflow runs
+on:
+  schedule:
+    - cron: '0 9 * * 1' # Monday morning
+  workflow_dispatch:
 
-The SuperAgent registers a work source, which is a plan of assignments from the tracker.
-Each assignment completes through a pull request or through a report.
-The CLI keeps the state of each source and assignment, and `operator next` returns the next action for each one.
+permissions:
+  contents: read
 
-This diagram shows the assignment states of `src/modules/work-sources/assignment-machine.ts`, with the transitions that `report-machine.ts`, `source-machine.ts`, dispatch, and the PR commands record.
+concurrency:
+  group: operator-skills
 
-```mermaid
-stateDiagram-v2
-    state "pr-open" as pr_open
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - id: app-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          app-id: ${{ vars.CRON_APP_ID }}
+          private-key: ${{ secrets.CRON_APP_PRIVATE_KEY }}
 
-    [*] --> ready: source register
-    [*] --> ready: report accept --promote, worker stopped
-    [*] --> running: report accept --promote, worker kept
-    ready --> running: dispatch
-    running --> pr_open: pr associate
-    pr_open --> merged: pr merge
-    running --> reported: report submit
-    reported --> completed: report accept, with or without --promote
-    reported --> running: report return, then report resume
-    reported --> running: dispatch, after a return whose worker stopped
-    ready --> abandoned: source reset
-    running --> abandoned: source reset
-    pr_open --> abandoned: source reset
-    reported --> abandoned: source reset
-    merged --> [*]
-    completed --> [*]
-    abandoned --> [*]
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+
+      - uses: fveracoechea/operator/.github/actions/sync-skills@main
+        with:
+          token: ${{ steps.app-token.outputs.token }}
 ```
 
-- `ready`: the assignment waits for its dependencies.
-  A pull request dependency must be open or merged, and a report dependency must be completed.
-  A PR assignment also waits while more than one of its parent PRs is open.
-  When the plan sets `maxRunning`, ready work also waits while that many of its assignments have a starting or live worker.
-  `dispatch` refuses it then.
-- `running`: a WorkerAgent works in its own Herdr pane or worktree.
-- `pr-open`: the owner carries the PR to its merge.
-  With internal review on, the default, the PR starts as a draft and goes through the internal review below first.
-  With internal review off, the implementer opens a ready PR and owns it to the merge.
-  The owner answers review feedback and failing checks, then merges with `pr merge`.
-- `reported`: the SuperAgent accepts the report, returns it with a follow-up, or promotes it.
-  After a return, the worker resumes, or a dispatch replaces a worker that stopped.
-  A promotion accepts the report and adds a new PR assignment that takes over the report's worktree.
-  When the report's worker still runs, the PR assignment starts `running` with that worker, and the worker gets its new brief by steering message.
-  Otherwise the PR assignment starts `ready`, and a dispatch reopens the worktree.
-- `merged` and `completed`: the work is done, and the CLI removes the branch, pane, and worktree.
-  A promoted report keeps its pane and worktree for the PR assignment.
-  Work that did not land stays until you decide.
-- `abandoned`: you ended the source with `source reset` before the work was done.
+That is the whole surface.
+The action copies the skills into your repo, commits them on the `chore/operator-skills` branch, and opens a pull request.
+It opens nothing on a week where no skill changed.
 
-A source is `open` until each assignment is merged or completed, and then it is `finished`.
-`source prune` deletes an ended source 14 days after its end.
+The token comes from a GitHub App, not from `GITHUB_TOKEN`.
+The org blocks Actions from creating pull requests, so `GITHUB_TOKEN` fails outright, and a pull request it did open would trigger no `pull_request` workflow, leaving it with no checks to merge on.
+`CRON_APP_ID` and `CRON_APP_PRIVATE_KEY` are org-level, so there is nothing to create, but both are shared with selected repositories rather than all of them, so yours has to be added to their access lists before it can read either.
 
-### Internal review
+You still need no token for operator itself.
+GitHub gives the runner a short-lived read token for operator by itself, because operator shares its actions with the organisation.
 
-With internal review on, `pr associate` of a draft PR records an internal review.
-It refuses a PR that is not a draft, and a worktree with changes that are not pushed.
-This diagram shows `src/modules/pull-requests/internal-review-machine.ts`, with the handoff states that `src/modules/device-state/internal-reviews.ts` records.
+The `@main` at the end is correct, and not a mistake.
+Operator tags never move, so a pinned tag would copy the same bytes every week forever.
+The pull request is the review, and the review is the pin.
+
+The SHAs on the `checkout` and `create-github-app-token` lines are deliberate too, and the comment beside each is only a comment.
+Third-party actions are pinned by commit SHA, because a tag is a name its owner can move (ADR 0009).
+
+Three one-time steps in your repo:
+
+1. Ask an org **owner** for two things: install the **terzo-frontend-automation** app on your repo, and add your repo to the access lists for `CRON_APP_ID` and `CRON_APP_PRIVATE_KEY`. Both are needed, and org admin is not enough for the first. Nothing else grants the action a way to open its pull request; the **Allow GitHub Actions to create and approve pull requests** setting is blocked at the org level and will not help.
+2. Tell your formatter and linter to skip `.claude/**` and `.agents/**`. A formatter that rewrites the copied prose fights the action on every run. The [shared oxfmt config](#use-the-formatter-config) does this for you.
+3. Commit the two skill directories. They are copies, so your repo owns them and a fresh clone works with no install step.
+
+To pull an update right now, run the workflow by hand from the Actions tab.
+There is no local script to run, so there is only one code path to keep correct.
+
+#### Keep your own copy of a skill
+
+A repo that holds the canonical copy of a skill operator also publishes names it in `skip`.
+
+```yaml
+- uses: fveracoechea/operator/.github/actions/sync-skills@main
+  with:
+    token: ${{ steps.app-token.outputs.token }}
+    skip: mystique
+```
+
+Comma separated, for more than one.
+The run neither copies over that path nor sweeps it away, whatever operator publishes and whatever is on disk under it.
+Every other skill syncs as usual.
+
+Without it the weekly run writes a copy of the last published release over the repo's own skill, and reports it as a routine update.
+
+### Install by hand
+
+For a one-off, or for a repo that does not want the workflow:
+
+```sh
+bunx skills add fveracoechea/operator#v0.1.1 \
+  --skill '*' --agent claude-code --agent opencode --copy -y
+```
+
+Pick the newest `v*` tag from the [releases page](https://github.com/fveracoechea/operator/releases) in place of `v0.1.1`.
+`skills-v0.1.0` still resolves, and is the last of a retired tag stream (ADR 0011). Move any pin that names it.
+
+Three parts of that command are load bearing:
+
+- **`#` before the tag.** The `owner/repo@ref` form is a skill-name filter, not a pin. It falls back to the default branch with no error and no warning.
+- **`--copy`.** The skills land as files your repo owns, so the diff is reviewable and a fresh clone works in CI.
+- **One `--agent` flag per agent.** A comma-separated list is rejected as an invalid agent name.
+
+A hand install writes a `skills-lock.json`, and `skills update` prunes nothing in CI.
+The subscription workflow above is the maintained path.
+
+## What is in this repo
+
+```
+skills/
+  vendor/mattpocock/   upstream skills, generated, never hand-edited
+  tooling/             team skills for the tools a repo is built with
+  frontend/            team skills for the libraries the apps are built on
+src/                   the `operator` binary (src/bin.ts, which runs a Hook alone and hands the rest to src/cli.ts) and its Commands, the oxfmt and oxlint configs and the oxlint plugin a consumer project imports, and in src/modules/ the policies Claude Code and OpenCode both apply
+opencode/agents/       the Domain-specific Agents, one agent file each
+tooling/               the scripts that keep skills/ correct
+docs/adr/              why the repo is shaped this way
+```
+
+A skill is a directory holding a `SKILL.md`.
+Its canonical location is `skills/<category>/<name>/`, and that is the only place a skill is a source of truth.
+Each category has a `README.md` that lists what is in it.
+
+`skills/vendor/**` is generated.
+`bun run sync:skills` deletes each source directory and writes it again from a pinned upstream ref, so a hand edit there is lost on the next run.
+The durable change is a change to `tooling/vendor-sources.ts`.
+The `Vendor sync` workflow runs `sync:skills` on a weekday schedule and opens a pull request whenever the regenerated tree differs from the committed one, so a source pinned to a moving ref arrives as a review rather than as something to remember to check.
+
+Operator uses its own skills through committed symlinks in `.claude/skills/` and `.agents/skills/`.
+The prose is stored once, and a fresh clone has working agents with no setup step.
+
+## Add or change a skill
+
+**A new team skill.**
+Create `skills/tooling/<name>/SKILL.md` or `skills/frontend/<name>/SKILL.md`.
+The frontmatter `name` must equal the directory name, because opencode requires it.
+Use only the five portable frontmatter fields: `name`, `description`, `license`, `compatibility`, and `metadata`.
+Any other field works in claude-code and is dropped by opencode without a word, so a skill that leans on one behaves differently in the two agents and looks correct in both.
+Then run `bun run link:skills`, add a line to the category `README.md`, and add a changeset.
+
+**A change to an upstream skill.**
+There is exactly one way: drop the name from the allowlist in `tooling/vendor-sources.ts`, and author a skill of that name under `tooling/` or `frontend/`.
+Every skill has exactly one home, so the two copies never coexist.
+This moves the skill's published path, which every consumer project reads as a deletion, so it ships as a major skills release.
+See [ADR 0006](docs/adr/0006-single-home-not-shadow.md).
+
+**A newer upstream.**
+Change `ref` in `tooling/vendor-sources.ts` and run `bun run sync:skills`.
+Read the diff: the same ref plus the same allowlist always gives the same tree, so anything that moved is a real upstream change.
+
+## Use the formatter config
+
+Operator exports the Frontend team's oxfmt settings, so a project sets them once and gets the same output as every other repo.
+
+```sh
+bun add -d oxfmt @fveracoechea/operator
+```
+
+```ts
+// oxfmt.config.ts
+import {defaultIgnorePatterns, oxfmtConfig} from '@fveracoechea/operator/oxfmt'
+import {defineConfig} from 'oxfmt'
+
+export default defineConfig({
+  ...oxfmtConfig,
+  ignorePatterns: [...defaultIgnorePatterns, 'dist'],
+})
+```
+
+Spread the config and override what the project needs.
+`defaultIgnorePatterns` already skips `.agents/`, `.claude/` and `.husky/`, which is the step above that stops the formatter fighting the skills sync.
+Spread it into your own list rather than replacing it, so a new default reaches you on the next bump.
+
+The module is TypeScript, and oxfmt must run under Bun to load it (ADR 0016).
+The `oxfmt` binary starts with a `node` shebang, and Node refuses to strip types from a file in `node_modules`, so under Node the config fails to load.
+Run it the way the [lint config](#use-the-lint-config) says: `[run] bun = true` in `bunfig.toml` for package scripts, and `bun --bun oxfmt` in a lint-staged task.
+The `format-on-save` Hook already runs oxfmt under Bun.
+In OpenCode, the `formatter` entry in [docs/opencode-setup.md](docs/opencode-setup.md) does.
+
+## Use the lint config
+
+Operator exports the Frontend team's oxlint rules too.
+A project spreads them into its own `oxlint.config.ts`, and its own rules win.
+The shared config holds only the `operator/*` rules, with no built-in or Effect rule, so the project picks those itself (ADR 0015).
+
+```sh
+bun add -d oxlint @fveracoechea/operator
+```
+
+```ts
+// oxlint.config.ts
+import {oxlintConfig} from '@fveracoechea/operator/oxlint'
+import {defineConfig} from 'oxlint'
+
+export default defineConfig({
+  ...oxlintConfig,
+  ignorePatterns: ['.agents', '.claude', 'dist'],
+  rules: {
+    ...oxlintConfig.rules,
+    complexity: ['error', {max: 30}],
+    'func-style': ['error', 'declaration', {allowArrowFunctions: false}],
+    'unicorn/no-abusive-eslint-disable': 'error',
+  },
+})
+```
+
+The three built-in rules above were in the shared config before 3.0.0, with these settings.
+Keep `unicorn/no-abusive-eslint-disable` above all: a disable that names no rule turns off every rule, the `operator/*` rules too.
+
+Spread `rules` as well as the config, or the project's `rules` replace the shared ones.
+The same holds for `jsPlugins` in a project that loads plugins of its own.
+oxlint does not resolve a package name in `extends`, so the spread is the whole mechanism.
+
+The config turns these on, the module rules first.
+Each rule comes from the operator oxlint plugin, `@fveracoechea/operator/oxlint-plugin`, which the config lists in `jsPlugins`, and each message ends with the skill topic that explains the fix.
+
+| Rule                                  | What it holds                                                                                                                                                                      |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `operator/form-options-owner`         | TanStack Form's `formOptions()` and a form's `defaultValues` live in the feature's `form-options.ts`, or `form-options/main.ts` once the group has a second file.                  |
+| `operator/module-entry-imports`       | A module or a sub-module is imported through its entry files only, a sub-module reads only its ancestors' `schemas.ts` and `errors.ts`, and a child's entry belongs to its parent. |
+| `operator/module-interface`           | A module's entry exports one named interface, a plain object or a `Context.Service` class, with constants, types and re-exports from `schemas.ts` and `errors.ts` beside it.       |
+| `operator/lib-imports`                | A library file imports only the library and packages, types included.                                                                                                              |
+| `operator/public-collaborator-mocks`  | A module mock replaces only another module's public entry, from a test file or a listed `testScopes` folder.                                                                       |
+| `operator/query-options-owner`        | `queryOptions` and `mutationOptions` on a module's interface come from its own `query-options.ts` or `query-options/main.ts`.                                                      |
+| `operator/synchronous-selectors`      | A selector in `selectors.ts` or a `selectors/` folder is synchronous, and one that returns a function takes a parameter.                                                           |
+| `operator/provide-at-entry`           | No `Effect.provide`, `Effect.provideContext` or `Effect.run*` under the module and Workflow roots, and no `Effect.provideContext` outside the library's `effect-operations.ts`.    |
+| `operator/caller-imports`             | A module never imports a caller, a caller never imports another, and only the listed `workflowCallers` import a Workflow.                                                          |
+| `operator/module-qualified-names`     | An error tag in a module's `errors.ts` starts with the module's class name, such as `Git.GitFailed`, and a service key in `main.ts` is `<package>/modules/<module>/<Class>`.       |
+| `operator/no-client-module-entry`     | No `main.client` module entry, because it fails the SSR build.                                                                                                                     |
+| `operator/no-inline-object-type`      | An object type in a `*Shape` method or a named function's parameter is a named interface, such as `MergeBaseInput`. No autofix.                                                    |
+| `operator/no-parameter-destructuring` | A named function, an object-literal method and an `Effect.fn` body name their parameter and destructure it in the body. Inline callbacks are exempt. `--fix` moves the pattern.    |
+| `operator/no-route-import-in-module`  | A module never imports a route.                                                                                                                                                    |
+| `operator/no-server-functions-in-ui`  | A `.tsx` file never imports a `$functions` file's values.                                                                                                                          |
+| `operator/no-service-make`            | A `Context.Service` class takes no `make` option, and no Layer is built over `this.make`.                                                                                          |
+| `operator/disable-reason`             | A comment that turns off a `operator/*` rule gives its reason after `--`. A disable of this rule that covers its own line, a block or a `disable-line`, is not reported (#202).    |
+| `operator/env-through-schema`         | Configuration is read through the app's env schema. `import.meta.env.DEV` and `.SSR` stay direct.                                                                                  |
+| `operator/named-select`               | A `select` takes a named selector, not an inline function.                                                                                                                         |
+| `operator/suspending-query`           | `useQuery` and `useInfiniteQuery` need an inline disable that gives the reason.                                                                                                    |
+| `operator/query-client-methods`       | `ensureQueryData` and the `prefetch*` methods become `queryClient.query` and `infiniteQuery`.                                                                                      |
+| `operator/no-numbered-palette`        | No numbered Tailwind palette class, such as `bg-emerald-500`.                                                                                                                      |
+| `operator/alpha-steps`                | A token color takes only the allowed alpha steps.                                                                                                                                  |
+| `operator/badge-variant`              | A `MonoTag`, `StatusTag`, `CountPill` or `Badge` gets its color from its own prop, never from color classes.                                                                       |
+| `operator/no-dom-expect-in-wait-for`  | No `expect` inside `waitFor` receives a DOM node.                                                                                                                                  |
+| `operator/no-time-zone`               | A date formatter takes no `timeZone`, outside the files a project lists.                                                                                                           |
+| `operator/jsdoc-only`                 | A comment is a JSDoc block directly above a top-level function, constant, class, type or interface, or a directive that a tool reads.                                              |
+| `operator/one-sentence-jsdoc`         | A JSDoc description is one sentence with no blank line, and has no tag except `@see`, `@deprecated`, knip's tags and the directive tags. `@param` and `@returns` fail.             |
+
+A project that has not moved a folder to the comment rules yet turns `operator/jsdoc-only` and `operator/one-sentence-jsdoc` off there with an override, and turns them back on one folder at a time.
+
+The plugin also has two rules that the config does not turn on, because they belong to a project built on Effect.
+
+| Rule                          | What it holds                                                                                        |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `operator/effect-test-runner` | A test file runs no `Effect.run*` and builds no `ManagedRuntime`, and goes through `EffectTest.run`. |
+| `operator/no-ci-env`          | A `GITHUB_*` variable is read only in the files that `allowFiles` lists.                             |
+
+`unicorn/no-abusive-eslint-disable` runs only with oxlint's `unicorn` plugin, which is on by default.
+A project that sets `plugins` keeps `unicorn` in the list, or the rule does not run, and oxlint gives no warning.
+
+oxlint's own `typescript/no-deprecated` would report the deprecated `QueryClient` methods, but only with type-aware linting on, so `operator/query-client-methods` reads the call instead.
+
+A project sets its own options on the rules that take them:
+
+| Rule                          | Option       | Default                        |
+| ----------------------------- | ------------ | ------------------------------ |
+| `operator/env-through-schema` | `allowFiles` | `['**/env.ts', '**/env.*.ts']` |
+| `operator/alpha-steps`        | `steps`      | `[10, 20]`                     |
+| `operator/no-time-zone`       | `allowFiles` | `[]`                           |
+
+`allowFiles` takes globs relative to the project root.
+Options replace the rule's whole setting, so name the severity too: `'operator/no-time-zone': ['error', {allowFiles: ['src/lib/format/date.ts']}]`.
+
+The module rules read the project's Layout from `settings.operator` in its oxlint config.
+Paths are relative to `projectRoot`, and an unknown or invalid key fails the lint run.
+
+| Key                  | Holds                                                               | Default                                                        |
+| -------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `projectRoot`        | the folder the other paths start from                               | `'.'`                                                          |
+| `applicationRoots`   | the code that ships                                                 | `['src']`                                                      |
+| `moduleRoots`        | the folders that hold modules                                       | `['src/modules']`, or `[modulesRoot]` when that is set         |
+| `modulesRoot`        | the one module root, from before `moduleRoots`                      | none                                                           |
+| `routesRoot`         | the routes, which no module imports                                 | `'src/routes'`                                                 |
+| `libraryRoots`       | the ownerless library                                               | `['src/lib']`                                                  |
+| `toolingRoots`       | what only the repo runs                                             | `['tooling']`                                                  |
+| `callerRoots`        | the callers, such as Commands, Hooks and Workflows                  | `[]`                                                           |
+| `workflowRoots`      | the Workflows                                                       | `[]`                                                           |
+| `workflowCallers`    | the entry files that may import a Workflow                          | `[]`                                                           |
+| `aliases`            | import aliases and the folder each reaches                          | `{'@/': 'src/'}`                                               |
+| `objectEntries`      | the entry files that hold a module's interface                      | `['main.ts', 'main.server.ts', 'main.tsx', 'main.server.tsx']` |
+| `schemaEntries`      | the Schema entry files                                              | `['schemas.ts', 'schemas.generated.ts']`                       |
+| `frameworkEntries`   | the framework's entry files                                         | `['$functions.ts']`                                            |
+| `selectorSubmodules` | the names of selector files and folders                             | `['selectors']`                                                |
+| `exclusions`         | folders that no module rule reads, such as assets or generated code | `[]`                                                           |
+| `environmentEntries` | files any test may mock                                             | `[]`                                                           |
+| `testScopes`         | shared test setup folders, each mapped to the module it tests       | `{}`                                                           |
+| `allowedFiles`       | files that may sit outside every module and root                    | TanStack Start's own files, as `structure.md` lists            |
+| `capabilities`       | the module folders that are capabilities, not glossary terms        | `[]`                                                           |
+
+A project on the default layout sets nothing for the rules, and `settings: {operator: {}}` turns on the Layout rules of [`operator structure`](src/commands/structure.md).
+Operator's own `oxlint.config.ts` sets its module, library, caller, Workflow and tooling roots, its package exports as `allowedFiles`, and its capabilities.
+
+The module is TypeScript, and oxlint must run under Bun to load it (ADR 0015).
+The `oxlint` binary starts with a `node` shebang, and Node refuses to strip types from a file in `node_modules`, so under Node the config fails to load.
+`[run] bun = true` in `bunfig.toml` runs a package script's binaries under Bun, so `bun run lint` is safe.
+A command that a hook runs, such as a lint-staged task, reaches Node when the machine has one, so name the runtime there:
+
+```json
+"lint-staged": {
+  "*.{ts,tsx}": ["bun --bun oxlint --fix", "bun --bun oxfmt"]
+}
+```
+
+## Keep oxlint reviewed
+
+oxlint ships new rules most weeks.
+Operator holds two Commands and one composite action that make each bump a bump somebody read.
+
+A project records the oxlint version whose rule changes it last reviewed as a field of its `package.json`, and two package scripts wire the Commands:
+
+```json
+"reviewed-oxlint-version": "1.85.0",
+"scripts": {
+  "lint:drift": "bun run operator lint-drift",
+  "lint:rule-changes": "bun run operator lint-rule-changes"
+}
+```
+
+`lint-drift` fails when the installed oxlint is not the reviewed version, and warns when it is a major or five minors behind the newest published oxlint.
+`lint-rule-changes` lists the rules added, updated, fixed and deprecated in each oxlint release after the reviewed version, up to the installed one, so the review is a read and not a hunt.
+After a bump, run it, read it, and set the reviewed version to the installed one.
+
+One workflow runs the check on every pull request and posts the report as a comment.
+An unreviewed bump gets the rule changes appended and fails the job; falling behind only warns.
+
+```yaml
+# .github/workflows/oxlint-rule-drift.yml
+name: oxlint rule drift
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: oxlint-rule-drift-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: github.event.pull_request.draft == false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+
+      - uses: fveracoechea/operator/.github/actions/oxlint-drift@main
+        with:
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+```
+
+The action runs the operator CLI from its own checkout, never from the pull request's tree, so a pull request cannot rewrite the code that holds the key.
+Your repo contributes data only: `bun.lock` and the field in `package.json`.
+An empty `anthropic-api-key` skips the rule changes and posts the drift reasons alone.
+A pull request from a fork gets neither the secret nor a token that can comment, so there the job fails with the reasons in the log only.
+`minor-drift-threshold` is the one tuning input, default 5.
+
+The details of the Commands are in [`src/commands/lint-drift.md`](src/commands/lint-drift.md) and [`src/commands/lint-rule-changes.md`](src/commands/lint-rule-changes.md).
+
+## Run the review bots on your pull requests
+
+The agent review is five Claude reviewers that review each pull request in rounds: correctness and security, frontend quality, architecture and patterns, performance, and accessibility.
+Each push to a ready pull request starts a round.
+Round 1 reviews the whole pull request. A later round judges the open threads, and reads only the lines changed since the last round (ADR 0024).
+
+A round has three steps:
+
+1. The plan job waits for your lint, format and typecheck checks on the head commit. Then it picks the reviewers that have work.
+2. Each reviewer reads the change and the skills and docs that its agent file and `.github/agent-review.json` name, and reports its findings. A reviewer holds no write token.
+3. The post job runs from the default branch. It posts the findings as threads and ends the round with one review. It is the only job that writes to the pull request.
+
+The review of a round follows fixed rules, and the model never chooses it:
+
+- A blocker, or a mutant that survives mutation testing, requests changes.
+- A round with no blocker approves when approval is on and the author is on the approval list. Otherwise it posts a comment that says why.
+- A fixed trigger, a strong breach that still stands, or a reviewer that cannot read the diff adds `needs-human` and asks the review team.
+- Round five with a blocker still open asks a person and stops the rounds.
+
+The rounds of a pull request are a state machine (ADR 0018).
+A push is the `plan` event, and it starts a round, unless the rounds stopped.
+The post job ends the round in the state that its review gives:
 
 ```mermaid
 stateDiagram-v2
-    [*] --> reviewing: pr associate, draft PR
-    state reviewing {
-        [*] --> pending
-        pending --> done: reviewer launch reserved
-        pending --> failed: handoff step fails
-        failed --> pending: dispatch
-        failed --> done: dispatch of the reviewer
-        done --> done: pr round, at most two
+    direction LR
+    state "a round runs" as round
+    [*] --> none
+    none --> round: plan
+    changes --> round: plan
+    approved --> round: plan
+    comment --> round: plan
+    person --> round: plan
+    round --> changes: blocker
+    round --> approved: clean
+    round --> comment: held
+    round --> person: needs-human
+    round --> stopped: round five, blocker
+    stopped --> [*]: a person takes over
+```
+
+To set it up, wire the two caller workflows from the header comments of [`agent-review.yml`](.github/workflows/agent-review.yml) and [`agent-review-post.yml`](.github/workflows/agent-review-post.yml).
+Turn on "Dismiss stale pull request approvals when new commits are pushed" in your repository.
+[`docs/agent-review.md`](docs/agent-review.md) has the Reviewers, `bot-login`, the permissions, the App key, approval, the `.github/agent-review.json` settings, Profiles and local runs.
+
+## Review ADR changes on your pull requests
+
+Operator hosts the ADR review as a reusable workflow, with a poster workflow of its own.
+Both run the `adr-review` Workflow, which reviews a pull request's changes under `docs/adr/` against the `adr` skill as it is on operator's `main`, never your synced copy.
+The caller, with its concurrency group, is in the header comment of [`adr-review.yml`](.github/workflows/adr-review.yml).
+Like the bots, it has two sibling jobs, and only the `poster` job gets `pull-requests: write`.
+
+The `review` job has the model key and a read-only token.
+It reads the ADR diff, checks the ADR numbers in code, and has the `adr-critic` agent judge each changed ADR, in a folder that holds only the ADRs and the diff.
+The `poster` job replays those Steps from their Step Records and publishes.
+The review fails exactly when a finding is Blocking, and a review whose `adr-critic` gave no report did not complete.
+
+The poster creates a comment only when the review fails or does not complete, and the check fails with it.
+A pass posts nothing; its notes go to the review job's summary.
+A pass after a failure edits that comment to one line saying so.
+A pull request that stops changing `docs/adr/` after a failure gets the same edit, saying there are no ADR changes left to review.
+A fork or Dependabot pull request gets no secrets, so the review skips there.
+
+Run the same review on your working tree with `operator workflow adr-review`, or on a pull request with `--pr <number>`.
+It writes the report to `.operator/runs/<run>/adr-review.md`, exits 1 when the review fails or does not complete, and never posts.
+
+## The `operator` CLI
+
+Operator publishes `@fveracoechea/operator` to GitHub Packages, restricted to the organisation.
+The binary is a set of Commands, one per first argument, and it never touches your skills.
+`operator --help` lists the Commands, and `operator <command> --help` prints that Command's arguments and flags, generated from the Command's own definition (ADR 0023).
+The output is plain ASCII, and a usage error names the flag on stderr and exits 1, because the reader is usually a coding agent.
+
+```sh
+bunx @fveracoechea/operator --help
+```
+
+Each Command documents itself in Markdown beside its code.
+
+- [`claude-hooks`](src/commands/claude-hooks.md) runs one Claude Code Hook per process, and lists the `settings.json` fragment that wires each one.
+- [`code-style`](src/commands/code-style.md) fails on a code style router over its line budget, a skill it names that is not installed, an operator skill it does not link, or an `Enforced by:` section whose rule is not on.
+- [`lint-drift`](src/commands/lint-drift.md) fails on an oxlint bump past the reviewed version, and warns when oxlint is falling behind.
+- [`lint-rule-changes`](src/commands/lint-rule-changes.md) lists the oxlint rule changes since the reviewed version, which the `oxlint-release-reader` reads from each release's notes.
+- [`mutate`](src/commands/mutate.md) mutates the named units, or the lines changed since a ref, and lists each mutant their beside tests let through.
+- [`structure`](src/commands/structure.md) fails on a test with no unit beside it, a tool config that walks `.claude/`, a stylesheet class with no reason, and, over the `settings.operator` Layout, a module with no entry or no entry test, a misplaced file, a module cycle, or a module named by neither a glossary term nor a capability.
+- `workflow` runs a Workflow, `comment-cleanup`, `code-review` or `rule-changes`, and keeps its run folder under `.operator/runs/`. `operator workflow <name> --help` lists its flags.
+
+`bunx` reads no project configuration, so registry access is a per-machine step in `~/.npmrc` with a **classic** token carrying `read:packages`.
+GitHub Packages does not accept a fine-grained token.
+The steps are in [docs/release-setup.md](docs/release-setup.md).
+
+## The OpenCode plugin
+
+OpenCode does not read `.claude/settings.json`, so the Claude Hooks do not run there.
+The package is also an OpenCode plugin with the same policies, except formatting.
+OpenCode formats through its own `formatter` config, and [docs/opencode-setup.md](docs/opencode-setup.md) has the recommended setup, the plugin and the formatter entry together.
+
+| Policy           | What OpenCode does                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------ |
+| `block-prettier` | Rejects a shell command whose program is Prettier.                                   |
+| `bun-only`       | Rejects npm, npx, pnpm, pnpx, yarn and corepack, naming the Bun alternative.         |
+| `bun-run-test`   | Rejects a bare `bun test` when `package.json` has a `test` script.                   |
+| `adr-gate`       | Rejects an edit under `docs/adr/` until the `adr` skill has loaded in that session.  |
+| `structure`      | Adds the `operator structure` findings for each file an edit changed to its output.  |
+| `code-style`     | Adds the `operator code-style` findings for an edited router or topic to its output. |
+
+The plugin also adds operator's Domain-specific Agents and one tool per Workflow:
+
+- Each agent in `opencode/agents/`, such as `comment-sicko` or `correctness-reviewer`, is an agent mode you can select and a subagent the build agent can call.
+  It runs under the `local` Profile: it reads the checkout, the web and read-only `gh`, runs the shell commands that verify, and never changes the checkout.
+  Your own permission rules come after the agent's, so they win.
+  The agent calls its report tool, then writes the same report as Markdown, which a parent session gets as its background result.
+  A direct use writes nothing to disk.
+  It registers under its own id, so it takes over an agent of yours with the same id, its prompt, model and permissions, and its report tool, such as `comment_sicko_report`, has no `operator_` prefix.
+  It runs on your Claude subscription through OpenCode's Claude Agent provider, as the model's Claude family, so connect Claude Agent in OpenCode first ([`docs/opencode-setup.md`](docs/opencode-setup.md#claude-agent)).
+  With `OPERATOR_MODEL_SOURCE=api-key` it runs on the model its agent file names, `anthropic/claude-opus-5-5#medium`, through your Anthropic provider.
+- `operator_comment_cleanup` runs `operator workflow comment-cleanup --profile local` in its own process, always with `deliver: "return"`, so it never changes the working tree.
+  The call returns only when the run ends, and shows nothing of the run before then.
+  It returns the summary and the files of `.operator/runs/<run>/`, such as `patch.diff`, `flags.md` and `result.json`, and stopping the conversation kills the run.
+- `operator_code_review` runs `operator workflow code-review --profile local` the same way on a working tree or a pull request, and only drafts: the Review is in `review.md`, and nothing is posted.
+- `publish_review` posts a pull request's draft once you approve it: it takes the run, the finding ids to keep, any edits and the event, and runs `operator workflow code-review --profile local --continue <run> --approval <decision>` the same way.
+  OpenCode asks you before every call, whatever your permission rules allow, and "always" does not carry to the next call.
+- `operator_rule_changes` runs `operator workflow rule-changes --profile local` the same way on the project, and the report is in `rule-changes.md`.
+- `operator_adr_review` runs `operator workflow adr-review --profile local` the same way on a working tree or a pull request, and never posts: the verdict on each changed ADR is in `adr-review.md`.
+
+The tools need `bun` on your `PATH`.
+
+The plugin supports **OpenCode 2** only, and is built against the 2.5.1 plugin API.
+OpenCode 1 does not load it, so upgrade OpenCode to version 2 first.
+The plugin reads the `write`, `edit`, `patch` and `skill` tools of that release, and the `shell` and `edit` permission checks.
+
+Name the package in the `plugins` array of `opencode.json`, at an exact released version, then quit and restart OpenCode:
+
+```json
+{"plugins": ["@fveracoechea/operator@<released-version>"]}
+```
+
+OpenCode installs the package itself, into its own cache, with the npm configuration of your machine.
+So it uses the registry access above, from `~/.npmrc`.
+Name an exact version, because OpenCode checks a bare package name for updates and installs the newest release.
+
+To turn a policy off, use the object form and list the policy names from the table under `disable`:
+
+```json
+{
+  "plugins": [
+    {
+      "package": "@fveracoechea/operator@<released-version>",
+      "options": {"disable": ["block-prettier"]}
     }
-    reviewing --> ready: pr ready
-    reviewing --> skipped: internal-review skip
-    ready --> [*]
-    skipped --> [*]
-```
-
-- `pending`: the CLI closes the implementer's pane and starts a fresh WorkerAgent in the same worktree.
-  `next` shows a running handoff as `wait` with `kind_handoff`.
-- `failed` or stopped: `next` shows `replace_worker` with `handoff_failed`.
-  The SuperAgent dispatches the assignment from the controlling checkout to resume the recorded next kind.
-- `done`: the reviewer checks the draft against the issue, the standards, and the skills that the brief names.
-  Each `pr round` records the findings at the worktree head, and leaves the handoff state `done`.
-  A second round needs a newer head, and there is no third round.
-  An applied blocker from round 1 requires round 2.
-- `ready`: `pr ready` checks a disposition for each finding, posts one summary comment, and marks the PR ready.
-  The reviewer then owns the PR to its merge.
-- `skipped`: on your instruction, the SuperAgent ends a running review with `internal-review skip`, which marks the PR ready with no comment.
-
-The implementer runs no PR command after the handoff.
-
-The detached continuation keeps the outgoing caller's identity. It does not become the source's supervisor.
-The CLI checks its exact pending handoff, PID, fresh lease, outgoing launch, pane, and socket before continuing.
-It checks the same identity again at claim, lease renewal, pane closure, and launch reservation.
-Reservation consumes the handoff with the new launch and makes no supervisor write.
-
-PID publication has a one-second, read-only wait. If publication does not arrive, the continuation refuses without claiming another process's hold.
-This bound does not guarantee scheduler progress; the supervisor recovers a stopped handoff with ordinary dispatch.
-An internal flag alone grants no dispatch authority or fallback, even to a supervisor's internal-continuation request.
-The existing trusted-device PID, lease, and pane records do not authenticate process incarnation or the exact worker session.
-Strict pane matching can refuse safely on a stale-pane host topology. External pane closure is not atomic with SQLite, and lease renewal is not fencing against arbitrary process suspension.
-`pr merge` refuses until the internal review is `ready` or `skipped`.
-
-### Optional commit delivery
-
-New work can select `commit-implementation` instead of the default `implementation` PR kind.
-Register a source whose assignment includes an explicit check policy:
-
-```json
-{
-  "trackerKey": "#411",
-  "assignments": [{
-    "key": "ticket",
-    "trackerKey": "#411",
-    "kind": "commit-implementation",
-    "branch": "ticket/411",
-    "instructions": "Implement the ticket.",
-    "dependencies": [],
-    "delivery": { "checks": [["bun", "install", "--frozen-lockfile"], ["bun", "run", "quality"]] }
-  }]
+  ]
 }
 ```
 
-Use `operator source register --file <plan.json>`, then the returned dispatch command.
-The assignment records its repository, main refs, base and policy before launching the ticket worktree.
-Local main and origin/main must agree at that point.
-Checks run in a separate candidate worktree.
-Include any required dependency installation in the configured commands.
-Operator preserves configured Git identity, signing and commit hooks.
+A disabled policy is not registered.
+An unknown name, or a `disable` that is not an array of names, keeps every policy on and logs one warning.
+`format-on-save`, the plugin's formatting before 3.0.0, is still accepted and does nothing but log one info line.
 
-The implementer commits intermediate work and runs `operator commit review`.
-A fresh reviewer reads recorded facts and intent without an implementer note.
-It records findings with `operator commit round --file <findings.md>`.
-Finding files use the same `## Findings` format as internal PR review.
-Two rounds are the maximum.
-An applied blocker in the final round stops automatic delivery.
-
-The reviewer supplies `## Dispositions`, with `- 1.1 applied` or `- 1.2 declined: <reason>`.
-It runs `operator commit deliver --file <dispositions.md>`.
-Every finding needs one disposition.
-Passing configured checks qualify the exact candidate, base, tree and policy.
-Operator advances a clean controlling checkout on main and publishes the pinned commit to origin/main.
-Dirty, untracked, busy, foreign and additional main checkouts refuse delivery.
-Concurrent advancement can stop delivery; Operator does not rebase the reviewed candidate or force-push.
-
-Git, checkout files, SQLite and the remote are not one atomic transaction.
-A failed push can leave local main advanced.
-Read the journal through `operator source show --source <id>`.
-Retry the same delivery command to reconcile the pinned candidate.
-Dependents wait for verified remote delivery.
-The ticket branch, intermediate commits and candidate worktrees remain retained.
-Squash tree equality is not permission to delete their history.
-
-Existing assignments, adoptions and promotions keep their completion type.
-PR approval, ready, CI and merge guards are unchanged.
-See [commit-delivery compatibility](docs/commit-delivery-compatibility.md) for migration, test and qualification evidence.
-
-## Install
-
-Bun 1.4.0 or later is required, except with Nix, which brings its own Bun.
-Install Operator one time for the device, in one of these three ways.
-To move to a new release, follow [Update Operator](https://github.com/fveracoechea/operator/blob/main/docs/update.md).
-
-### JSR with Bun
-
-Add the JSR scope to Bun's global config.
-When `XDG_CONFIG_HOME` is set, Bun reads `$XDG_CONFIG_HOME/.bunfig.toml` and ignores `~/.bunfig.toml`.
-Otherwise, Bun reads `~/.bunfig.toml`.
-
-```toml
-[install.scopes]
-"@jsr" = "https://npm.jsr.io"
-```
-
-Install the latest release, then register the project and write the `operator` command:
+The alternative is a shim file in OpenCode's own plugin directory, which loads the copy installed in your project:
 
 ```sh
-bun add -g --exact "@fveracoechea/operator@npm:@jsr/fveracoechea__operator@latest"
-OPERATOR_PACKAGE="$(bun pm ls -g | head -n 1 | sed 's/ node_modules (.*//')/node_modules/@fveracoechea/operator"
-bun "$OPERATOR_PACKAGE/cli.js" project register --json
-bun "$OPERATOR_PACKAGE/cli.js" install launcher --json
-operator --version --json
+bun add --dev --exact @fveracoechea/operator@<released-version>
 ```
 
-Keep `--exact`, because `install launcher` refuses a release without an exact version, and `ready` reports one.
+```ts
+// .opencode/plugins/operator.ts
+export {default} from '@fveracoechea/operator/opencode'
+```
 
-### Repository source
+A shim file gets no options, so every policy is on.
+OpenCode 2 also reads `.opencode/plugin/`, so a file there from OpenCode 1 keeps working.
+Use one or the other: with both a shim file and a `plugins` entry, OpenCode loads the same plugin twice.
+
+Two details are worth knowing before you file a bug.
+
+**The ADR grant lives in memory, for one session.**
+It starts when the `adr` skill loads and ends when that session is deleted, or when OpenCode stops.
+Going idle or compacting keeps it.
+A restart deliberately does not, so a restarted OpenCode asks for the skill again.
+
+**OpenCode formats only when you turn its formatter on.**
+Formatting is off unless a config file sets `formatter`, and the built-in oxfmt entry runs under Node, which cannot load the shared config.
+Use the entry in [docs/opencode-setup.md](docs/opencode-setup.md), which runs oxfmt under Bun.
+OpenCode only logs a failed run, so a syntax error does not reach the agent as a diagnostic, as it does through the Claude Hook.
+
+## Work in this repo
+
+Bun only.
+The version in `.bun-version` is the one CI uses.
 
 ```sh
-bun add -g "git+https://github.com/fveracoechea/operator.git#<full-commit>"
-operator project register --json
-operator --version --json
+bun install
 ```
 
-Use the full 40-character commit, so that a Bun update cannot move the installation.
-
-### Nix flake
-
-The flake supports `x86_64-linux` and `aarch64-darwin` and includes the pinned Bun runtime.
-Operator exports a package, not a Home Manager module.
-Pin a published release tag in your `flake.nix`:
-
-```nix
-inputs.operator.url = "github:fveracoechea/operator/v<version>";
-```
-
-Replace `<version>` with a version from [GitHub Releases](https://github.com/fveracoechea/operator/releases).
-The `v2.2.1` flake has an incomplete dependency cache and does not build, so use a later release.
-
-Add the package, skill links, and host hooks to your Home Manager configuration.
-For standalone Home Manager, set `extraSpecialArgs = { inherit inputs; };` in `homeManagerConfiguration`.
-For NixOS or nix-darwin, set `home-manager.extraSpecialArgs = { inherit inputs; };`.
-This makes `inputs` available to the module.
-Keep only the host configuration that you use:
-
-```nix
-{ config, inputs, lib, pkgs, ... }:
-
-let
-  operator = inputs.operator.packages.${pkgs.stdenv.hostPlatform.system}.default;
-  ownedSkills = lib.genAttrs operator.skills (name: "${operator}/share/skills/operator/${name}");
-in
-{
-  home.packages = [ operator ];
-
-  programs.claude-code = {
-    enable = true;
-    configDir = "${config.home.homeDirectory}/.claude";
-    skills = ownedSkills;
-    settings.hooks = {
-      PreToolUse = [{
-        matcher = "Bash";
-        hooks = [{
-          type = "command";
-          "if" = "Bash(git *)";
-          command = "operator claude hook";
-        }];
-      }];
-      Stop = [{
-        hooks = [{
-          type = "command";
-          command = "operator claude hook";
-        }];
-      }];
-    };
-  };
-
-  programs.opencode = {
-    enable = true;
-    skills = ownedSkills;
-  };
-  xdg.configFile."opencode/plugins/operator.ts".source = "${operator}/share/opencode/plugins/operator.ts";
-}
-```
-
-Update the lock file from your configuration's directory:
-
-```sh
-nix flake update operator
-```
-
-Rebuild and activate your Home Manager, NixOS, or nix-darwin configuration.
-Then register the project from its main checkout and check the installed package.
-Use only the flags for the hosts that you configured:
-
-```sh
-operator project register --json
-operator --version --json
-operator install --opencode --claude --check --json
-```
-
-Nix owns the Operator skill links, Claude Code hooks, and OpenCode plugin.
-Operator checks them but does not write or repair them.
-Run `operator install --opencode --claude --json` without `--check` to install the upstream skills.
-Those upstream skills are not part of the Nix package.
-Use [Update Operator](docs/update.md#nix-flake) for later releases.
-
-### PATH
-
-Put `bun` and the folder that `bun pm bin -g` reports on `PATH`, for your shells and for Herdr.
-With Nix, the profile's bin folder is enough.
-`operator ready --json` reports a missing or wrong `operator` command.
-
-## First run
-
-Run the first registration from the main checkout of a project with a GitHub remote:
-
-```sh
-operator project register --json
-operator --help
-operator --version --json
-```
-
-Every other command except `lint` refuses with `state_missing` until you register a project.
-
-## Commands
-
-`operator --help` lists every command, and every command takes `--json`.
-
-### Device and projects
-
-```sh
-operator config show --json
-operator config plan --set superAgent.host=opencode --json
-operator config apply --set superAgent.host=opencode --plan <plan-id> --json
-operator config recover --json
-operator config resolve --role workerAgent --json
-operator host models --host claude-code --json
-operator project show --json
-operator project list --json
-operator project move --json
-operator project remove owner/repository --person-instructed --json
-```
-
-Settings are in `$XDG_CONFIG_HOME/operator/config.json`, and state is in `$XDG_STATE_HOME/operator/`.
-The hosts are `opencode` and `claude-code`.
-WorkerAgents use the SuperAgent's host and model, unless a profile under `profiles.<name>` sets others.
-`project remove` deletes Operator records only, never checkouts, branches, or worktrees.
-
-### Skills and readiness
-
-```sh
-operator install --opencode --claude --json
-operator install --opencode --claude --check --json
-operator ready --json
-```
-
-Run `install` after each install or update of Operator, for each host that settings select.
-`install` copies the Operator skills into the host folders, and it does not overwrite your edits.
-Then it installs these upstream skills globally with the pinned `skills` installer, at the current commit of each repository:
-
-- Matt Pocock's skills from the `skills/productivity` and `skills/engineering` folders of `mattpocock/skills`, except names that Operator owns.
-- `unslop` from `cursor/plugins`.
-- `show-me` from `humanlayer/skills`.
-
-The upstream installer can replace your edits to those skills.
-`install --claude` also adds the commit hook to `~/.claude/settings.json`, as a `PreToolUse` group and a `Stop` group that both run `operator claude hook`.
-Before a git command, the hook blocks a commit whose message has a Co-Authored-By trailer.
-At the end of a SuperAgent's turn, the hook is the turn-end guard: while the sources that its session supervises have running work and no `next --wait` from that session runs, it blocks the end once and tells the SuperAgent to start the wait in the background. Missing or unusable device state lets the turn end.
-When that file is a link, for example into a dotfiles repository, `install` changes nothing and reports `claude_settings_external` with the hook groups to add.
-`install --opencode` also writes Operator's OpenCode plugin to `~/.config/opencode/plugins/operator.ts`, which runs `operator opencode hook` with the same two guards.
-It refuses a shell `git commit` with a Co-Authored-By trailer, and when a SuperAgent's session goes idle under the same condition, it continues the session once with the same reason. Another continuation needs a person prompt or a background wait that ran in between.
-A wait that the session already runs in the background skips the check. The guard asks for the idle session itself, so a subagent's session or another session in the same pane gets no reason.
-A linked plugin file or folder, or a file there that Operator did not write, stays unchanged, and `install` reports `opencode_plugin_external` with the file to link. A Nix install ships the plugin at `share/opencode/plugins/operator.ts` for the consumer to link.
-`ready` requires the Operator skills and Matt's `code-review` skill.
-`install --check` checks the Operator skills, with `--claude` the commit hook, and with `--opencode` the plugin. It reports `skills_missing` for skills that are not installed, `skill_copy_conflict` for skills with different contents, `claude_hook_missing` when Claude Code settings do not run the commit hook on both events, and `opencode_plugin_missing` or `opencode_plugin_outdated` when the plugin file is absent or carries an older version marker.
-`ready` checks `gh` and its login, `herdr`, the `operator` command, the host, the skills, and the commit hook on Claude Code or the plugin on OpenCode.
-
-### Assignments and dispatch
-
-```sh
-operator source register --file /absolute/path/assignments.json --json
-operator source show --source <source-id> --json
-operator next --json
-operator next --wait --timeout 540 --json
-operator herdr install --json
-operator dispatch --source <source-id> --assignment <key> --json
-operator dispatch --kind research --brief /absolute/path/task.md [--intent-file /absolute/path/intent.txt] [--profile <name>] [--tracker-key <key>] --json
-operator ask --file /absolute/path/question.txt [--profile <name>] --json
-operator source take-over --source <source-id> --person-instructed --json
-operator source reset --source <source-id> --person-instructed --json
-operator source prune --json
-```
-
-The SuperAgent reads the tracker and gives the CLI a JSON plan.
-`next` returns the next actions and writes nothing.
-`next --wait` blocks until the next actions other than waits change, or until its timeout, and then returns the normal next answer.
-The SuperAgent runs it in the background, so worker events reach it without text typed into its pane.
-`herdr install` links the Herdr plugin that prepares each worktree and records worker activity.
-`dispatch` starts a ready assignment in a Herdr pane or worktree.
-`dispatch --kind --brief` creates a one-off source with one planned assignment and starts its worker.
-Use `--brief -` to read the task from stdin.
-Optional `--intent-file <path|->` reads the person's words as plain text.
-The task and intent cannot both select stdin. Supply a file for at least one field.
-The kind fixes completion and supplies resources and a default profile.
-Without `--tracker-key`, the source gets `<kind>:<8 hex digits>`.
-One-off sources use the same next actions, report promotion, reset, and prune as registered plans.
-They never gain another planned assignment.
-Use `--adopt <pr-number|pr-url|branch>` to continue the person's own open PR or pushed branch (ADR-0024).
-An adopted branch without a PR enters `implementation`.
-A draft PR enters `implementation` or `review`; a ready PR enters `implementation` or `pr-feedback`, without internal review.
-Plans keep numeric `adopt` fields and the PR's head branch.
-Adoption refuses another author's PR, another repository, report kinds, and existing assignment or review ownership.
-Local-only commits and checked-out worktrees remain under the person's control and block adoption.
-`ask` is the `answer` preset, with pane resources and a CLI-written question brief.
-Use `ask --file -` with a quoted heredoc to preserve literal prose (ADR-0032):
-
-```sh
-operator ask --file - --json <<'QUESTION'
-Why does `next --wait` return this row? Keep $HOME literal.
-QUESTION
-```
-
-The agent session that dispatches a source's work or waits for that source supervises it, together with its Herdr pane. Operator reads the session from `OPENCODE_SESSION_ID` or `CLAUDE_CODE_SESSION_ID`.
-A coordination command for that source from another session refuses with `source_supervised_elsewhere` and names the supervising session and pane. `source take-over` moves supervision to the calling session on the person's instruction.
-OpenCode WorkerAgents use the full TUI, with the `worker` agent and selected model and effort set before attachment.
-Configure a primary agent named `worker` in OpenCode; Operator does not install or modify that agent's permissions.
-If OpenCode does not confirm the `worker` selection, dispatch fails instead of using the default agent.
-Herdr's OpenCode terminal integration must be enabled to report their activity; Mini does not load it.
-
-### Reports
-
-```sh
-operator report submit --file <report.md> --json
-operator report resume --json
-operator report accept --source <source-id> --assignment <key> --json
-operator report accept --source <source-id> --assignment <key> --promote <promotion.json> --json
-operator report return --source <source-id> --assignment <key> --file <follow-up.md> --json
-```
-
-The WorkerAgent submits and resumes from its own pane.
-Only the SuperAgent accepts or returns a report.
-Reports use `## Conclusion`, `## Evidence`, `## Unresolved points`, `## Supporting files`, `## Human answers`, and `## SuperAgent decisions`.
-The conclusion is prose; other sections use `- ` bullets, or `- None.` when empty.
-Decision bullets read `<question> Answer: <answer>`; supporting files use absolute paths.
-Questions, answers, messages, replies, and report submissions accept `--file -` for stdin or a file path.
-Use a quoted heredoc with stdin to preserve shell punctuation, as ADR-0032 requires.
-`--promote` accepts a report whose worker had a worktree, and adds the PR assignment that the file describes.
-
-### Worker questions
-
-```sh
-operator question ask --key <key> --file <question.md> --json
-operator question wait --key <key> --timeout 540 --json
-operator question withdraw --key <key> --json
-operator question escalate --source <source-id> --assignment <key> --key <question> --json
-operator question answer --source <source-id> --assignment <key> --key <question> --by super-agent --file <answer.md> --json
-```
-
-The WorkerAgent asks, waits for the answer, and withdraws from its own pane.
-`next` shows an open question as `answer_question`, and a question that the SuperAgent escalates to the person as `person_decision`.
-Only the SuperAgent answers, and `--by person` records an answer that the person gave.
-Questions and answers are plain text, not JSON envelopes.
-
-### Steering messages
-
-```sh
-operator message send --source <source-id> --assignment <key> --key <message> --file <message.md> --json
-operator message ring --source <source-id> --assignment <key> --key <message> --json
-operator message close --source <source-id> --assignment <key> --key <message> --json
-operator message read --key <message> --json
-operator message ack --key <message> [--file <reply.md>] --json
-```
-
-Messages and optional replies are plain text, not JSON envelopes.
-The SuperAgent records a keyed message for a running WorkerAgent, and the CLI types a fixed doorbell line that names the key into the worker's pane.
-The WorkerAgent reads and acknowledges the message from its own pane, with an optional reply.
-`next` shows a reply as `read_reply` until the SuperAgent closes the message, and a message whose doorbell failed or that stays pending for 15 minutes as `worker_attention`.
-An answer to a worker question reaches the worker as the message `answer:<question>`, and `question wait` acknowledges it.
-
-### Obligations
-
-```sh
-operator obligation add --source <source-id> --key <key> --kind <kind> [--reference <ref>] --file <summary.txt> --json
-operator obligation close --source <source-id> --key <key> --json
-operator obligation list --source <source-id> --json
-```
-
-The SuperAgent records what it owes the person in a source: a PR to share, a review reply, a merge hold, a standing rule, or a person's decision that waits to be recorded.
-`next` lists each open obligation in the source's `owed` field until the SuperAgent closes it.
-An obligation is not an action, so adding or closing one wakes no coordination wait.
-
-Pass identifiers as flags and the summary as plain text from a file or stdin.
-For example:
-
-```sh
-operator obligation add --source <source-id> --key share-12 --kind pr-share --reference https://github.com/example/one/pull/12 --file - --json <<'EOF'
-Share PR #12 in the team review thread.
-EOF
-```
-
-`--reference` is optional. The summary must contain 1 to 2000 characters after trimming.
-JSON documents are refused, including JSON strings and scalar values.
-Bracket-prefixed prose such as `[Hold] Wait for approval.` remains plain text.
-
-### Pull requests
-
-```sh
-operator pr associate --json
-operator pr round --file <findings.md> --json
-operator pr wait --timeout 540 --json
-operator pr ready --file <summary.md> --note <reviewer-note.md> --json
-operator pr merge --json
-operator pr merge --source <source-id> --assignment <key> --json
-operator internal-review skip --source <source-id> --assignment <key> --person-instructed --json
-operator cleanup --source <source-id> --assignment <key> --json
-```
-
-### Refresh open prerequisites
-
-From the child's owned worktree, commit and push all work before planning:
-
-```sh
-# Omit --parent when no supplemental sibling is needed:
-operator pr stack plan --parent sibling-assignment --json
-operator pr stack apply --plan <id> --json
-operator pr stack review --plan <id> --json
-```
-
-Use one plan at a time. `apply` resumes the same pinned operation after an interruption.
-`plan --cut <sha>` accepts only a proven historical prerequisite cut, not an arbitrary ancestor.
-The preview can fetch prerequisites and write Git objects, but it does not change branch heads or PR bases.
-Independent prerequisites use an immutable per-child `operator/stacks/...` dependency-only base.
-The child diff excludes prerequisite integration, and prerequisite owners retain their branches and worktrees (ADR-0010).
-
-An incomplete operation blocks ordinary PR writes. Inspect its progress and failures with `operator source show` or `operator next`.
-Use `operator pr stack cancel --plan <id>` when the original or installed candidate is clean, pushed, and confirmed at its unchanged PR base.
-Cancellation keeps the child work and installed dependency provenance; it does not roll back a pushed candidate.
-An attempted but unconfirmed publication, draft, push, or GitHub base change cannot be cancelled or blindly repeated.
-Observe and resolve that external outcome before resuming. GitHub base changes have no cross-system compare-and-swap guarantee.
-
-Refresh makes the PR a draft, archives earlier review records, and clears stale readiness (ADR-0020).
-`stack review` starts the ordinary fresh-reader handoff after completion.
-Multiple-parent relay waits for every prerequisite to merge, preserves only the child's recorded delta, and requires fresh review again.
-
-The WorkerAgent runs unscoped `pr` commands in its worktree.
-On the person's instruction, the recorded supervisor can select a parked assignment with `pr merge --source --assignment` from its registered checkout.
-The selector refuses a live worker's assignment and does not transfer supervision.
-`pr wait` reports new feedback, failing checks, and a merged parent pull request.
-`pr merge` merges only a ready PR whose base is the default branch.
-It also needs an approving review, passing checks, no unresolved thread, a finished parent relay, the worktree at the PR head, and recorded `pr_ready`.
-It asks GitHub for the merge in the background, then records it only after GitHub shows the PR merged.
-For a merge-queue base, the same passed gate enqueues the exact guarded head instead of requesting a direct merge.
-`pr_enqueued` keeps the assignment PR-open and parked, with its worktree retained. Its `next` names the coordination wait.
-Retries observe queue membership before enqueueing again, also after a lost response.
-Only a parked batch read that verifies the merge completes the queued assignment and starts cleanup.
-Before that batch, a merge retry that sees GitHub merged returns `pr_merge_awaiting_batch` and keeps the worktree.
-`pr round` records the findings of one internal review round at the worktree head, and refuses a third round or a second round at the first round's head.
-Both review commands read markdown from a file or stdin and refuse JSON.
-A round with no findings uses the heading without bullets:
-
-```sh
-operator pr round --file - --json <<'EOF'
-## Findings
-EOF
-```
-
-Each finding is one bullet: `- <severity>, <axis>, <location>: <claim>`.
-Severity is `blocker` or `nice-to-have`. Axis is `Spec`, `Standards`, or `Skills`.
-Ready input has a prose overview and one disposition per recorded finding.
-With no findings, keep the dispositions heading without bullets:
-
-```sh
-operator pr ready --file - --json <<'EOF'
-## Overview
-The review found no issues.
-
-## Dispositions
-EOF
-```
-
-Disposition bullets read `- 1.1 applied` or `- 1.1 declined: <reason>`.
-The first number selects the round; the second selects its finding, starting at 1.
-Malformed bullets report their line number and the next command. A refusal changes nothing.
-`pr ready` ends the review launch and starts fresh `pr-feedback` in the same worktree.
-Ready-PR association with internal review off does the same.
-Both transitions require a clean worktree at the pushed PR head.
-The first feedback brief and replacements include recorded rounds, dispositions, decline reasons, the ready head, and the summary link.
-Optional `--note <file|->` copies up to 60 lines into assignment device files and quotes them in feedback briefs.
-Review briefs receive no note.
-Only one of `--file` and `--note` can select stdin.
-`internal-review skip --person-instructed` records permission only.
-The live reviewer then runs `operator pr ready --json` without rounds or a summary comment.
-
-The SuperAgent runs `dispatch` from the controlling checkout when `next` shows a failed kind handoff.
-Internal review is on by default, and `review.internal` set to `false` in settings turns it off for the device.
-A plan's `internalReview` field sets it for all its assignments, and a PR assignment's `internalReview` field sets it for that assignment.
-The most specific value wins.
-A plan's or an assignment's optional `intent` holds the person's own words, and the brief shows it as the acceptance criteria. The assignment's value wins.
-
-### Recover a missing promoted internal review
-
-Older live report promotions could inherit the report launch's null review setting and associate a draft without its required internal review.
-New promotions resolve assignment, plan, and device policy before handing over the worker.
-That forward fix does not repair an already-associated PR, and repeated association or `handoff` cannot create its missing review.
-
-On the person's explicit instruction, run this recovery from the controlling checkout using the retained source, assignment, implementer launch, PR, and full pushed head:
-
-```sh
-operator internal-review recover --source <source-id> --assignment <key> --launch <implementer-launch-id> --pr <number> --head <40-character-head> --person-instructed --json
-```
-
-The flag attests the person's instruction for that exact recovery, not permission inferred by an agent.
-Recovery accepts only the known live-promotion defect with its original running owner and matching branch, worktree, and existing PR association.
-The promotion override, or the retained plan without that override, must explicitly require internal review.
-A device-only default cannot prove the historical policy, so recovery refuses that ambiguous case.
-The PR must remain the only open PR on its branch, remain a draft, and match the authorized head in a clean worktree.
-That GitHub head proves that the worktree commit was pushed.
-
-One transaction rechecks the retained ownership and history, records the authorization receipt, and creates the missing reviewing record with a pending handoff.
-The result's `data.recovery` contains the retained provenance and authorization time.
-The receipt is the immutable body of a new pending system steering message, `internal-review:recovery`, under ADR-0033.
-Ordinary `message send` cannot use that reserved system key.
-The reviewer can read and acknowledge it with the normal message commands; acknowledgement and closure preserve the receipt.
-Recovery needs no schema migration, so an existing open assignment does not block startup through the device's idle migration guard.
-An older installation can still have other pending schema migrations, which require their ordinary supported upgrade conditions before this command can run.
-Recovery authorization does not waive those conditions or authorize a source reset.
-An exact retry returns the same receipt without another handoff, including after the reviewer starts.
-Changed provenance, ended sources or reviews, incompatible owners, existing unrelated review history, and ambiguous associations refuse without writes.
-Launch snapshots and existing review requests remain unchanged.
-No review rounds, approval, or ready metadata are fabricated.
-The ordinary fresh-reviewer handoff and genuine GitHub approval remain required.
-If the handoff stops, use `operator dispatch --source <source-id> --assignment <key> --json` after inspecting its recorded failure.
-Recovered handoffs recheck the authorization, active review, draft, branch, clean worktree, and exact pushed head before closing the implementer.
-
-### Reviews
-
-```sh
-operator review add <pr-url> --json
-operator review start <pr-url> --json
-operator next --wait --json
-operator review next --json
-operator review post <pr-url> --json
-operator review skip <pr-url> --json
-operator review cleanup <pr-url> --json
-```
-
-A reviewer agent writes a draft with the `pr-review` skill, and only `review post` posts it.
-With `review.assignments` set to `true`, each PR assignment also gets this reviewer after its PR is open.
-It posts a comment and is separate from internal review.
-With internal review on, it is queued when the internal review ends, so it reviews the ready PR.
-`review add` applies the device's `review.repos` and `review.authors` policy.
-On request, the SuperAgent searches GitHub for requested reviews or reads Slack with its own tools.
-An optional `--slack-thread <permalink>` on `review add` keeps the thread link on each review row.
-After a post, the SuperAgent replies once in that thread with one short status line and the review link, with no draft.
-Operator schedules no Slack reads and records no reply acknowledgement or retry.
-The coordination wait runs review upkeep and returns new review events and actions.
-All three waits default to 540 seconds and accept longer `--timeout` values.
-
-### Deep-module lint rules
-
-```sh
-operator lint structure --json
-operator lint structure --config path/to/.oxlintrc.json --json
-```
-
-The release ships the deep-module Oxlint plugin as `@fveracoechea/operator/oxlint`, with the same version as the CLI.
-To use it in a project, install an exact Operator version and `oxlint@1.93.0` as development dependencies, and extend the recommended configuration:
-
-```json
-{
-  "extends": ["./node_modules/@fveracoechea/operator/oxlint/recommended.json"]
-}
-```
-
-Oxlint loads the plugin under Node 22.18+, Node 24.11+, or Bun, so plain `oxlint` works.
-Run only `operator lint structure` from the project's copy; every other command belongs to the global release that serves the device.
-`operator lint structure` checks missing module entries, missing entry tests and misplaced production files, with the same `settings["deep-modules"]`.
-It reads only the project, so it needs Bun but no registered project or device state.
-It exits 0 when clean, 1 with findings, and 2 for invalid usage or configuration.
-See the [plugin README](https://github.com/fveracoechea/operator/blob/main/packages/deep-modules/README.md) for the rules and settings.
+| Script                    | What it does                                                                                                                              |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `bun run lint`            | oxlint over the repo. `lint:fix` writes the fixes.                                                                                        |
+| `bun run fmt`             | oxfmt over the repo. `fmt:check` is the CI gate.                                                                                          |
+| `bun run typecheck`       | `tsc --noEmit`.                                                                                                                           |
+| `bun run test`            | `bun test`.                                                                                                                               |
+| `bun run lint:skills`     | Asserts the `skills/` tree: one home per name, name matches directory, vendor path depth, vendor allowlist, no hard-coded package runner. |
+| `bun run link:skills`     | Rebuilds the dogfood symlinks. Run it after adding or removing a skill.                                                                   |
+| `bun run sync:skills`     | Regenerates `skills/vendor/**` from `tooling/vendor-sources.ts`.                                                                          |
+| `bun run check:discovery` | Runs the real skills CLI against a pushed ref, and checks a consumer finds every skill. Takes the ref as its argument.                    |
+| `bun run check:changeset` | Fails a pull request that changes a file `package.json` `files` ships, or one under `skills/`, and adds no changeset.                     |
+| `bun run changeset`       | Records a change for the next release.                                                                                                    |
+
+A pull request must pass six checks: `Lint`, `Format`, `Typecheck`, `Test`, `Skills`, and `Changeset`.
+Husky runs the linter and the formatter on the files you commit.
+
+Operator releases once, on one tag. A merge to `main` opens a `Version Packages` pull request, and merging that one publishes `@fveracoechea/operator` and cuts `v<semver>`.
+That tag is both the version npm resolves and the ref a consumer project pins for skills (ADR 0011).
+
+## Where the decisions live
+
+- [`GLOSSARY.md`](GLOSSARY.md) fixes the words the team uses.
+- [`docs/adr/`](docs/adr/) records why the repo is shaped this way, and what each choice cost.
+- [`docs/release-setup.md`](docs/release-setup.md) holds the one-time steps that live in GitHub settings.
+- [`AGENTS.md`](AGENTS.md) is for agents, and `CLAUDE.md` is a symlink to it. This file is for people.
+- [`CODE_STYLE.md`](CODE_STYLE.md) names the skill an agent reads for each coding task.
+- [`repos/effect`](repos/effect) is Effect's source at the pinned version, vendored with `git subtree` for agents to read.

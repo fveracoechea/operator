@@ -10,7 +10,7 @@ interface Input {
 }
 
 /**
- * What a Consumer Project's caller file passes and grants, which jarvis may
+ * What a Consumer Project's caller file passes and grants, which operator may
  * never break.
  */
 interface Caller {
@@ -144,18 +144,20 @@ test.each(CALLERS)(
 const RANK: Record<string, number> = {none: 0, read: 1, write: 2}
 
 /**
- * The jarvis GitHub workflow a job calls, as a repo path, or undefined for a
+ * The operator GitHub workflow a job calls, as a repo path, or undefined for a
  * job of steps.
  */
 function calledWorkflow(job: unknown) {
   const uses = at(job, 'uses')
   if (typeof uses !== 'string') return undefined
-  return /^terzo-ai\/jarvis\/(\.github\/workflows\/[^@]+)@/.exec(uses)?.[1]
+  return /^fveracoechea\/operator\/(\.github\/workflows\/[^@]+)@/.exec(
+    uses
+  )?.[1]
 }
 
 /**
- * Each permission the GitHub workflow, its jobs, or a jarvis GitHub workflow a
- * job calls asks for beyond `grant`, since GitHub fails a called GitHub
+ * Each permission the GitHub workflow, its jobs, or an operator GitHub workflow
+ * a job calls asks for beyond `grant`, since GitHub fails a called GitHub
  * workflow that asks for more than its caller grants.
  */
 function beyondGrant(path: string, grant: Record<string, Level>): string[] {

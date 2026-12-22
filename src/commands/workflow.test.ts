@@ -73,14 +73,14 @@ const WORKING_TREE =
 const INPUT =
   '{"target": {"_tag": "Paths", "paths": ["a.ts"]}, "deliver": "return"}'
 
-interface JarvisInput {
+interface OperatorInput {
   readonly cwd: string
   readonly argv: readonly string[]
 }
 
-/** `jarvis workflow <argv>` run in `cwd`. */
-const jarvis = Effect.fn('WorkflowCommandTest.jarvis')(function* (
-  input: JarvisInput
+/** `operator workflow <argv>` run in `cwd`. */
+const operator = Effect.fn('WorkflowCommandTest.operator')(function* (
+  input: OperatorInput
 ) {
   const {cwd, argv} = input
   yield* Command.runWith(
@@ -97,23 +97,23 @@ const jarvis = Effect.fn('WorkflowCommandTest.jarvis')(function* (
   )
 })
 
-/** The error `jarvis workflow <argv>` fails with, as text. */
+/** The error `operator workflow <argv>` fails with, as text. */
 const failure = Effect.fn('WorkflowCommandTest.failure')(function* (
-  input: JarvisInput
+  input: OperatorInput
 ) {
-  const error = yield* jarvis(input).pipe(Effect.flip)
+  const error = yield* operator(input).pipe(Effect.flip)
   return 'errors' in error
     ? error.errors.map(({message}) => message).join('\n')
     : error._tag
 })
 
-describe('jarvis workflow comment-cleanup', () => {
+describe('operator workflow comment-cleanup', () => {
   test('runs on --paths and prints a short summary with the run folder', async () =>
     EffectTest.run({
       layer,
       effect: Effect.gen(function* () {
         const cwd = yield* GitTest.repo(REPO)
-        yield* jarvis({
+        yield* operator({
           cwd,
           argv: [
             'comment-cleanup',
@@ -126,9 +126,9 @@ describe('jarvis workflow comment-cleanup', () => {
         })
         const lines = yield* TestConsole.logLines
         const result = yield* Files.readText(
-          `${cwd}/.jarvis/runs/r1/result.json`
+          `${cwd}/.operator/runs/r1/result.json`
         )
-        expect(lines).toEqual([SUMMARY, `Run folder: ${cwd}/.jarvis/runs/r1`])
+        expect(lines).toEqual([SUMMARY, `Run folder: ${cwd}/.operator/runs/r1`])
         expect(Option.isSome(result)).toBe(true)
       }),
     }))
@@ -138,7 +138,7 @@ describe('jarvis workflow comment-cleanup', () => {
       layer,
       effect: Effect.gen(function* () {
         const cwd = yield* GitTest.repo(REPO)
-        yield* jarvis({cwd, argv: ['comment-cleanup', '--input', INPUT]})
+        yield* operator({cwd, argv: ['comment-cleanup', '--input', INPUT]})
         const lines = yield* TestConsole.logLines
         expect(lines[0]).toBe(RETURNED)
       }),
@@ -149,7 +149,7 @@ describe('jarvis workflow comment-cleanup', () => {
       layer,
       effect: Effect.gen(function* () {
         const cwd = yield* GitTest.repo(REPO)
-        yield* jarvis({
+        yield* operator({
           cwd,
           argv: ['comment-cleanup', '--paths', 'a.ts', '--deliver', 'return'],
         })
@@ -206,7 +206,7 @@ describe('jarvis workflow comment-cleanup', () => {
           cwd,
           script: "git switch -q -c feature; printf '// new\\n' > c.ts",
         })
-        yield* jarvis({cwd, argv: ['comment-cleanup', '--base', 'main']})
+        yield* operator({cwd, argv: ['comment-cleanup', '--base', 'main']})
         const lines = yield* TestConsole.logLines
         expect(lines[0]).toBe(WORKING_TREE)
       }),
@@ -217,7 +217,7 @@ describe('jarvis workflow comment-cleanup', () => {
       layer,
       effect: Effect.gen(function* () {
         const cwd = yield* GitTest.repo(REPO)
-        const error = yield* jarvis({cwd, argv: ['comment-cleanup']}).pipe(
+        const error = yield* operator({cwd, argv: ['comment-cleanup']}).pipe(
           Effect.flip
         )
         expect(error).toMatchObject({_tag: 'ReviewTarget.NoDefaultBase'})
@@ -258,15 +258,15 @@ describe('jarvis workflow comment-cleanup', () => {
           '--run-id',
           'r1',
         ]
-        yield* jarvis({cwd, argv})
+        yield* operator({cwd, argv})
         const again = yield* failure({cwd, argv})
-        yield* jarvis({
+        yield* operator({
           cwd,
           argv: ['comment-cleanup', '--continue', 'r1', '--records', 'strict'],
         })
         const lines = yield* TestConsole.logLines
         expect(again).toBe('Workflow.RunExists')
-        expect(lines.at(-1)).toBe(`Run folder: ${cwd}/.jarvis/runs/r1`)
+        expect(lines.at(-1)).toBe(`Run folder: ${cwd}/.operator/runs/r1`)
       }),
     }))
 
@@ -294,18 +294,18 @@ describe('jarvis workflow comment-cleanup', () => {
     }))
 })
 
-describe('jarvis workflow --profile', () => {
+describe('operator workflow --profile', () => {
   test('keys the Judge Step by Profile, local by default', async () =>
     EffectTest.run({
       layer,
       effect: Effect.gen(function* () {
         const cwd = yield* GitTest.repo(REPO)
         const strict = ['--records', 'strict']
-        yield* jarvis({
+        yield* operator({
           cwd,
           argv: ['comment-cleanup', '--paths', 'a.ts', '--deliver', 'return'],
         })
-        yield* jarvis({
+        yield* operator({
           cwd,
           argv: [
             'comment-cleanup',
@@ -345,7 +345,7 @@ describe('bun src/cli.ts workflow comment-cleanup', () => {
       layer: layerOn(Workflow.layer),
       effect: Effect.gen(function* () {
         const cwd = yield* GitTest.repo(REPO)
-        yield* jarvis({
+        yield* operator({
           cwd,
           argv: [
             'comment-cleanup',
@@ -375,7 +375,7 @@ describe('bun src/cli.ts workflow comment-cleanup', () => {
         const [summary, folder] = replayed.stdout.trim().split('\n')
         expect(replayed.exitCode).toBe(0)
         expect(summary).toBe(SUMMARY)
-        expect(folder).toMatch(/^Run folder: .*\/\.jarvis\/runs\/\S+$/u)
+        expect(folder).toMatch(/^Run folder: .*\/\.operator\/runs\/\S+$/u)
         const diff = yield* GitTest.shell({cwd, script: 'git diff -U0'})
         expect(replayed.stderr).toContain('comment-cleanup/count replayed')
         expect(replayed.stderr).toContain('comment-cleanup/judge replayed')
@@ -403,7 +403,7 @@ describe('bun src/cli.ts workflow comment-cleanup', () => {
           script: "git switch -q -c feature; printf '// new\\n' > c.ts",
         })
         const before = yield* GitTest.shell({cwd, script: status})
-        yield* jarvis({cwd, argv: ['comment-cleanup', '--deliver', 'return']})
+        yield* operator({cwd, argv: ['comment-cleanup', '--deliver', 'return']})
         const result = yield* Subprocess.run({
           cmd: [
             'bun',

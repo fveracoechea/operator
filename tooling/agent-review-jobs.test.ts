@@ -29,7 +29,9 @@ function stepsOf(job: Tree | undefined): Tree[] {
 
 function usesOf(job: Tree | undefined, action: string) {
   return stepsOf(job).filter(step =>
-    String(step.uses).startsWith(`terzo-ai/jarvis/.github/actions/${action}@`)
+    String(step.uses).startsWith(
+      `fveracoechea/operator/.github/actions/${action}@`
+    )
   )
 }
 
@@ -37,7 +39,7 @@ const RECORDS_SECRET = 'AGENT_REVIEW_RECORDS_KEY'
 
 /**
  * Whether any part of `value` names the records key: the secret, the run
- * action's input, or the variable jarvis reads.
+ * action's input, or the variable operator reads.
  */
 function namesRecordsKey(value: unknown) {
   return /RECORDS_KEY|records-key/iu.test(JSON.stringify(value) ?? '')
@@ -92,7 +94,7 @@ describe('the round and post workflows keep the trust split', () => {
     expect(given).toEqual(
       ['plan', 'reviewers', 'post'].map(id => [
         id,
-        'terzo-ai/jarvis/.github/actions/agent-review-run@main',
+        'fveracoechea/operator/.github/actions/agent-review-run@main',
         expect.objectContaining({'records-key': FROM_SECRET}),
       ])
     )
@@ -109,13 +111,14 @@ describe('the round and post workflows keep the trust split', () => {
   test('no step of a mutation shard, and no action it calls, names the records key, so GitHub never sends it to the pull request’s code', () => {
     expect(namesRecordsKey(round.mutation)).toBe(false)
     const called = stepsOf(round.mutation).flatMap(step => {
-      const action = /^terzo-ai\/jarvis\/(\.github\/actions\/[\w-]+)@/u.exec(
-        String(step.uses)
-      )?.[1]
+      const action =
+        /^fveracoechea\/operator\/(\.github\/actions\/[\w-]+)@/u.exec(
+          String(step.uses)
+        )?.[1]
       return action === undefined ? [] : [action]
     })
     expect(called).toEqual([
-      '.github/actions/agent-review-jarvis',
+      '.github/actions/agent-review-operator',
       '.github/actions/agent-review-mutate',
       '.github/actions/agent-review-run',
     ])
@@ -140,7 +143,7 @@ describe('the round and post workflows keep the trust split', () => {
       )
     )
     // oxlint-disable-next-line no-template-curly-in-string -- a GitHub expression, not a JS template
-    expect(fed).toEqual([['JARVIS_RECORDS_KEY', '${{ inputs.records-key }}']])
+    expect(fed).toEqual([['OPERATOR_RECORDS_KEY', '${{ inputs.records-key }}']])
   })
 
   test('no job of the round can write, and only the post job mints an App token', () => {
@@ -188,7 +191,7 @@ describe('the round and post workflows keep the trust split', () => {
   })
 
   test('only the plan and Reviewers artifacts reach the folder a job replays from, and the post job admits only mutation-shard records from the shards', () => {
-    const RECORDS = '.jarvis/step-records'
+    const RECORDS = '.operator/step-records'
     const downloads = Object.entries({...round, ...posting}).flatMap(
       ([id, job]) =>
         stepsOf(job)
@@ -202,7 +205,7 @@ describe('the round and post workflows keep the trust split', () => {
     )
     expect(
       downloads
-        .filter(({path}) => String(path).includes('.jarvis'))
+        .filter(({path}) => String(path).includes('.operator'))
         .map(({id, from, path}) => [id, from, path])
     ).toEqual([
       ['reviewers', 'agent-review-records-plan', RECORDS],
@@ -259,7 +262,7 @@ describe('the round and post workflows keep the trust split', () => {
   test('every later job installs the release the plan recorded, and the post job only from its tag', () => {
     const installs = Object.fromEntries(
       Object.entries({...round, ...posting}).map(([id, job]) => {
-        const [step] = usesOf(job, 'agent-review-jarvis')
+        const [step] = usesOf(job, 'agent-review-operator')
         const given = (step?.with ?? {}) as Tree
         return [id, [given.from, given.version]]
       })
@@ -267,8 +270,8 @@ describe('the round and post workflows keep the trust split', () => {
     expect(installs).toEqual({
       plan: ['registry', undefined],
       // oxlint-disable no-template-curly-in-string -- GitHub expressions, not JS templates
-      reviewers: ['registry', '${{ needs.plan.outputs.jarvis }}'],
-      mutation: ['registry', '${{ needs.plan.outputs.jarvis }}'],
+      reviewers: ['registry', '${{ needs.plan.outputs.operator }}'],
+      mutation: ['registry', '${{ needs.plan.outputs.operator }}'],
       post: ['tag', '${{ steps.post.outputs.version }}'],
       // oxlint-enable no-template-curly-in-string
     })

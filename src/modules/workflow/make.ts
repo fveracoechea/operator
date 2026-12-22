@@ -28,7 +28,7 @@ import {
   Records,
   SelectionStarted,
   Steps,
-  jarvisFolder,
+  operatorFolder,
 } from './settings.ts'
 import {signed} from './signature.ts'
 import {spawn} from './spawn.ts'
@@ -115,7 +115,7 @@ const ARTIFACT_NAME = /^[\w-][\w.-]*$/u
 
 const folderOf = Effect.fnUntraced(function* (runId: RunId) {
   const directory = yield* Directory
-  return `${jarvisFolder(directory)}/runs/${runId}`
+  return `${operatorFolder(directory)}/runs/${runId}`
 })
 
 /** The mode a Step runs in: a Step outside the selected Steps only replays. */
@@ -167,9 +167,9 @@ const missed = Effect.fnUntraced(function* (input: MissInput) {
   return yield* new StepRecordMissing({workflow, step, key})
 })
 
-const ignoreJarvisFolder = Effect.fnUntraced(function* () {
+const ignoreOperatorFolder = Effect.fnUntraced(function* () {
   const directory = yield* Directory
-  const path = `${jarvisFolder(directory)}/.gitignore`
+  const path = `${operatorFolder(directory)}/.gitignore`
   if (!(yield* Files.exists(path))) yield* Files.writeText({path, text: '*\n'})
 })
 
@@ -281,7 +281,7 @@ export const make = Effect.gen(function* () {
     const folder = yield* folderOf(runId)
     if (yield* Files.exists(`${folder}/input.json`))
       return yield* new RunExists({runId, folder})
-    yield* ignoreJarvisFolder()
+    yield* ignoreOperatorFolder()
     yield* Files.writeJson({
       path: `${folder}/input.json`,
       schema: Schema.toCodecJson(definition.input),

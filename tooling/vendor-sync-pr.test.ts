@@ -12,7 +12,7 @@ import {
 const CONTEXT: RunContext = {
   trigger: 'schedule',
   actor: 'terzo-frontend-automation',
-  runUrl: 'https://github.com/terzo-ai/jarvis/actions/runs/1',
+  runUrl: 'https://github.com/fveracoechea/operator/actions/runs/1',
 }
 
 const NAME_STATUS = [
@@ -109,7 +109,7 @@ describe('pullRequestBody', () => {
 describe('changesetFile', () => {
   it('is a patch for the one package this repo publishes', () => {
     expect(changesetFile(CHANGES)).toStartWith(
-      "---\n'@terzo-ai/jarvis': patch\n---"
+      "---\n'@fveracoechea/operator': patch\n---"
     )
   })
 

@@ -15,7 +15,7 @@ import {Review} from '../modules/review/main.ts'
 import {Workflow} from '../modules/workflow/main.ts'
 import {LISTED, roundLayer, roundOf} from './code-review-round.ts'
 
-interface JarvisInput {
+interface OperatorInput {
   readonly cwd: string
   readonly argv: readonly string[]
 }
@@ -56,15 +56,15 @@ interface JobOptions {
 }
 
 /**
- * `jarvis workflow <argv>` run in a folder, and one CI job of the code-review
+ * `operator workflow <argv>` run in a folder, and one CI job of the code-review
  * Round with the `ci` Profile and a selection, on the command the test file
  * builds, since only a test file imports a Workflow.
  */
 export function ciJobs<const Name extends string, Input, E, R, ContextInput>(
   command: Command.Command<Name, Input, ContextInput, E, R>
 ) {
-  const jarvis = Effect.fn('CiJobsCommandTest.jarvis')(function* (
-    input: JarvisInput
+  const operator = Effect.fn('CiJobsCommandTest.operator')(function* (
+    input: OperatorInput
   ) {
     const {cwd, argv} = input
     yield* Command.runWith(command, {version: 'test'})(argv).pipe(
@@ -87,7 +87,7 @@ export function ciJobs<const Name extends string, Input, E, R, ContextInput>(
       options.attempt === undefined
         ? mutated
         : mutated.replace('true,', `true, "attempt": ${options.attempt},`)
-    return jarvis({
+    return operator({
       cwd,
       argv: [
         'code-review',
@@ -105,5 +105,5 @@ export function ciJobs<const Name extends string, Input, E, R, ContextInput>(
       ],
     })
   }
-  return {jarvis, job}
+  return {operator, job}
 }

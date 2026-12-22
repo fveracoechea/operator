@@ -7,7 +7,7 @@ import {CodeStyle} from '../modules/code-style/main.ts'
 import {ProjectRoot} from '../modules/project/main.ts'
 
 /**
- * `jarvis code-style`: the findings of a project's Code Style router and
+ * `operator code-style`: the findings of a project's Code Style router and
  * topics.
  */
 export const codeStyle = Command.make(
@@ -19,19 +19,19 @@ export const codeStyle = Command.make(
     ),
     router: Flag.String('router').pipe(
       Flag.withDescription(
-        'The Code Style router. Default: jarvis.codeStyle.router, else CODE_STYLE.md'
+        'The Code Style router. Default: operator.codeStyle.router, else CODE_STYLE.md'
       ),
       Flag.optional
     ),
     topics: Flag.String('topics').pipe(
       Flag.withDescription(
-        'The folder of topic files. Default: jarvis.codeStyle.topics, else docs/code-style'
+        'The folder of topic files. Default: operator.codeStyle.topics, else docs/code-style'
       ),
       Flag.optional
     ),
     ignore: Flag.String('ignore').pipe(
       Flag.withDescription(
-        'Comma-separated jarvis skills the router need not link. Default: jarvis.codeStyle.ignore, else none'
+        'Comma-separated operator skills the router need not link. Default: operator.codeStyle.ignore, else none'
       ),
       Flag.optional
     ),

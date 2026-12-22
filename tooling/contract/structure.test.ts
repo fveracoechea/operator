@@ -1,11 +1,11 @@
 import {describe, expect, test} from 'bun:test'
 
-import {findingCount, findingHeads, jarvis, project} from './jarvis.ts'
+import {findingCount, findingHeads, operator, project} from './operator.ts'
 
-describe('jarvis structure', () => {
+describe('operator structure', () => {
   test('a clean project prints one line, and exits 0', async () => {
     const root = await project({'src/lib/a.ts': '', 'src/lib/a.test.ts': ''})
-    expect(await jarvis(['structure', '--project', root])).toEqual({
+    expect(await operator(['structure', '--project', root])).toEqual({
       code: 0,
       stdout: expect.stringMatching(/^.+\n$/),
       stderr: '',
@@ -21,7 +21,7 @@ describe('jarvis structure', () => {
       'src/lib/tests/b.test.ts': '',
       'src/styles.css': '.card {\n}\n',
     })
-    const run = await jarvis(['structure', '--project', root])
+    const run = await operator(['structure', '--project', root])
     expect(run.code).toBe(2)
     expect(run.stderr).toBe('')
     expect(findingHeads(run.stdout)).toEqual([
@@ -36,14 +36,14 @@ describe('jarvis structure', () => {
 
   test('one finding is counted as 1', async () => {
     const root = await project({'knip.json': '{}'})
-    const run = await jarvis(['structure', '--project', root])
+    const run = await operator(['structure', '--project', root])
     expect(run.code).toBe(2)
     expect(findingCount(run.stdout)).toBe(1)
   })
 
   test('--project defaults to the working directory', async () => {
     const root = await project({'knip.json': '{}'})
-    const run = await jarvis(['structure'], {cwd: root})
+    const run = await operator(['structure'], {cwd: root})
     expect(run.code).toBe(2)
     expect(run.stdout).toStartWith('knip.json: tool-excludes-claude')
   })
@@ -51,7 +51,7 @@ describe('jarvis structure', () => {
   test('--exempt, --source-root and --stylesheet win over the package.json settings', async () => {
     const root = await project({
       'package.json': JSON.stringify({
-        jarvis: {
+        operator: {
           structure: {
             exempt: [],
             sourceRoot: 'src',
@@ -65,7 +65,7 @@ describe('jarvis structure', () => {
       'src/routes/-hub/route.test.tsx': '',
       'other/x/y.test.ts': '',
     })
-    const run = await jarvis([
+    const run = await operator([
       'structure',
       '--project',
       root,
@@ -83,10 +83,10 @@ describe('jarvis structure', () => {
     ])
   })
 
-  test('the jarvis.structure settings apply when no flag is given', async () => {
+  test('the operator.structure settings apply when no flag is given', async () => {
     const root = await project({
       'package.json': JSON.stringify({
-        jarvis: {
+        operator: {
           structure: {
             exempt: ['src/routes/**'],
             sourceRoot: 'app',
@@ -99,7 +99,7 @@ describe('jarvis structure', () => {
       'app/a.test.ts': '',
       'src/routes/-hub/route.test.tsx': '',
     })
-    const run = await jarvis(['structure', '--project', root])
+    const run = await operator(['structure', '--project', root])
     expect(findingHeads(run.stdout)).toEqual([
       'app/a.test.ts: test-outside-source-root',
       'app/app.css:1: stylesheet-class-reason',
@@ -108,10 +108,10 @@ describe('jarvis structure', () => {
 
   test('settings that do not decode exit 3, and print no finding', async () => {
     const root = await project({
-      'package.json': JSON.stringify({jarvis: {structure: {exempt: 'x'}}}),
+      'package.json': JSON.stringify({operator: {structure: {exempt: 'x'}}}),
       'knip.json': '{}',
     })
-    const run = await jarvis(['structure', '--project', root])
+    const run = await operator(['structure', '--project', root])
     expect(run.code).toBe(3)
     expect(run.stdout).toBe('')
     expect(run.stderr).not.toBe('')
@@ -119,7 +119,7 @@ describe('jarvis structure', () => {
 
   test('a positional is a usage error, and exits 1', async () => {
     const root = await project({'knip.json': '{}'})
-    const run = await jarvis(['structure', 'extra'], {cwd: root})
+    const run = await operator(['structure', 'extra'], {cwd: root})
     expect(run.code).toBe(1)
     expect(run.stdout).toBe('')
   })

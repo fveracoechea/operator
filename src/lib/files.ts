@@ -242,7 +242,7 @@ export const Files = {
     yield* Effect.promise(() => rename(whole, path))
   }),
   tempFolder: Effect.acquireRelease(
-    Effect.promise(() => mkdtemp(`${tmpdir()}/jarvis-`)),
+    Effect.promise(() => mkdtemp(`${tmpdir()}/operator-`)),
     path =>
       Effect.promise(() => rm(path, {recursive: true, force: true})).pipe(
         Effect.catchDefect(defect =>

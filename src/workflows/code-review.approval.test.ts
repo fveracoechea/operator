@@ -159,7 +159,7 @@ describe('CodeReview --continue', () => {
         }).pipe(Effect.flip)
         expect(error).toMatchObject({_tag: 'Review.HeadMoved', number: 7})
         expect(error.message).toContain(
-          'Run the review again: jarvis workflow code-review --pr 7 --records fresh'
+          'Run the review again: operator workflow code-review --pr 7 --records fresh'
         )
         expect(posted).toEqual([])
       }),

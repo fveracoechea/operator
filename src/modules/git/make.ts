@@ -117,11 +117,11 @@ export interface InitInput {
  * parent always gives the same commit.
  */
 const SNAPSHOT_IDENTITY = {
-  GIT_AUTHOR_NAME: 'jarvis',
-  GIT_AUTHOR_EMAIL: 'jarvis@localhost',
+  GIT_AUTHOR_NAME: 'operator',
+  GIT_AUTHOR_EMAIL: 'operator@localhost',
   GIT_AUTHOR_DATE: '@0 +0000',
-  GIT_COMMITTER_NAME: 'jarvis',
-  GIT_COMMITTER_EMAIL: 'jarvis@localhost',
+  GIT_COMMITTER_NAME: 'operator',
+  GIT_COMMITTER_EMAIL: 'operator@localhost',
   GIT_COMMITTER_DATE: '@0 +0000',
 }
 
@@ -204,12 +204,12 @@ export const make = Effect.gen(function* () {
     const parent = head === '' ? [] : ['-p', head]
     const commit = yield* line({
       cwd,
-      args: ['commit-tree', tree, ...parent, '-m', 'jarvis snapshot'],
+      args: ['commit-tree', tree, ...parent, '-m', 'operator snapshot'],
       env: SNAPSHOT_IDENTITY,
     })
     yield* git({
       cwd,
-      args: ['update-ref', `refs/jarvis/snapshots/${commit}`, commit],
+      args: ['update-ref', `refs/operator/snapshots/${commit}`, commit],
     })
     return new Snapshot({commit: Sha.make(commit), tree})
   })
@@ -380,7 +380,7 @@ export const make = Effect.gen(function* () {
     const tree = yield* line({cwd, args: ['write-tree'], env})
     const commit = yield* line({
       cwd,
-      args: ['commit-tree', tree, '-p', parent, '-m', 'jarvis commit'],
+      args: ['commit-tree', tree, '-p', parent, '-m', 'operator commit'],
       env: SNAPSHOT_IDENTITY,
     })
     return Sha.make(commit)

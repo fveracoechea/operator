@@ -74,7 +74,7 @@ function passes(mutated: Mutated) {
   return listed(mutated) === 0 && scoreOf(mutated) >= mutated.breakAt
 }
 
-/** What `jarvis mutate` prints on stdout, each line ending in a newline. */
+/** What `operator mutate` prints on stdout, each line ending in a newline. */
 function report(mutated: Mutated) {
   if (mutated.dealt === 0) return 'mutate: nothing to mutate.\n'
   const ran = mutated.dealt - mutated.failures.length

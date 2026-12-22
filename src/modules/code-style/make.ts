@@ -36,7 +36,7 @@ interface Document {
 
 /**
  * What one run reads once and shares across its documents: the installed
- * skills among those it asks about, the synced jarvis skills the router must
+ * skills among those it asks about, the synced operator skills the router must
  * name, and the oxlint rules when a document has an enforced section.
  */
 interface Run {
@@ -162,7 +162,7 @@ function unlinkedSkills(input: DocumentInput): readonly Finding[] {
     .map(name => ({
       file: document.file,
       rule: 'skill-linked',
-      message: `The jarvis skill \`${name}\` is installed, and the router does not name it. Link it as \`/${name}\` where an agent needs it, or add it to \`jarvis.codeStyle.ignore\`.`,
+      message: `The operator skill \`${name}\` is installed, and the router does not name it. Link it as \`/${name}\` where an agent needs it, or add it to \`operator.codeStyle.ignore\`.`,
     }))
 }
 
@@ -181,7 +181,7 @@ function routerMissing(settings: CodeStyleSettings): Finding {
   return {
     file: settings.router,
     rule: 'router-exists',
-    message: `No code style router is at ${settings.router}. Write one, or set \`jarvis.codeStyle.router\` to the one the project has.`,
+    message: `No code style router is at ${settings.router}. Write one, or set \`operator.codeStyle.router\` to the one the project has.`,
   }
 }
 

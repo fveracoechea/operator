@@ -6,7 +6,7 @@ import {join} from 'node:path'
 import {unpack} from './opencode.ts'
 
 test('unpack removes the folder pack made', async () => {
-  const into = mkdtempSync(join(tmpdir(), 'jarvis-contract-pack-'))
+  const into = mkdtempSync(join(tmpdir(), 'operator-contract-pack-'))
   writeFileSync(join(into, 'plugin.tgz'), '')
 
   await unpack(join(into, 'plugin.tgz'))
@@ -15,7 +15,7 @@ test('unpack removes the folder pack made', async () => {
 })
 
 test('unpack leaves a folder pack did not make', async () => {
-  const other = mkdtempSync(join(tmpdir(), 'jarvis-not-a-pack-'))
+  const other = mkdtempSync(join(tmpdir(), 'operator-not-a-pack-'))
   writeFileSync(join(other, 'kept.txt'), '')
   try {
     await unpack(join(other, 'plugin.tgz'))

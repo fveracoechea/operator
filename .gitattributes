@@ -1,5 +1,5 @@
 # `.claude/skills/<name>` and `.agents/skills/<name>` are committed symlinks
-# into `skills/<category>/<name>/`, one per skill, so jarvis dogfoods its own
+# into `skills/<category>/<name>/`, one per skill, so operator dogfoods its own
 # skills (#21). They hold no content of their own: the blob is only the target
 # path. Marking them generated collapses them in a pull request diff, so 60
 # link entries do not bury the files that need real review.

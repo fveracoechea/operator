@@ -191,10 +191,10 @@ export const served = Effect.fn('OpencodeCallsTest.served')(function* (
   function calls(list: readonly ToolCall[]) {
     return run({opencode, directory, script, calls: list})
   }
-  function jarvisLogs(): readonly Logged[] {
-    return logged.filter(entry => entry.message.startsWith('jarvis: '))
+  function operatorLogs(): readonly Logged[] {
+    return logged.filter(entry => entry.message.startsWith('operator: '))
   }
-  return {directory, calls, jarvisLogs}
+  return {directory, calls, operatorLogs}
 })
 
 export interface CommandLineInput {
@@ -202,7 +202,7 @@ export interface CommandLineInput {
   readonly directory: string
 }
 
-/** The first line `jarvis <check> --project <directory>` prints. */
+/** The first line `operator <check> --project <directory>` prints. */
 export const commandLine = Effect.fn('OpencodeCallsTest.commandLine')(
   function* (input: CommandLineInput) {
     const {check, directory} = input

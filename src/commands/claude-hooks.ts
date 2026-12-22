@@ -52,7 +52,7 @@ export interface ClaudeHooksInput<R> {
 }
 
 /**
- * `jarvis claude-hooks`: runs one Hook on the event on stdin and exits 0
+ * `operator claude-hooks`: runs one Hook on the event on stdin and exits 0
  * whatever it decides, or lists every Hook with its `settings.json` fragment.
  */
 export function claudeHooks<R>(input: ClaudeHooksInput<R>) {
@@ -60,7 +60,7 @@ export function claudeHooks<R>(input: ClaudeHooksInput<R>) {
 
   const list = Effect.gen(function* () {
     const version = yield* PackageRoot.version
-    const launcher = `bunx @terzo-ai/jarvis@${version}`
+    const launcher = `bunx @fveracoechea/operator@${version}`
     for (const hook of hooks) {
       const text = yield* fragment({hook, launcher})
       yield* Console.log(`${hook.name}\n  ${hook.summary}`)

@@ -23,7 +23,7 @@ interface RunInput {
  * the shared TypeScript config from `node_modules`, and a run that cannot start
  * fails its file like a run oxfmt refused.
  *
- * @see docs/adr/0016-jarvis-is-typescript-and-its-tools-run-under-bun.md
+ * @see docs/adr/0016-operator-is-typescript-and-its-tools-run-under-bun.md
  */
 const formatOne = Effect.fnUntraced(function* (input: RunInput) {
   const {oxfmt, root, file} = input

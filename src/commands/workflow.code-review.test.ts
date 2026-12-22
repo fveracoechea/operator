@@ -94,14 +94,14 @@ const GATED = '{"gate": {"commands": ["true"]}}'
 const SUMMARY =
   'code-review found 1 blocker and 0 nice to haves from 5 of 5 Reviewers, so the draft requests changes.'
 
-interface JarvisInput {
+interface OperatorInput {
   readonly cwd: string
   readonly argv: readonly string[]
 }
 
-/** `jarvis workflow <argv>` run in `cwd`. */
-const jarvis = Effect.fn('CodeReviewCommandTest.jarvis')(function* (
-  input: JarvisInput
+/** `operator workflow <argv>` run in `cwd`. */
+const operator = Effect.fn('CodeReviewCommandTest.operator')(function* (
+  input: OperatorInput
 ) {
   const {cwd, argv} = input
   yield* Command.runWith(
@@ -118,29 +118,31 @@ const jarvis = Effect.fn('CodeReviewCommandTest.jarvis')(function* (
   )
 })
 
-/** The error `jarvis workflow <argv>` fails with, as text. */
+/** The error `operator workflow <argv>` fails with, as text. */
 const failure = Effect.fn('CodeReviewCommandTest.failure')(function* (
-  input: JarvisInput
+  input: OperatorInput
 ) {
-  const error = yield* jarvis(input).pipe(Effect.flip)
+  const error = yield* operator(input).pipe(Effect.flip)
   return 'errors' in error
     ? error.errors.map(({message}) => message).join('\n')
     : error._tag
 })
 
-describe('jarvis workflow code-review', () => {
+describe('operator workflow code-review', () => {
   test("reviews the working tree against origin's default branch, and prints the verdict, the draft and the run folder", async () =>
     EffectTest.run({
       layer,
       effect: Effect.gen(function* () {
         const cwd = yield* changed(GATED)
-        yield* jarvis({cwd, argv: ['code-review', '--run-id', 'r1']})
+        yield* operator({cwd, argv: ['code-review', '--run-id', 'r1']})
         const lines = yield* TestConsole.logLines
-        const draft = yield* Files.readText(`${cwd}/.jarvis/runs/r1/review.md`)
+        const draft = yield* Files.readText(
+          `${cwd}/.operator/runs/r1/review.md`
+        )
         expect(lines).toEqual([
           SUMMARY,
-          `Draft: ${cwd}/.jarvis/runs/r1/review.md`,
-          `Run folder: ${cwd}/.jarvis/runs/r1`,
+          `Draft: ${cwd}/.operator/runs/r1/review.md`,
+          `Run folder: ${cwd}/.operator/runs/r1`,
         ])
         expect(Option.getOrElse(draft, () => '')).toContain('Sum subtracts')
       }),
@@ -151,11 +153,13 @@ describe('jarvis workflow code-review', () => {
       layer,
       effect: Effect.gen(function* () {
         const cwd = yield* changed(GATED)
-        yield* jarvis({
+        yield* operator({
           cwd,
           argv: ['code-review', '--base', 'main', '--run-id', 'r2'],
         })
-        const input = yield* Files.readText(`${cwd}/.jarvis/runs/r2/input.json`)
+        const input = yield* Files.readText(
+          `${cwd}/.operator/runs/r2/input.json`
+        )
         expect(Option.getOrElse(input, () => '')).toContain('"base": "main"')
       }),
     }))
@@ -165,7 +169,7 @@ describe('jarvis workflow code-review', () => {
       layer,
       effect: Effect.gen(function* () {
         const cwd = yield* changed('{}')
-        const error = yield* jarvis({
+        const error = yield* operator({
           cwd,
           argv: ['code-review', '--run-id', 'r3'],
         }).pipe(Effect.flip)
@@ -206,7 +210,7 @@ describe('bun src/cli.ts workflow code-review', () => {
         const cwd = yield* changed(GATED)
         const status = 'git status --porcelain; git worktree list | wc -l'
         const before = yield* GitTest.shell({cwd, script: status})
-        yield* jarvis({cwd, argv: ['code-review']})
+        yield* operator({cwd, argv: ['code-review']})
         const replayed = yield* Subprocess.run({
           cmd: [
             'bun',

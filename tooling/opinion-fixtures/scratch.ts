@@ -11,7 +11,7 @@ import {SMOKE_SET_FOLDER, folderOf} from './smoke-set.ts'
 
 /**
  * The copy script of the `sync-skills` action, which a Consumer Project runs
- * to install jarvis's skills.
+ * to install operator's skills.
  */
 const SYNC_SKILLS = `${PackageRoot.path}/.github/actions/sync-skills/sync.sh`
 

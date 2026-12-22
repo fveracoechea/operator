@@ -18,7 +18,7 @@ runs:
     # --frozen-lockfile also *is* the lockfile gate: it fails outright if
     # bun.lock doesn't match package.json, so every job that installs checks it.
     # `install: none` exists for the Lint job, which runs its own *unfrozen*
-    # install plus `git diff --exit-code bun.lock` — a strictly stronger check
+    # install plus `git diff --exit-code bun.lock`, a strictly stronger check
     # that a frozen install here would preempt with a worse message.
     - if: inputs.install == 'frozen'
       run: bun install --frozen-lockfile

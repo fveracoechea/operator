@@ -69,7 +69,7 @@ function names(output: string) {
 
 /**
  * What the files in a working tree hold against a commit, committed, staged or
- * not, as `jarvis mutate --since` reads them.
+ * not, as `operator mutate --since` reads them.
  */
 export const WorkingTree = {
   changedRanges: Effect.fn('Git.changedRanges')(function* (

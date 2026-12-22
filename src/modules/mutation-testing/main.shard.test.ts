@@ -270,14 +270,14 @@ describe('MutationTesting.run, the worker pool', () => {
   )
 
   test(
-    'units run at once, and the workers of all of them add up to jarvis.mutate.cores',
+    'units run at once, and the workers of all of them add up to operator.mutate.cores',
     async () =>
       EffectTest.runLive({
         layer,
         effect: Effect.gen(function* () {
           const root = yield* consumer({
             'package.json':
-              '{"scripts": {"test": "bun test"}, "jarvis": {"mutate": {"cores": 2}}}',
+              '{"scripts": {"test": "bun test"}, "operator": {"mutate": {"cores": 2}}}',
             'src/grade.ts': GRADE,
             'src/mark.ts': GRADE,
           })

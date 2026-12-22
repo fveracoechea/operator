@@ -72,7 +72,7 @@ function excluded(input: ExcludedInput) {
   )
     return 'it is generated'
   if (ignore.some(glob => new Bun.Glob(glob).match(path)))
-    return 'jarvis.mutate.ignore names it'
+    return 'operator.mutate.ignore names it'
   return undefined
 }
 
@@ -272,7 +272,7 @@ const named = Effect.fnUntraced(function* (input: NamedInput) {
   if (why !== undefined)
     return yield* new FileNotMutable({
       file,
-      reason: `jarvis mutate never mutates '${file}': ${why}.`,
+      reason: `operator mutate never mutates '${file}': ${why}.`,
     })
   return units
 })

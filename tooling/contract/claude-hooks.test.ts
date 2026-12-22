@@ -1,6 +1,6 @@
 import {describe, expect, test} from 'bun:test'
 
-import {jarvis, manifest} from './jarvis.ts'
+import {manifest, operator} from './operator.ts'
 
 const HOOKS = [
   'block-prettier',
@@ -31,10 +31,10 @@ function entries(stdout: string) {
     })
 }
 
-describe('jarvis claude-hooks', () => {
+describe('operator claude-hooks', () => {
   test('list prints each Hook in order, with a fragment that runs it through the published package', async () => {
     const {version} = await manifest()
-    const run = await jarvis(['claude-hooks', 'list'])
+    const run = await operator(['claude-hooks', 'list'])
     expect(run.code).toBe(0)
     const listed = entries(run.stdout)
     expect(listed.map(entry => entry.name)).toEqual(HOOKS)
@@ -47,7 +47,7 @@ describe('jarvis claude-hooks', () => {
       for (const command of commands)
         expect(command).toEqual({
           type: 'command',
-          command: `bunx @terzo-ai/jarvis@${version} claude-hooks ${name}`,
+          command: `bunx @fveracoechea/operator@${version} claude-hooks ${name}`,
         })
     }
   })
@@ -55,20 +55,20 @@ describe('jarvis claude-hooks', () => {
   test.each(HOOKS)(
     '%s takes stdin that is not a hook event, allows it with nothing on stdout, and exits 0',
     async hook => {
-      const run = await jarvis(['claude-hooks', hook], {stdin: 'not json'})
+      const run = await operator(['claude-hooks', hook], {stdin: 'not json'})
       expect(run.code).toBe(0)
       expect(run.stdout).toBe('')
     }
   )
 
   test('an unknown Hook is a usage error, and exits 1', async () => {
-    const run = await jarvis(['claude-hooks', 'no-such-hook'], {stdin: '{}'})
+    const run = await operator(['claude-hooks', 'no-such-hook'], {stdin: '{}'})
     expect(run.code).toBe(1)
     expect(run.stdout).toBe('')
   })
 
   test('no Hook name is a usage error, and exits 1', async () => {
-    const run = await jarvis(['claude-hooks'], {stdin: '{}'})
+    const run = await operator(['claude-hooks'], {stdin: '{}'})
     expect(run.code).toBe(1)
     expect(run.stdout).toBe('')
   })

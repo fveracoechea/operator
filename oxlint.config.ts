@@ -17,12 +17,12 @@ const rules: Record<string, RuleSetting> = {
   'func-style': ['error', 'declaration', {allowArrowFunctions: false}],
   'unicorn/no-abusive-eslint-disable': 'error',
 
-  // Jarvis is a CLI with no env schema. The scripts, fixtures and tests that
-  // stand in for a process read the process env directly. `Subprocess` hands jarvis's
+  // Operator is a CLI with no env schema. The scripts, fixtures and tests that
+  // stand in for a process read the process env directly. `Subprocess` hands operator's
   // env to every child it starts. `AgentHost` points OpenCode's home at its
   // own folder through the one variable OpenCode reads it from, and keeps
   // secret-named values out of its logs.
-  'jarvis/env-through-schema': [
+  'operator/env-through-schema': [
     'error',
     {
       allowFiles: [
@@ -33,7 +33,7 @@ const rules: Record<string, RuleSetting> = {
       ],
     },
   ],
-  'jarvis/effect-test-runner': 'error',
+  'operator/effect-test-runner': 'error',
 
   ////////////
   // eslint //
@@ -496,7 +496,7 @@ export default defineConfig({
   ignorePatterns: ['.agents', '.claude', '.husky', '/repos', 'skills'],
 
   settings: {
-    jarvis: {
+    operator: {
       applicationRoots: ['src'],
       moduleRoots: ['src/modules'],
       libraryRoots: ['src/lib'],
@@ -547,24 +547,24 @@ export default defineConfig({
       files: ['!src/**'],
       rules: {
         ...Object.fromEntries(typeAwareOutsideSrc.map(rule => [rule, 'off'])),
-        'jarvis/jsdoc-only': 'off',
-        'jarvis/one-sentence-jsdoc': 'off',
+        'operator/jsdoc-only': 'off',
+        'operator/one-sentence-jsdoc': 'off',
       },
     },
     {
       files: ['tooling/**'],
       rules: {
-        'jarvis/jsdoc-only': 'error',
-        'jarvis/one-sentence-jsdoc': 'error',
+        'operator/jsdoc-only': 'error',
+        'operator/one-sentence-jsdoc': 'error',
       },
     },
     {
       // The vendor manifest is hand-edited, and each entry carries a comment
-      // that says why jarvis vendors it, which no declaration can hold.
+      // that says why operator vendors it, which no declaration can hold.
       files: ['tooling/vendor-sources.ts'],
       rules: {
-        'jarvis/jsdoc-only': 'off',
-        'jarvis/one-sentence-jsdoc': 'off',
+        'operator/jsdoc-only': 'off',
+        'operator/one-sentence-jsdoc': 'off',
       },
     },
     {
@@ -576,11 +576,11 @@ export default defineConfig({
         ...effectAdditions,
         ...additions,
         'unicorn/throw-new-error': 'off',
-        // Service keys take the spec's `jarvis/modules/<module>/<Class>` form,
-        // which jarvis's own error-tag rule (#407) checks instead.
+        // Service keys take the spec's `operator/modules/<module>/<Class>` form,
+        // which operator's own error-tag rule (#407) checks instead.
         'effecttsgo/deterministic-keys': 'off',
         'no-restricted-imports': restrictedImports,
-        'jarvis/no-ci-env': ['error', {allowFiles: ['src/cli.ts']}],
+        'operator/no-ci-env': ['error', {allowFiles: ['src/cli.ts']}],
       },
     },
     {
@@ -588,8 +588,8 @@ export default defineConfig({
       // that read strings see its fixtures as violations.
       files: ['src/modules/lint-rules/*.test.ts'],
       rules: {
-        'jarvis/no-numbered-palette': 'off',
-        'jarvis/alpha-steps': 'off',
+        'operator/no-numbered-palette': 'off',
+        'operator/alpha-steps': 'off',
         'no-template-curly-in-string': 'off',
       },
     },

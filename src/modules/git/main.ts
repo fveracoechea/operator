@@ -108,7 +108,7 @@ export interface GitShape {
 }
 
 export class Git extends Context.Service<Git, GitShape>()(
-  'jarvis/modules/git/Git'
+  'operator/modules/git/Git'
 ) {
   static readonly layer = Layer.effect(this, make)
 }

@@ -21,7 +21,7 @@ export interface SettingsInput<S extends SettingsSchema> {
 }
 
 const Manifest = Schema.Struct({
-  jarvis: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
+  operator: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
 })
 
 function invalidSettings(key: string) {
@@ -39,7 +39,7 @@ export const Settings = {
       schema: Manifest,
     }).pipe(Effect.mapError(invalidSettings(key)))
     const own = manifest.pipe(
-      Option.flatMapNullishOr(read => read.jarvis?.[key]),
+      Option.flatMapNullishOr(read => read.operator?.[key]),
       Option.getOrElse((): unknown => ({}))
     )
     const defined = Object.fromEntries(

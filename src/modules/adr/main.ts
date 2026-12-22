@@ -56,7 +56,7 @@ export interface AdrShape {
  * its session, and ADR review judges a change to them against that skill.
  */
 export class Adr extends Context.Service<Adr, AdrShape>()(
-  'jarvis/modules/adr/Adr'
+  'operator/modules/adr/Adr'
 ) {
   static readonly layerNoDeps = Layer.effect(this, make)
   static readonly layer = this.layerNoDeps.pipe(

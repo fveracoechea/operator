@@ -182,7 +182,7 @@ describe('CodeReview approval and publish records', () => {
           approval: decided({keep: ids}),
         }).pipe(Effect.flip)
         expect(error.message).toEndWith(
-          'Run the review again: jarvis workflow code-review --pr 7 --records fresh'
+          'Run the review again: operator workflow code-review --pr 7 --records fresh'
         )
         const again = yield* reviewPull(cwd).pipe(
           Effect.provideService(Workflow.Records, 'fresh')

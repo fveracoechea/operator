@@ -59,7 +59,7 @@ export interface Runner {
  */
 export function runStep(id: string, runner: Runner): StepRun {
   const {action, inputs = {}, steps = {}, workspace, bin} = runner
-  const temp = mkdtempSync(join(tmpdir(), 'jarvis-contract-step-'))
+  const temp = mkdtempSync(join(tmpdir(), 'operator-contract-step-'))
   const actionPath = join(ROOT, action, '..')
   function fill(text: string) {
     return text.replaceAll(

@@ -1,9 +1,10 @@
-import plugin from '@terzo-ai/jarvis/oxlint-plugin'
+import plugin from '@fveracoechea/operator/oxlint-plugin'
 import {expect, test} from 'bun:test'
 
 /**
- * Every `jarvis/<rule>` id a Consumer Project may name in its oxlint config, as
- * of 2.7.0, less `no-module-factory`, which 3.0.0 retires as an accepted break.
+ * Every `operator/<rule>` id a Consumer Project may name in its oxlint config,
+ * as of 2.7.0, less `no-module-factory`, which 3.0.0 retires as an accepted
+ * break.
  */
 const RULE_IDS = [
   'alpha-steps',
@@ -24,8 +25,8 @@ const RULE_IDS = [
   'suspending-query',
 ]
 
-test('the oxlint plugin still has every jarvis/ rule id', () => {
-  expect(plugin.meta?.name).toBe('jarvis')
+test('the oxlint plugin still has every operator/ rule id', () => {
+  expect(plugin.meta?.name).toBe('operator')
   const missing = RULE_IDS.filter(id => !(id in plugin.rules))
   expect(missing).toEqual([])
 })

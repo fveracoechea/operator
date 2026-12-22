@@ -38,7 +38,7 @@ export interface AgentHostShape {
  * that loads no project or user configuration, and returns its decoded report.
  */
 export class AgentHost extends Context.Service<AgentHost, AgentHostShape>()(
-  'jarvis/modules/agent-host/AgentHost'
+  'operator/modules/agent-host/AgentHost'
 ) {
   static readonly layerNoDeps = Layer.effect(this, make)
   static readonly layer = this.layerNoDeps.pipe(Layer.provide(Git.layer))

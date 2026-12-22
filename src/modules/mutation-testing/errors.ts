@@ -11,7 +11,7 @@ const FINDINGS_EXIT = 2
 const NOT_RUN_EXIT = 4
 
 /**
- * A named file that does not exist, that jarvis never mutates, or that is a
+ * A named file that does not exist, that operator never mutates, or that is a
  * test with no unit beside it.
  */
 export class FileNotMutable extends Schema.TaggedError<FileNotMutable>()(

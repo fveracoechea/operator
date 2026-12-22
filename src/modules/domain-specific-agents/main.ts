@@ -31,7 +31,7 @@ export interface DomainSpecificAgentsShape {
 export class DomainSpecificAgents extends Context.Service<
   DomainSpecificAgents,
   DomainSpecificAgentsShape
->()('jarvis/modules/domain-specific-agents/DomainSpecificAgents') {
+>()('operator/modules/domain-specific-agents/DomainSpecificAgents') {
   static readonly layer = (input: LayerInput) => Layer.effect(this, make(input))
   static readonly Profile = CurrentProfile
   static readonly ModelSource = CurrentModelSource

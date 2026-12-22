@@ -129,7 +129,7 @@ const reviewOnHost = Effect.fn('ReviewHostTest.reviewOnHost')(function* () {
     .review({reviewer, files: plan.files, snapshot, worktrees})
     .pipe(
       Effect.provideService(AgentHost.CreateHost, model.create),
-      Effect.provideService(AgentHost.Logs, `${cwd}/.jarvis/sessions`),
+      Effect.provideService(AgentHost.Logs, `${cwd}/.operator/sessions`),
       Effect.provideService(DomainSpecificAgents.Profile, 'ci')
     )
   const requests = yield* model.requests

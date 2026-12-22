@@ -43,7 +43,7 @@ const decodeAppliedHunks = Schema.decodeUnknownOption(AppliedHunks)
 /**
  * An edit that names no path left none, where `opencode` fails with
  * `MalformedEdit`: a Hook allows what it cannot read, and the Plugin stops at a
- * shape jarvis does not support.
+ * shape operator does not support.
  */
 function claudeCode(call: ClaudeCodeCall): readonly string[] {
   if (!CLAUDE_CODE_EDIT_TOOLS.has(call.tool_name ?? '')) return []

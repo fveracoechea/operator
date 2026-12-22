@@ -10,8 +10,8 @@ import {
   spreadConfig,
 } from '../../fixtures/lint-project.ts'
 
-const RULE = 'jarvis(disable-reason)'
-const ENTRY = 'jarvis(module-entry-imports)'
+const RULE = 'operator(disable-reason)'
+const ENTRY = 'operator(module-entry-imports)'
 
 const PRIVATE = "import {x} from './live-turn/machine'"
 
@@ -20,7 +20,7 @@ function importer(file: string) {
   return `src/modules/chat/ui/${file}.ts`
 }
 
-describe('jarvis/disable-reason', () => {
+describe('operator/disable-reason', () => {
   let diagnostics: Diagnostic[] = []
 
   beforeAll(async () => {
@@ -29,34 +29,34 @@ describe('jarvis/disable-reason', () => {
       files: {
         'src/modules/chat/ui/live-turn/machine.ts': 'export const x = 1\n',
         [importer('next-line')]:
-          `// oxlint-disable-next-line jarvis/module-entry-imports\n${PRIVATE}\nexport {x}\n`,
+          `// oxlint-disable-next-line operator/module-entry-imports\n${PRIVATE}\nexport {x}\n`,
         [importer('empty-reason')]:
-          `// oxlint-disable-next-line jarvis/module-entry-imports --\n${PRIVATE}\nexport {x}\n`,
+          `// oxlint-disable-next-line operator/module-entry-imports --\n${PRIVATE}\nexport {x}\n`,
         [importer('same-line')]:
-          `${PRIVATE} // oxlint-disable-line jarvis/module-entry-imports\nexport {x}\n`,
+          `${PRIVATE} // oxlint-disable-line operator/module-entry-imports\nexport {x}\n`,
         [importer('block')]:
-          `/* oxlint-disable jarvis/module-entry-imports */\n${PRIVATE}\nexport {x}\n`,
+          `/* oxlint-disable operator/module-entry-imports */\n${PRIVATE}\nexport {x}\n`,
         [importer('eslint-prefix')]:
-          `// eslint-disable-next-line eqeqeq, jarvis/module-entry-imports\n${PRIVATE}\nexport {x}\n`,
+          `// eslint-disable-next-line eqeqeq, operator/module-entry-imports\n${PRIVATE}\nexport {x}\n`,
         [importer('spaces-only')]:
-          `// oxlint-disable-next-line jarvis/module-entry-imports --   \n${PRIVATE}\nexport {x}\n`,
+          `// oxlint-disable-next-line operator/module-entry-imports --   \n${PRIVATE}\nexport {x}\n`,
         [importer('no-space')]:
-          `// oxlint-disable-next-line jarvis/module-entry-imports --why\n${PRIVATE}\nexport {x}\n`,
+          `// oxlint-disable-next-line operator/module-entry-imports --why\n${PRIVATE}\nexport {x}\n`,
         [importer('every-rule')]:
           `// oxlint-disable-next-line\n${PRIVATE}\nexport {x}\n`,
         [importer('with-reason')]:
-          `// oxlint-disable-next-line jarvis/module-entry-imports -- the machine test reads the raw actions\n${PRIVATE}\nexport {x}\n`,
+          `// oxlint-disable-next-line operator/module-entry-imports -- the machine test reads the raw actions\n${PRIVATE}\nexport {x}\n`,
         [importer('block-with-reason')]:
-          `/* oxlint-disable jarvis/module-entry-imports -- a fixture of the old layout */\n${PRIVATE}\nexport {x}\n`,
+          `/* oxlint-disable operator/module-entry-imports -- a fixture of the old layout */\n${PRIVATE}\nexport {x}\n`,
         'src/other-rule.ts':
           '// oxlint-disable-next-line no-console\nconsole.log(1)\n',
-        'src/enable.ts': '// oxlint-enable jarvis/module-entry-imports\n',
+        'src/enable.ts': '// oxlint-enable operator/module-entry-imports\n',
       },
     })
     diagnostics = await lint(project)
   })
 
-  test('a disable of a jarvis rule with no reason fails, in every form', () => {
+  test('a disable of an operator rule with no reason fails, in every form', () => {
     for (const file of [
       'next-line',
       'empty-reason',
@@ -86,16 +86,16 @@ describe('jarvis/disable-reason', () => {
   test('the message shows the comment as written, with a reason, and ends with its pointer', () => {
     const [line] = messagesFor(diagnostics, importer('next-line'), RULE)
     expect(line).toContain(
-      '`// oxlint-disable-next-line jarvis/module-entry-imports -- <reason>`'
+      '`// oxlint-disable-next-line operator/module-entry-imports -- <reason>`'
     )
     expect(line).toEndWith('See the `no-comments` skill, section `Directives`.')
     expect(messagesFor(diagnostics, importer('block'), RULE)[0]).toContain(
-      '`/* oxlint-disable jarvis/module-entry-imports -- <reason> */`'
+      '`/* oxlint-disable operator/module-entry-imports -- <reason> */`'
     )
     expect(
       messagesFor(diagnostics, importer('eslint-prefix'), RULE)[0]
     ).toContain(
-      '`// eslint-disable-next-line eqeqeq, jarvis/module-entry-imports -- <reason>`'
+      '`// eslint-disable-next-line eqeqeq, operator/module-entry-imports -- <reason>`'
     )
   })
 

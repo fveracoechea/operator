@@ -69,7 +69,7 @@ const concludeWith = Effect.fn('ReviewConcludeRoundMutationTest.concludeWith')(
         head: HEAD,
         author: 'fveracoechea',
       },
-      context: {run: 7, bot: 'jarvis[bot]', approval: true},
+      context: {run: 7, bot: 'operator[bot]', approval: true},
       ...(found === undefined ? {} : {mutation: found}),
     })
     if (outcome._tag !== 'Review')

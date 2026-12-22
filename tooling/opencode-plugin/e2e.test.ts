@@ -288,11 +288,11 @@ describe.skipIf(!installed)(
     )
 
     test(
-      'the comment-cleanup tool runs the packed jarvis workflow command and returns its summary and files',
+      'the comment-cleanup tool runs the packed operator workflow command and returns its summary and files',
       async () => {
         await session(
           () => ({
-            MOCK_TOOL: 'jarvis_comment_cleanup',
+            MOCK_TOOL: 'operator_comment_cleanup',
             MOCK_ARGS: JSON.stringify({
               target: {_tag: 'Paths', paths: ['README.md']},
             }),
@@ -301,7 +301,9 @@ describe.skipIf(!installed)(
             expect(toolResults).toContain(
               'comment-cleanup deleted 0 comments (0 -> 0 comment lines in 0 files), skipped 0 and flagged 0 symbols; the patch is in patch.diff.'
             )
-            expect(toolResults).toMatch(/\/\.jarvis\/runs\/[^/]+\/patch\.diff/u)
+            expect(toolResults).toMatch(
+              /\/\.operator\/runs\/[^/]+\/patch\.diff/u
+            )
           },
           {
             prepare: async dir => committed(dir, {'README.md': '# Consumer\n'}),
@@ -351,7 +353,7 @@ describe.skipIf(!installed)(
             await Bun.write(config, JSON.stringify({...current, formatter}))
             await Bun.write(
               join(dir, 'oxfmt.config.ts'),
-              "import {defineConfig} from 'oxfmt'\nimport {oxfmtConfig} from '@terzo-ai/jarvis/oxfmt'\n\nexport default defineConfig({...oxfmtConfig})\n"
+              "import {defineConfig} from 'oxfmt'\nimport {oxfmtConfig} from '@fveracoechea/operator/oxfmt'\n\nexport default defineConfig({...oxfmtConfig})\n"
             )
           },
         }

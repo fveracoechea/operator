@@ -3,10 +3,10 @@ import {rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {basename, dirname, join} from 'node:path'
 
-import {packageJson, repo} from './jarvis.ts'
 import {mockProvider} from './mock-provider.ts'
+import {packageJson, repo} from './operator.ts'
 
-const PACK_PREFIX = 'jarvis-contract-pack-'
+const PACK_PREFIX = 'operator-contract-pack-'
 
 /** `opencode --version`, or nothing when no OpenCode is on PATH. */
 export async function installedOpencode() {
@@ -40,7 +40,7 @@ export async function pack() {
     proc.exited,
   ])
   if (code !== 0) throw new Error(`bun pm pack failed: ${stderr}`)
-  return join(into, `terzo-ai-jarvis-${packageJson.version}.tgz`)
+  return join(into, `fveracoechea-operator-${packageJson.version}.tgz`)
 }
 
 /**
@@ -116,7 +116,7 @@ interface OpencodeConfigInput {
 
 async function opencodeConfig(dir: string, input: OpencodeConfigInput) {
   const {tarball, baseURL, options} = input
-  const spec = `@terzo-ai/jarvis@file:${tarball}`
+  const spec = `@fveracoechea/operator@file:${tarball}`
   await Bun.write(
     join(dir, 'opencode.json'),
     JSON.stringify({
@@ -149,8 +149,8 @@ export interface SessionInput {
  */
 export async function session(input: SessionInput) {
   const {tarball, calls, files = {}, options} = input
-  const dir = mkdtempSync(join(tmpdir(), 'jarvis-contract-oc-project-'))
-  const home = mkdtempSync(join(tmpdir(), 'jarvis-contract-oc-home-'))
+  const dir = mkdtempSync(join(tmpdir(), 'operator-contract-oc-project-'))
+  const home = mkdtempSync(join(tmpdir(), 'operator-contract-oc-home-'))
   const mock = mockProvider(calls)
   try {
     await writeFiles(dir, {

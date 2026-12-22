@@ -33,7 +33,7 @@ import {
 } from './tanstack-query.ts'
 import {noDomExpectInWaitFor} from './wait-for.ts'
 
-/** Each `jarvis/` rule by its id, with the deep-module rules first. */
+/** Each `operator/` rule by its id, with the deep-module rules first. */
 const rules = {
   'form-options-owner': formOptionsOwner,
   'module-entry-imports': moduleEntryImports,
@@ -68,7 +68,7 @@ const rules = {
 } satisfies Record<string, Rule>
 
 /**
- * How the rules read a project's Layout, which `jarvis structure` reads the
+ * How the rules read a project's Layout, which `operator structure` reads the
  * same way: absolute paths, the folders that own code, and where an import
  * lands.
  */
@@ -81,8 +81,8 @@ const layout = {
 }
 
 /**
- * Jarvis's oxlint rules as plain visitors, which the plugin publishes, and the
- * Layout helpers they share with `jarvis structure`.
+ * Operator's oxlint rules as plain visitors, which the plugin publishes, and
+ * the Layout helpers they share with `operator structure`.
  */
 export const LintRules = {rules, layout}
 

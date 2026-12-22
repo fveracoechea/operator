@@ -59,7 +59,7 @@ const runCommands = Effect.fn('Review.gateCommands')(function* (
       return yield* new GateFailed({
         command,
         exitCode: TIMED_OUT,
-        output: `The command ran for more than ${Duration.format(timeout)}, so jarvis stopped it.\n`,
+        output: `The command ran for more than ${Duration.format(timeout)}, so operator stopped it.\n`,
       })
     const {exitCode, stdout, stderr} = result.value
     if (exitCode !== 0)

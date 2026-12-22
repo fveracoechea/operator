@@ -14,7 +14,7 @@ import {
 } from '../../fixtures/lint-project.ts'
 import {PackageRoot} from '../../lib/package-root.ts'
 
-const RULE = 'jarvis(no-parameter-destructuring)'
+const RULE = 'operator(no-parameter-destructuring)'
 
 const TOPIC = readFileSync(
   join(PackageRoot.path, 'skills/tooling/deep-modules/interface-design.md'),
@@ -81,7 +81,7 @@ const FILES: Record<string, string> = {
   ].join('\n'),
 }
 
-describe('jarvis/no-parameter-destructuring', () => {
+describe('operator/no-parameter-destructuring', () => {
   let diagnostics: Diagnostic[] = []
   let fixed: Record<string, string> = {}
 
@@ -207,6 +207,6 @@ describe('jarvis/no-parameter-destructuring', () => {
     expect(
       messagesFor(diagnostics, 'src/declaration.ts', RULE).at(0)
     ).toEndWith('See the `deep-modules` skill, topic `interface-design.md`.')
-    expect(TOPIC).toContain('`jarvis/no-parameter-destructuring`')
+    expect(TOPIC).toContain('`operator/no-parameter-destructuring`')
   })
 })

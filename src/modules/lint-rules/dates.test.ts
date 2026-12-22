@@ -10,16 +10,16 @@ import {
   spreadConfig,
 } from '../../fixtures/lint-project.ts'
 
-const RULE = 'jarvis(no-time-zone)'
+const RULE = 'operator(no-time-zone)'
 
-describe('jarvis/no-time-zone', () => {
+describe('operator/no-time-zone', () => {
   let diagnostics: Diagnostic[] = []
 
   beforeAll(async () => {
     const project = await consumerProject({
       config: spreadConfig({
         rules: {
-          'jarvis/no-time-zone': [
+          'operator/no-time-zone': [
             'error',
             {allowFiles: ['src/lib/format/recorded-day.ts']},
           ],

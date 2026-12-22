@@ -10,17 +10,17 @@ import {
   spreadConfig,
 } from '../../fixtures/lint-project.ts'
 
-const RULE = 'jarvis(effect-test-runner)'
+const RULE = 'operator(effect-test-runner)'
 
 const STOCK =
   "import {Effect} from 'effect'\n\nconst stock = Effect.succeed(3)\n"
 
-describe('jarvis/effect-test-runner', () => {
+describe('operator/effect-test-runner', () => {
   let diagnostics: Diagnostic[] = []
 
   beforeAll(async () => {
     const project = await consumerProject({
-      config: spreadConfig({rules: {'jarvis/effect-test-runner': 'error'}}),
+      config: spreadConfig({rules: {'operator/effect-test-runner': 'error'}}),
       files: {
         'src/promise.test.ts': `${STOCK}test('stock', () => Effect.runPromise(stock))\n`,
         'src/sync.test.ts': `${STOCK}test('stock', () => Effect.runSync(stock))\n`,

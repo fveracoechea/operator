@@ -59,7 +59,7 @@ export interface CommentSickoShape {
 export class CommentSicko extends Context.Service<
   CommentSicko,
   CommentSickoShape
->()('jarvis/modules/comment-sicko/CommentSicko') {
+>()('operator/modules/comment-sicko/CommentSicko') {
   static readonly layerNoDeps = Layer.effect(this, make)
   static readonly layer = this.layerNoDeps.pipe(
     Layer.provide([Git.layer, AgentHost.layer])

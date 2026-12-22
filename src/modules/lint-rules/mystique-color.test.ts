@@ -10,9 +10,9 @@ import {
   spreadConfig,
 } from '../../fixtures/lint-project.ts'
 
-const PALETTE = 'jarvis(no-numbered-palette)'
-const ALPHA = 'jarvis(alpha-steps)'
-const BADGE = 'jarvis(badge-variant)'
+const PALETTE = 'operator(no-numbered-palette)'
+const ALPHA = 'operator(alpha-steps)'
+const BADGE = 'operator(badge-variant)'
 
 /** One component per case, so each file is one fixture. */
 function component(className: string) {
@@ -193,7 +193,7 @@ describe('a project that allows other alpha steps', () => {
   test('its steps replace the default', async () => {
     const project = await consumerProject({
       config: spreadConfig({
-        rules: {'jarvis/alpha-steps': ['error', {steps: [15, 30]}]},
+        rules: {'operator/alpha-steps': ['error', {steps: [15, 30]}]},
       }),
       files: {
         'src/a.tsx': component('"bg-primary/15 bg-primary/30"'),

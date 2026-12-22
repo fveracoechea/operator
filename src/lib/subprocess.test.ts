@@ -20,9 +20,9 @@ describe('Subprocess.run', () => {
     EffectTest.runLive({
       effect: Effect.gen(function* () {
         const result = yield* Subprocess.run({
-          cmd: ['bash', '-c', 'pwd -P; echo "$JARVIS_PROBE"'],
+          cmd: ['bash', '-c', 'pwd -P; echo "$OPERATOR_PROBE"'],
           cwd: '/',
-          env: {JARVIS_PROBE: 'set'},
+          env: {OPERATOR_PROBE: 'set'},
         })
         expect(result.stdout).toBe('/\nset\n')
       }),

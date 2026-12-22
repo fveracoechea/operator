@@ -139,7 +139,7 @@ async function gitPaths(args: string[]) {
 }
 
 async function copyOfTrackedTree() {
-  const copy = await mkdtemp(join(tmpdir(), 'jarvis-oxlint-config-'))
+  const copy = await mkdtemp(join(tmpdir(), 'operator-oxlint-config-'))
   const [tracked, deleted] = await Promise.all([
     gitPaths([]),
     gitPaths(['--deleted']),
@@ -176,38 +176,38 @@ beforeAll(async () => {
 
 afterAll(async () => rm(root, {recursive: true, force: true}))
 
-describe("jarvis's own oxlint config", () => {
+describe("operator's own oxlint config", () => {
   test.each(Object.keys(IMPORTS))('src/ rejects the import in %s', name => {
     expect(codesFor(at.src(name))).toContain('eslint(no-restricted-imports)')
   })
 
   test('src/modules bans Effect.provide', () => {
-    expect(codesFor(at.module)).toContain('jarvis(provide-at-entry)')
+    expect(codesFor(at.module)).toContain('operator(provide-at-entry)')
   })
 
   test('src/workflows bans Effect.provideContext', () => {
-    expect(codesFor(at.workflow)).toContain('jarvis(provide-at-entry)')
+    expect(codesFor(at.workflow)).toContain('operator(provide-at-entry)')
   })
 
   test('any other src/ file bans Effect.provideContext', () => {
-    expect(codesFor(at.lib)).toContain('jarvis(provide-at-entry)')
+    expect(codesFor(at.lib)).toContain('operator(provide-at-entry)')
   })
 
   test('an entry outside the modules and Workflows may provide a Layer', () => {
     expect(codesFor(at.src('entry.ts'))).not.toContain(
-      'jarvis(provide-at-entry)'
+      'operator(provide-at-entry)'
     )
   })
 
-  test('a module that imports a Workflow fails, from the caller roots in settings.jarvis', () => {
-    expect(codesFor(at.caller)).toContain('jarvis(caller-imports)')
+  test('a module that imports a Workflow fails, from the caller roots in settings.operator', () => {
+    expect(codesFor(at.caller)).toContain('operator(caller-imports)')
   })
 
   test.each([
     ['a Command', at.toCommand],
     ['a Hook', at.toHook],
   ])('a module that imports %s fails', (_caller, path) => {
-    expect(codesFor(path)).toContain('jarvis(caller-imports)')
+    expect(codesFor(path)).toContain('operator(caller-imports)')
   })
 
   test('EffectOperations alone may provide a captured context', async () => {
@@ -216,12 +216,12 @@ describe("jarvis's own oxlint config", () => {
   }, 60_000)
 
   test('src/ rejects a GitHub Actions variable outside the CLI target', () => {
-    expect(codesFor(at.src('ci-env.ts'))).toContain('jarvis(no-ci-env)')
+    expect(codesFor(at.src('ci-env.ts'))).toContain('operator(no-ci-env)')
   })
 
   test('a src/ test that runs an Effect by hand fails', () => {
     expect(codesFor(at.src('runner.test.ts'))).toContain(
-      'jarvis(effect-test-runner)'
+      'operator(effect-test-runner)'
     )
   })
 
@@ -236,13 +236,13 @@ describe("jarvis's own oxlint config", () => {
   })
 
   test('the comment rules hold src/ and tooling/', () => {
-    expect(codesFor(at.src('comment.ts'))).toContain('jarvis(jsdoc-only)')
-    expect(codesFor(at.oldComment)).toEqual(['jarvis(jsdoc-only)'])
+    expect(codesFor(at.src('comment.ts'))).toContain('operator(jsdoc-only)')
+    expect(codesFor(at.oldComment)).toEqual(['operator(jsdoc-only)'])
   })
 
   test('a JSDoc of two sentences fails in src/', () => {
     expect(codesFor(at.src('long-jsdoc.ts'))).toContain(
-      'jarvis(one-sentence-jsdoc)'
+      'operator(one-sentence-jsdoc)'
     )
   })
 

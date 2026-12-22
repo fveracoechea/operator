@@ -2,7 +2,7 @@ import {Schema} from 'effect'
 
 import {Sha} from '../git/main.ts'
 
-/** A run's folder name under `.jarvis/runs/`, so it never climbs out of it. */
+/** A run's folder name under `.operator/runs/`, so it never climbs out of it. */
 export const RunId = Schema.String.check(
   Schema.isPattern(/^[\w-][\w.-]*$/u)
 ).pipe(Schema.brand('Workflow.RunId'))

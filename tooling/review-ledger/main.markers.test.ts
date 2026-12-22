@@ -108,22 +108,22 @@ test("the ledger counts each finding the poster wrote by its reviewer and catego
   ])
 })
 
-test('the ledger counts the disputed opinion and the existing pattern that the findings cite, and only the opinion is a jarvis rule', async () => {
+test('the ledger counts the disputed opinion and the existing pattern that the findings cite, and only the opinion is an operator rule', async () => {
   const {records} = await EffectTest.run({layer: Skills.layer, effect: counted})
   expect(
     records.map(record => ({
       key: record.key,
       kind: record.kind,
-      jarvis: record.jarvis,
+      operator: record.operator,
       fixed: record.fixed.length,
       disputed: record.disputed.length,
       forAuthor: record.forAuthor,
     }))
   ).toEqual([
     {
-      key: 'terzo-ai/jarvis/skills/tooling/engineering-opinions/architecture.md#ship-the-finished-use-case-from-the-module-that-owns-it',
+      key: 'fveracoechea/operator/skills/tooling/engineering-opinions/architecture.md#ship-the-finished-use-case-from-the-module-that-owns-it',
       kind: 'opinion',
-      jarvis: true,
+      operator: true,
       fixed: 0,
       disputed: 1,
       forAuthor: 0,
@@ -131,7 +131,7 @@ test('the ledger counts the disputed opinion and the existing pattern that the f
     {
       key: 'terzo-ai/cerebro/src/view.tsx#L1',
       kind: 'pattern',
-      jarvis: false,
+      operator: false,
       fixed: 0,
       disputed: 0,
       forAuthor: 0,

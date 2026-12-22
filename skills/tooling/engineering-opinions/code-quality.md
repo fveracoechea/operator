@@ -24,7 +24,7 @@ Strength: opinion
 ## Keep each function under a cyclomatic complexity of 15
 
 Every function, a React component included, stays at a cyclomatic complexity of 15 or less.
-The cap is stricter than the `complexity` limit of 30 that the jarvis upgrade block gives a project's own lint config, on purpose, so a reviewer flags a function that lint passes.
+The cap is stricter than the `complexity` limit of 30 that the operator upgrade block gives a project's own lint config, on purpose, so a reviewer flags a function that lint passes.
 A component over the cap needs composition, in its own stacked pull request.
 Evidence: the diff adds or grows a function or component to more than 15 branches, loops and boolean operators.
 Not a finding: a function over the cap that the diff does not change.

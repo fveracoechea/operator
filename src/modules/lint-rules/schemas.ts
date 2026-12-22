@@ -10,8 +10,8 @@ const Entries = Schema.Array(Entry)
 
 /**
  * Where a project keeps its modules, library, callers and tooling, read by
- * every deep-module rule and by `jarvis structure` from `settings.jarvis` in
- * the oxlint config, with each path relative to `projectRoot`.
+ * every deep-module rule and by `operator structure` from `settings.operator`
+ * in the oxlint config, with each path relative to `projectRoot`.
  */
 export const Layout = Schema.Struct({
   projectRoot: Path.pipe(Schema.withDecodingDefaultKey(Effect.succeed('.'))),

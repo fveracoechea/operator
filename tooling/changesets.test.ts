@@ -18,7 +18,7 @@ describe('isChangesetFile', () => {
 
 describe('changelogSection', () => {
   const changelog = [
-    '# @terzo-ai/jarvis',
+    '# @fveracoechea/operator',
     '',
     '## 0.2.0',
     '',

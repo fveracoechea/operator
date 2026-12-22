@@ -1,8 +1,8 @@
 /**
  * Where a local agent writes and runs its scripts, relative to the checkout,
- * which `.jarvis/` keeps out of git.
+ * which `.operator/` keeps out of git.
  */
-export const SCRATCH = '.jarvis/scratch/*'
+export const SCRATCH = '.operator/scratch/*'
 
 /** The `gh api` flags that write, denied after the read-only `gh api` allow. */
 const GH_API_WRITES = [
@@ -66,7 +66,7 @@ export const local = {
       'git show*': ALLOW,
       'git diff*': ALLOW,
       'git blame*': ALLOW,
-      'jarvis * --help': ALLOW,
+      'operator * --help': ALLOW,
       [`bun ${SCRATCH}`]: ALLOW,
       [`python3 ${SCRATCH}`]: ALLOW,
       [`bash ${SCRATCH}`]: ALLOW,
@@ -76,7 +76,7 @@ export const local = {
   },
   prompt: [
     'You run under the local Profile.',
-    'Beyond reading the checkout you may fetch and search the web, read outside the repo, run read-only gh commands and the shell commands that verify, and write and run scripts in .jarvis/scratch/.',
+    'Beyond reading the checkout you may fetch and search the web, read outside the repo, run read-only gh commands and the shell commands that verify, and write and run scripts in .operator/scratch/.',
     'You never change the checkout and never post.',
   ].join(' '),
 } as const

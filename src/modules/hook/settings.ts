@@ -5,6 +5,6 @@ import {Context} from 'effect'
  * project from.
  */
 export const Directory = Context.Reference<string>(
-  'jarvis/modules/hook/Directory',
+  'operator/modules/hook/Directory',
   {defaultValue: () => process.cwd()}
 )
