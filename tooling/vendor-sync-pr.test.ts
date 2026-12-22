@@ -18,14 +18,14 @@ const CONTEXT: RunContext = {
 const NAME_STATUS = [
   'M\tskills/vendor/pstack/unslop/SKILL.md',
   'A\tskills/vendor/pstack/unslop/reference.md',
-  'M\tskills/vendor/mystique/mystique/SKILL.md',
+  'M\tskills/vendor/mattpocock/tdd/SKILL.md',
   'M\tskills/vendor/README.md',
 ].join('\n')
 
 describe('parseNameStatus', () => {
   it('groups the diff by slug and names the skills that moved', () => {
     expect(parseNameStatus(NAME_STATUS)).toEqual([
-      {slug: 'mystique', skills: ['mystique'], files: 1},
+      {slug: 'mattpocock', skills: ['tdd'], files: 1},
       {slug: 'pstack', skills: ['unslop'], files: 2},
     ])
   })
@@ -58,7 +58,7 @@ describe('parseNameStatus', () => {
 })
 
 const CHANGES: SlugChange[] = [
-  {slug: 'mystique', skills: ['mystique'], files: 4},
+  {slug: 'mattpocock', skills: ['tdd'], files: 4},
   {slug: 'pstack', skills: ['unslop'], files: 2},
 ]
 
@@ -69,7 +69,7 @@ const CHANGES: SlugChange[] = [
  * @see tooling/README.md, section `vendor-sync-pr.test.ts`
  */
 const SOURCES: VendorSource[] = [
-  {slug: 'mystique', repo: 'terzo-ai/mystique', ref: 'v9.9.9', skills: []},
+  {slug: 'mattpocock', repo: 'mattpocock/skills', ref: 'v9.9.9', skills: []},
   {slug: 'pstack', repo: 'cursor/plugins', ref: 'main', skills: []},
 ]
 
@@ -77,7 +77,7 @@ describe('pullRequestBody', () => {
   const body = pullRequestBody(CHANGES, CONTEXT, SOURCES)
 
   it('names each source with the ref the manifest pins', () => {
-    expect(body).toContain('`terzo-ai/mystique` at `v9.9.9`')
+    expect(body).toContain('`mattpocock/skills` at `v9.9.9`')
     expect(body).toContain('`cursor/plugins` at `main`')
   })
 
@@ -92,7 +92,7 @@ describe('pullRequestBody', () => {
   })
 
   it('names the skills that moved, so a reviewer knows which to read', () => {
-    expect(body).toContain('4 files: mystique')
+    expect(body).toContain('4 files: tdd')
     expect(body).toContain('2 files: unslop')
   })
 
@@ -114,6 +114,6 @@ describe('changesetFile', () => {
   })
 
   it('names the sources in its summary', () => {
-    expect(changesetFile(CHANGES)).toContain('mystique, pstack')
+    expect(changesetFile(CHANGES)).toContain('mattpocock, pstack')
   })
 })

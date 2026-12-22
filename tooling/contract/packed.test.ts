@@ -69,11 +69,11 @@ describe('the operator bin, installed from the packed tarball', () => {
 
   test('operator code-style finds the operator skills inside the installed package', async () => {
     await Bun.write(join(root, 'CODE_STYLE.md'), '# Style\n')
-    await Bun.write(join(root, '.claude/skills/bun/SKILL.md'), SKILL)
+    await Bun.write(join(root, '.claude/skills/adr/SKILL.md'), SKILL)
     const run = await installedOperator(['code-style'])
     expect(run.stderr).toBe('')
     expect(run.code).toBe(2)
     expect(run.stdout).toStartWith('CODE_STYLE.md: skill-linked: ')
-    expect(run.stdout).toContain('`bun`')
+    expect(run.stdout).toContain('`adr`')
   })
 })

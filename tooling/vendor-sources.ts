@@ -58,20 +58,6 @@ export interface VendorSource {
   licensePath?: string
 
   /**
-   * Whether this source is a Terzo repo rather than an upstream.
-   *
-   * An internal source ships no licence beside its tree and is not held to
-   * having one. The requirement exists so operator cannot re-publish
-   * third-party prose it has no right to or cannot attribute; a Terzo repo
-   * vendored into a Terzo repo has no third party, so there is nothing to
-   * attribute and no file to carry.
-   *
-   * It changes nothing else. An internal source is still pinned, still
-   * allowlisted by name, and still fails the run if it stops publishing one.
-   */
-  internal?: boolean
-
-  /**
    * Hard-coded runner commands in this source's skills that `lint:skills`
    * tolerates, each with the reason.
    *
@@ -143,21 +129,6 @@ export const vendorSources: VendorSource[] = [
           "Sits inside the skill's own lockfile detection rule, listed beside pnpm, yarn and bunx as the npm branch.",
       },
     ],
-  },
-  {
-    slug: 'mystique',
-    repo: 'terzo-ai/mystique',
-    // Mystique authors this skill and releases it on its own tag: a skill edit
-    // there is titled `docs(skills):`, which its releaseRules entry makes a
-    // patch, so the tag both exists and carries the prose.
-    //
-    // Hand-edited. Nothing bumps this yet (#113): mystique cuts the tag and
-    // stops, so a release only reaches consumers when someone raises this ref,
-    // and `Vendor sync` then carries the bytes.
-    ref: 'v2.40.0',
-    pathPrefix: 'skills/',
-    internal: true,
-    skills: ['mystique'],
   },
   {
     slug: 'pstack',

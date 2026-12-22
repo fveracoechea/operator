@@ -16,7 +16,6 @@ Operator uses Domain-Driven Design for its strategic half.
 - Placing code, creating a module or a sub-module, or checking an import: `/deep-modules`.
 - Writing an Effect service, its `make`, Layers, errors, settings or tests: `/deep-modules`, topic `effect.md`.
 - Designing a function's parameters or a module's interface: `/deep-modules`, topic `interface-design.md`.
-- Using a Bun API, `bun test` or a Bun script: `/bun`.
 - Writing or changing a test, or killing a surviving mutant: `/unit-testing`.
 - Sorting, filtering or looping over an array, a Set, a Map or an object: `/collections-and-iteration`.
 - Writing or editing a comment: `/no-comments`.
@@ -24,6 +23,8 @@ Operator uses Domain-Driven Design for its strategic half.
 - Writing or changing an oxlint rule in the `operator` plugin: `/lint-fixing`, and Oxc's docs at https://oxc.rs/llms.txt.
 - Recording a decision, or changing code an ADR in `docs/adr/` covers: `/adr`.
 - Reviewing code, or citing a team opinion: `/engineering-opinions`.
+- Making a design or architecture decision, or choosing a tool: `/my-opinions`.
+- Reviewing a pull request by number or URL: `/pr-review`.
 - Changing what a Reviewer reports in its findings: `/review-rules`.
 
 ## OpenCode

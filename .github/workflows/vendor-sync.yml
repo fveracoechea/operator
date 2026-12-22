@@ -50,19 +50,6 @@ jobs:
           echo "::error::Vendor sync runs from main only, and this run is on ${REF}. Dispatch it from main."
           exit 1
 
-      # Two tokens, because they do different jobs and only one of them leaves
-      # the runner's memory. This one is written into a git config as a URL
-      # rewrite, so it is scoped to the single private source and to read.
-      - name: Mint the clone token
-        id: clone-token
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
-        with:
-          app-id: ${{ vars.CRON_APP_ID }}
-          private-key: ${{ secrets.CRON_APP_PRIVATE_KEY }}
-          owner: terzo-ai
-          repositories: mystique
-          permission-contents: read
-
       # Not GITHUB_TOKEN: the org blocks Actions from creating pull requests,
       # and one it did open would trigger no `pull_request` workflow, leaving it
       # with none of the required checks to merge on.
@@ -82,18 +69,6 @@ jobs:
           token: ${{ steps.app-token.outputs.token }}
 
       - uses: ./.github/actions/setup
-
-      # `sync:skills` clones each source with a bare `git clone https://…`, which
-      # carries no credential. Rewriting the one private source's URL supplies it
-      # there without touching the script, and scoping the rewrite to that repo
-      # keeps the token away from the public sources.
-      - name: Let the clone reach the private source
-        env:
-          CLONE_TOKEN: ${{ steps.clone-token.outputs.token }}
-        run: |
-          git config --global \
-            url."https://x-access-token:${CLONE_TOKEN}@github.com/terzo-ai/mystique".insteadOf \
-            "https://github.com/terzo-ai/mystique"
 
       # Its own step, so a failing source stops the job here. `sync:skills`
       # isolates sources from each other and still exits non-zero, which leaves a

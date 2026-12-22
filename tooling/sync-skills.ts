@@ -114,13 +114,11 @@ async function selectSkills(
         `A human reads the upstream change before this syncs again.`
     )
 
-  if (!source.internal) {
-    const licensePath = source.licensePath ?? 'LICENSE'
-    if (!(await Bun.file(join(clone, licensePath)).exists()))
-      throw new Error(
-        `${source.repo}#${source.ref} has no ${licensePath}. A source we cannot attribute is a decision for a human.`
-      )
-  }
+  const licensePath = source.licensePath ?? 'LICENSE'
+  if (!(await Bun.file(join(clone, licensePath)).exists()))
+    throw new Error(
+      `${source.repo}#${source.ref} has no ${licensePath}. A source we cannot attribute is a decision for a human.`
+    )
 
   return selected
 }
@@ -173,14 +171,7 @@ async function replaceVendorTree(
       await rm(join(skill.dir, 'agents'), {recursive: true, force: true})
       await cp(skill.dir, join(dest, skill.name), {recursive: true})
     }),
-    ...(source.internal
-      ? []
-      : [
-          cp(
-            join(clone, source.licensePath ?? 'LICENSE'),
-            join(dest, 'LICENSE')
-          ),
-        ]),
+    cp(join(clone, source.licensePath ?? 'LICENSE'), join(dest, 'LICENSE')),
   ])
 }
 
@@ -210,9 +201,7 @@ function generatedReadmeBlock(sources: VendorSource[]): string {
       `### \`${source.slug}/\``,
       '',
       `Source: [\`${source.repo}\`](https://github.com/${source.repo}) at \`${source.ref}\`.`,
-      source.internal
-        ? 'Licence: none shipped. A Terzo repo, so there is no third party to attribute.'
-        : `Licence: [\`${source.slug}/LICENSE\`](${source.slug}/LICENSE).`,
+      `Licence: [\`${source.slug}/LICENSE\`](${source.slug}/LICENSE).`,
       '',
       `${source.skills.length} ${source.skills.length === 1 ? 'skill' : 'skills'}:`,
       '',

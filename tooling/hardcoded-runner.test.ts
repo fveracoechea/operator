@@ -60,7 +60,7 @@ describe('checkHardcodedRunners', () => {
     expect(problems[0]).toContain('runner-ok')
   })
 
-  test('passes a skill whose subject is one runtime', () => {
+  test('holds a skill named after a runtime to the same check', () => {
     const problems = checkHardcodedRunners([
       {
         path: 'tooling/bun/SKILL.md',
@@ -68,7 +68,7 @@ describe('checkHardcodedRunners', () => {
         text: 'Run `bun test` and `bunx tsc --noEmit`.',
       },
     ])
-    expect(problems).toEqual([])
+    expect(problems).toHaveLength(2)
   })
 
   test('passes a detection block', () => {

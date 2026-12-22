@@ -1,0 +1,22 @@
+# Architecture
+
+- For application interface objects, constant exports and functional implementations, use [module-shape.md](../deep-modules/module-shape.md).
+- For internal object or namespace interfaces, use [sub-modules.md](../deep-modules/sub-modules.md).
+- Structure top-level modules by feature or capability, never by technical layer. A `server/` folder is the wrong axis in an isomorphic framework. The server-client seam is per file.
+- Use the strategic half of Domain-Driven Design. The glossary is the ubiquitous language, a feature module's folder name is a glossary term, and a capability is a generic subdomain listed in config. A module that is neither has no owner who speaks for it.
+- A bounded context is one app or workspace package, with its own glossary, ADRs and modules. Contexts meet only through package exports. A context nested under `src/modules/` mixes the context seam with the sub-module seam.
+- Adopt a tactical DDD pattern only when its trigger holds. A Repository waits for a real store, an Aggregate for an invariant across several records, and a Domain Event for a second module that reacts to a fact the writer must not know. Layer folders such as `domain/` or `infrastructure/` never earn a place.
+- Inject dependencies the way the code's own model does. In Effect, that is services and Layers. In plain TypeScript, it is imports and function arguments, and a container is a framework nobody asked for.
+- Steps with several states and strict transitions are a state machine: a tagged union of states and one exhaustive match that picks the next one. The order reads in one place, and the type checker rejects a missing or removed state. The same shape fits a UI reducer and a server workflow.
+- A script that runs in CI and locally reads every difference as an explicit input, never a CI environment variable. The same script then runs unchanged in any later host.
+- A capability module ships a finished use case, not parts. It owns the state rules, the link policy, and the UI together, and a caller that assembles parts holds the module's state switches.
+- Each member of an interface object is a fact every caller must learn. A member that repeats another with one input fixed, such as `listOverdue` beside `list`, adds a fact and hides nothing, so the variant is an input of the one member.
+- Keep feature policy with the feature or capability that owns it. A second caller does not make that policy ownerless.
+- Inline a one-line expression used once unless its name captures a tested domain rule. Otherwise, the extra lookup buys no meaning.
+- Build from the use case down. Name the interface and write the call site first, because code written from the bottom up produces helpers that no module owns.
+- Shared policy lives in one implementation that the link and the imperative action both call. Search preservation, push or replace, scroll behaviour, and current-item resolution written twice answer differently.
+- Membership passes the deletion test. Machinery whose deletion costs nothing is not ported.
+- One concept, one rendering, app-wide. Two files that agree on a signature and disagree on the answer typecheck perfectly.
+- Two update paths drift. Delete the old one when the new one lands.
+- A server function carries a `$` prefix, and a server-only module file ends in `.server.ts`. Generated files carry `.generated.ts` or live in a `generated` folder, so provenance is visible at the call site.
+- Local development scales to the whole team with no machine-specific hacks, and connects to real tenant environments instead of running the full stack.

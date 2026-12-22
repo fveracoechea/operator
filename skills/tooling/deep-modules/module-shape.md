@@ -37,8 +37,8 @@ A server-only module is usually `main.ts`, because the HTTP routes that call it 
 An SPA module is `main.ts`, with a private `schemas.ts` for the responses it parses.
 `schemas.generated.ts` stays an entry file, because a generator writes it and nobody re-exports by hand.
 
-`operator structure` reports a folder under a module root that holds code and no object or framework entry as `missing-entry`, and a folder that holds only Schema entries passes.
-It reports code that no module, library, caller, route or tooling root of `settings.operator` holds as `misplaced-file`, such as a file directly in `src/modules/`, and `allowedFiles` lists an entry that sits outside them all, such as a bin.
+The structure check reports a folder under a module root that holds code and no object or framework entry as `missing-entry`, and a folder that holds only Schema entries passes.
+It also reports code that no module, library, route or tooling root holds, such as a file directly in `src/modules/`, as `misplaced-file`.
 
 ### Let `$functions.ts` be the interface when every caller crosses the RPC
 
@@ -86,7 +86,7 @@ Avoid factories that only receive static imports and return methods around them.
 
 Construct genuine effect/IO adapters and initialize necessary data state where their ownership requires it.
 A database client constructor, a library class, or a `create`/`prepare` name is not itself a problem.
-The `operator/no-module-factory` lint rule that once banned every exported `create*` is retired for that reason, and an Effect service's `make` is this kind of constructor.
+An Effect service's `make` is this kind of constructor too.
 [server-state.md](server-state.md) owns state lifetime and cleanup.
 [module-tests.md](module-tests.md) owns test seams.
 
@@ -234,10 +234,10 @@ The internal compound, its provider and its parts, follows the `react-compositio
 - An infrastructure module never imports a feature module.
 - A module imports the shared library (`src/lib`) and the app's shared components (`src/components`).
 - A module never imports a route or a handler. Routes and handlers are the callers.
-- A caller imports module entry files only, and never another caller. Operator's callers are its Commands, Hooks and Workflows, and only the CLI and OpenCode server targets import a Workflow.
-- A caller is one file. Every file under a caller root counts as its own caller, so code that a Command, a Hook or a Workflow shares with a second file moves into a module.
+- A caller, such as a route, a handler, a CLI command or a workflow, imports module entry files only, and never another caller.
+- A caller is one file. Code that a caller shares with a second file moves into a module.
 
-`operator/caller-imports` holds the caller direction over the `callerRoots`, `workflowRoots` and `workflowCallers` that `settings.operator` lists, and a project that lists none gets no finding.
-A type import counts as an import, and so does a bare import of a root's folder, such as `import './workflows'`.
+`operator/caller-imports` holds the caller direction.
 
-`operator structure` reports a cycle between two modules, or between sibling sub-modules, as `module-cycle`, and names the import on each edge.
+`import/no-cycle` catches a cycle between files, not a cycle between two modules whose files form no loop.
+The structure check reports a cycle between two modules as `module-cycle`.

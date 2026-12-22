@@ -3,7 +3,7 @@
 ## Test the module through its interface
 
 A test file sits beside the unit it covers and carries its name: `main.server.test.ts` beside `main.server.ts`.
-`operator structure` reports an entry with no test of its own as `missing-entry-test`: `main.ts` needs `main.test.ts` or `main.<scenario>.test.ts`, and `main.server.test.ts` covers only `main.server.ts`.
+The structure check reports an entry with no test of its own as `missing-entry-test`: `main.ts` needs `main.test.ts` or `main.<scenario>.test.ts`, and `main.server.test.ts` covers only `main.server.ts`.
 An application module test calls its interface object the way a caller does.
 Assert caller-observed results and effects.
 Tests follow the chosen production architecture rather than imposing a factory or a new public method.
@@ -43,7 +43,6 @@ When one of them wraps an outside dependency, fake that dependency's module, not
 Mock no private implementation files.
 Such mocks couple tests to file layout and break on refactors that change no behaviour.
 `operator/public-collaborator-mocks` reports a `mock.module`, `jest.mock` or `vi.mock` of the tested module, of one of its sub-modules, or of any file but another module's entry.
-Shared setup outside a test file mocks only when `testScopes` in `settings.operator` ties its folder to the module it tests, such as `{test: 'src/modules/movie'}`, and a file that `environmentEntries` lists may always be mocked.
 For `InvoiceReminders.send`, fake the public `InvoiceStore` and `Mailer` entries, then assert both the returned result and the mail.
 Cover policy refusals too, such as a settled invoice that sends no mail.
 Use the test runner's mock setup and import ordering, and restore fakes or isolate globals so tests cannot leak replacements.

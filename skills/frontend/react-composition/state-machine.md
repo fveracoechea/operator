@@ -7,8 +7,6 @@ The general machine rules are when state is a machine, and how to write its stat
 They are in the repo's code style document, `CODE_STYLE.md` in most Terzo repos, because each repo has its own machine runner.
 This topic does not repeat them.
 
-<!-- Jarvis authoring note: terzo-ai/jarvis#198 records the decision to keep the general machine rules out of Jarvis. -->
-
 The examples are a document search: a find field in the page bar, and a viewer that counts the matches.
 
 ## Run a state machine in the provider

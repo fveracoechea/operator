@@ -52,6 +52,8 @@
     "codeStyle": {
       "ignore": [
         "add-screenshots",
+        "chief-of-staff",
+        "performance-highlights",
         "react-best-practices",
         "react-composition",
         "tanstack-tools"
