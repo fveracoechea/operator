@@ -81,7 +81,7 @@ A blank line between the sentence and the tags is fine.
 
 ## Use only the allowed tags
 
-- `@see`, for an ADR, an upstream issue, an RFC or vendor docs: `@see docs/adr/0013-review-bots.md`.
+- `@see`, for an ADR, an upstream issue, an RFC or vendor docs: `@see docs/adr/0018-the-code-review-workflow-runs-the-review-and-its-ci-jobs-keep-a-trust-split.md`.
 - `@deprecated`, with what to use instead.
 - knip's tags, `@public`, `@internal`, `@beta` and `@alias`. A `@public` on an export that nothing references keeps knip quiet, so a deleted one turns a green unused-code check red.
 - `@license`, `@preserve`, `@vitest-environment` and the JSX pragmas such as `@jsxImportSource`.
