@@ -51,6 +51,7 @@
     },
     "codeStyle": {
       "ignore": [
+        "add-screenshots",
         "react-best-practices",
         "react-composition",
         "tanstack-tools"
