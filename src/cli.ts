@@ -16,6 +16,7 @@ import {CliConfig, CliOutput, Command, GlobalFlag} from 'effect/cli'
 import {adrReview} from './commands/adr-review.ts'
 import {claudeHooks} from './commands/claude-hooks.ts'
 import {codeStyle} from './commands/code-style.ts'
+import {herdr} from './commands/herdr.ts'
 import {lintDrift} from './commands/lint-drift.ts'
 import {
   lintRuleChanges,
@@ -33,6 +34,7 @@ import {CommentSicko} from './modules/comment-sicko/main.ts'
 import {DomainSpecificAgents} from './modules/domain-specific-agents/main.ts'
 import {Formatting} from './modules/formatting/main.ts'
 import {Git} from './modules/git/main.ts'
+import {HerdrPlugin} from './modules/herdr-plugin/main.ts'
 import {Hook} from './modules/hook/main.ts'
 import {MutationTesting} from './modules/mutation-testing/main.ts'
 import {Oxlint} from './modules/oxlint/main.ts'
@@ -51,6 +53,7 @@ const operator = Command.make('operator').pipe(
   Command.withSubcommands([
     claudeHooks({hooks}),
     codeStyle,
+    herdr,
     lintDrift,
     lintRuleChanges(RuleChanges),
     mutate,
@@ -89,6 +92,7 @@ const AppLayer = Layer.mergeAll(
   Review.layer,
   ReviewTarget.layer,
   Git.layer,
+  HerdrPlugin.layer,
   Hook.layer,
   ShellCommands.layer,
   Adr.layer,

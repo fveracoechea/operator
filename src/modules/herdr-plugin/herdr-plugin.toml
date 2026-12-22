@@ -1,0 +1,11 @@
+# The hook calls the operator on PATH, so a new release needs no new link.
+id = "operator"
+name = "Operator"
+version = "2.0.0"
+min_herdr_version = "0.9.1"
+description = "Copy env files into a new worktree and install its dependencies"
+platforms = ["linux", "macos"]
+
+[[events]]
+on = "worktree.created"
+command = ["operator", "herdr", "event"]

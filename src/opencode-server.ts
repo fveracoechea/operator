@@ -74,7 +74,7 @@ function stoppingOnFailure(
  * OpenCode unloads the Plugin; agents that cannot register are logged, since
  * OpenCode drops the Policies of a setup that fails.
  */
-export function operatorPlugin(input: OperatorPluginInput = {}) {
+export function operatorPlugin(input: OperatorPluginInput = {}): Plugin.Plugin {
   return Plugin.define({
     id: '@fveracoechea/operator',
     setup: stoppingOnFailure(async (context, stops) => {
@@ -125,7 +125,7 @@ export function operatorPlugin(input: OperatorPluginInput = {}) {
  * `@fveracoechea/operator/opencode` that a shim file re-exports, whose `id`
  * scopes its storage and names it in diagnostics.
  */
-const plugin = operatorPlugin()
+const plugin: Plugin.Plugin = operatorPlugin()
 
 // oxlint-disable-next-line import/no-default-export -- OpenCode's loader reads a plugin's default export
 export default plugin

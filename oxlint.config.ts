@@ -556,6 +556,9 @@ export default defineConfig({
       rules: {
         'operator/jsdoc-only': 'error',
         'operator/one-sentence-jsdoc': 'error',
+        // `Schema.TaggedError<X>()(tag, fields)` builds an error class, and the
+        // rule reads that factory call as an error thrown without `new`.
+        'unicorn/throw-new-error': 'off',
       },
     },
     {
