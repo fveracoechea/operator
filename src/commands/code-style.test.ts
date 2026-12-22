@@ -22,8 +22,8 @@ describe('operator code-style', () => {
       layer,
       effect: Effect.gen(function* () {
         const root = yield* project({
-          'CODE_STYLE.md': 'Load `/bun`.\n',
-          '.claude/skills/bun/SKILL.md': SKILL,
+          'CODE_STYLE.md': 'Load `/adr`.\n',
+          '.claude/skills/adr/SKILL.md': SKILL,
         })
         yield* operator(['--project', root])
         const text = yield* stdout()
@@ -37,7 +37,7 @@ describe('operator code-style', () => {
       effect: Effect.gen(function* () {
         const root = yield* project({
           'CODE_STYLE.md': 'Load `/nope`.\n',
-          '.claude/skills/bun/SKILL.md': SKILL,
+          '.claude/skills/adr/SKILL.md': SKILL,
         })
         const error = yield* operator(['--project', root]).pipe(Effect.flip)
         const text = yield* stdout()
@@ -59,7 +59,7 @@ describe('operator code-style', () => {
             '{"operator": {"codeStyle": {"router": "none.md", "topics": "none"}}}',
           'docs/STYLE.md': '# Style\n',
           'docs/style/a.md': 'Load `/nope`.\n',
-          '.claude/skills/bun/SKILL.md': SKILL,
+          '.claude/skills/adr/SKILL.md': SKILL,
           '.claude/skills/pr/SKILL.md': SKILL,
         })
         yield* operator([
@@ -70,7 +70,7 @@ describe('operator code-style', () => {
           '--topics',
           'docs/style',
           '--ignore',
-          'bun, pr',
+          'adr, pr',
         ]).pipe(Effect.flip)
         const text = yield* stdout()
         expect(text).toStartWith('docs/style/a.md:1: skill-exists: ')
