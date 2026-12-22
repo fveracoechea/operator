@@ -100,7 +100,7 @@ export const noCiEnv: Rule = {
         'Read GitHub Actions variables only in the CLI target, so a Workflow runs the same locally and in CI.',
     },
     messages: {
-      ci: 'A Workflow and a module read no CI variable, so a run takes the same input locally and in CI. Read `{{variable}}` in the CLI target and pass the value in as a flag or input. See ADR 0020.',
+      ci: 'A Workflow and a module read no CI variable, so a run takes the same input locally and in CI. Read `{{variable}}` in the CLI target and pass the value in as a flag or input. See ADR-0015.',
     },
     schema: [
       {

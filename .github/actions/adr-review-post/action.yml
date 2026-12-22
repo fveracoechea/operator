@@ -24,7 +24,7 @@ inputs:
 runs:
   using: composite
   steps:
-    # The same operator root the adr-review action resolves (ADR 0013).
+    # The same operator root the adr-review action resolves (ADR-0007).
     - id: operator
       shell: bash
       run: |

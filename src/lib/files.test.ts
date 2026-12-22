@@ -280,6 +280,41 @@ describe('Files', () => {
       }),
     }))
 
+  test('copies a new file into folders it creates, with its mode, and never replaces a path that exists', async () =>
+    EffectTest.run({
+      effect: Effect.gen(function* () {
+        const root = yield* Files.tempFolder
+        yield* Files.writePrivate({path: `${root}/from.txt`, text: 'new'})
+        yield* Files.writeText({path: `${root}/mine.txt`, text: 'mine'})
+        yield* Subprocess.run({
+          cmd: ['ln', '-s', 'nowhere.txt', 'dangling.txt'],
+          cwd: root,
+        })
+        const copied = yield* Effect.forEach(
+          ['a/b/to.txt', 'mine.txt', 'dangling.txt'],
+          path =>
+            Files.copyNew({from: `${root}/from.txt`, to: `${root}/${path}`}),
+          {concurrency: 1}
+        )
+        const mode = yield* Effect.promise(async () =>
+          Bun.file(`${root}/a/b/to.txt`).stat()
+        )
+        expect({
+          copied,
+          to: yield* Files.readText(`${root}/a/b/to.txt`),
+          mine: yield* Files.readText(`${root}/mine.txt`),
+          nowhere: yield* Files.exists(`${root}/nowhere.txt`),
+          mode: mode.mode % 0o1000,
+        }).toEqual({
+          copied: [true, false, false],
+          to: Option.some('new'),
+          mine: Option.some('mine'),
+          nowhere: false,
+          mode: 0o600,
+        })
+      }),
+    }))
+
   test('copies a file with the modified time of its source', async () =>
     EffectTest.run({
       effect: Effect.gen(function* () {

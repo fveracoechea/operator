@@ -46,7 +46,7 @@ Operator itself commits the `formatter` part as its root `opencode.json`, and lo
 
 ## 1. Install the Plugin
 
-The Plugin applies the Policies: `block-prettier`, `bun-only`, `bun-run-test`, `adr-gate`, `structure` and `code-style`.
+The Plugin applies the Policies: `block-prettier`, `bun-only`, `bun-run-test`, `no-co-authored-by`, `adr-gate`, `structure` and `code-style`.
 Name it in the `plugins` array at an exact released version, so OpenCode does not install the newest release on its own.
 OpenCode installs the package into its own cache with the npm configuration of your machine, so it needs the registry access in `~/.npmrc` from the root README.
 
@@ -69,7 +69,7 @@ bun add -d oxfmt @fveracoechea/operator
 ### Why `bun --bun`
 
 OpenCode's built-in `oxfmt` entry runs the `oxfmt` binary through its `#!/usr/bin/env node` shebang.
-Node refuses to strip types from a file in `node_modules`, so it cannot load the shared TypeScript config, and every run fails (ADR 0016).
+Node refuses to strip types from a file in `node_modules`, so it cannot load the shared TypeScript config, and every run fails (ADR-0011).
 `bun --bun oxfmt` runs the same binary under Bun, which loads it.
 
 `--no-error-on-unmatched-pattern` makes a file that the config ignores a quiet no-op, not a failed run.

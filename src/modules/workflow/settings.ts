@@ -85,7 +85,7 @@ export const CurrentFolder = Context.Reference<Option.Option<string>>(
 
 /**
  * The id of the run that `run` is running, which a Step that reads state
- * outside the checkout takes in its input, as ADR 0021 says.
+ * outside the checkout takes in its input, as ADR-0016 says.
  */
 export const CurrentRunId = Context.Reference<Option.Option<RunId>>(
   'operator/modules/workflow/CurrentRunId',

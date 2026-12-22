@@ -1,9 +1,11 @@
+import type {CommitInput} from './co-authored-by.ts'
 import type {ShellCommandsShape} from './main.ts'
 
 import {Effect, Option} from 'effect'
 
 import {Project} from '../project/main.ts'
 import {BunTest} from './bun-test.ts'
+import {CoAuthoredBy} from './co-authored-by.ts'
 import {ShellWords} from './shell-words.ts'
 
 export interface BunTestInput {
@@ -119,6 +121,12 @@ export const make = Effect.gen(function* () {
         )
       ),
     bunTest,
+    coAuthoredBy: Effect.fn('ShellCommands.coAuthoredBy')(function* (
+      input: CommitInput
+    ) {
+      const writes = yield* CoAuthoredBy.writesTrailer(input)
+      return writes ? Option.some(CoAuthoredBy.reason) : Option.none<string>()
+    }),
     bunTestRoots: (script: string) => Effect.sync(() => BunTest.roots(script)),
   } satisfies ShellCommandsShape
 })

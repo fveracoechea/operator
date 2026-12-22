@@ -140,7 +140,7 @@ interface PublishingInput {
 
 /**
  * Publishes on a live read of the pull request, never a record of one
- * (ADR-0021), and only the job that runs Publish reads it: a job that selects
+ * (ADR-0016), and only the job that runs Publish reads it: a job that selects
  * other Steps has no record to replay, so it hands Publish on.
  */
 const publishing = Effect.fn('AdrReview.publishing')(function* (

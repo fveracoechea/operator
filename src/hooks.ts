@@ -11,6 +11,7 @@ import {BunOnly} from './hooks/bun-only.ts'
 import {BunRunTest} from './hooks/bun-run-test.ts'
 import {CodeStyleHook} from './hooks/code-style.ts'
 import {FormatOnSave} from './hooks/format-on-save.ts'
+import {NoCoAuthoredBy} from './hooks/no-co-authored-by.ts'
 import {StructureHook} from './hooks/structure.ts'
 import {PackageRoot} from './lib/package-root.ts'
 import {Adr} from './modules/adr/main.ts'
@@ -36,6 +37,7 @@ export const hooks: readonly HookDefinition<unknown, HookServices>[] = [
   BlockPrettier,
   BunOnly,
   BunRunTest,
+  NoCoAuthoredBy,
   AdrGate,
   FormatOnSave,
   StructureHook,

@@ -2,7 +2,7 @@
 
 This is the setup reference for the code review. The [README](../README.md#run-the-review-bots-on-your-pull-requests) says what the review does.
 
-The review is the code-review Workflow (ADR 0024). It runs the same Steps, Schemas, model and settings in CI and on a developer's machine.
+The review is the code-review Workflow (ADR-0018). It runs the same Steps, Schemas, model and settings in CI and on a developer's machine.
 Five Reviewers review every change: correctness and security, frontend quality, architecture and patterns, performance, and accessibility.
 A project can opt into a sixth, Comment Sicko, whose findings never block.
 
@@ -104,7 +104,7 @@ Install the App on fveracoechea/operator with read access to its contents. An Ap
 ### Records key
 
 Each job of a round hands its results to the next as Step Records in artifacts and a cache, and a mutation shard runs your pull request's code, which could try to upload a record under another job's artifact name.
-The optional `AGENT_REVIEW_RECORDS_KEY` secret closes that: the plan and Reviewers jobs sign each record they write, they and the post job replay only a signed record, and no mutation shard ever receives the key (ADR 0024).
+The optional `AGENT_REVIEW_RECORDS_KEY` secret closes that: the plan and Reviewers jobs sign each record they write, they and the post job replay only a signed record, and no mutation shard ever receives the key (ADR-0018).
 Generate a value with `openssl rand -hex 32`, save it as a repository or organization secret, and pass it in both callers as `AGENT_REVIEW_RECORDS_KEY: ${{ secrets.AGENT_REVIEW_RECORDS_KEY }}` under `secrets`.
 Without the secret nothing changes.
 Add it to both callers in one change. With the key in the post caller alone, or with two different values, the post job finds no signed record, fails, and posts no round.
@@ -223,7 +223,7 @@ A run writes `input.json`, `result.json` and `review.md` to `.operator/runs/<run
 `--post` posts at once with no Approval, and a post on your own pull request falls back to a comment.
 In OpenCode, the `operator_code_review` tool drafts the same review, and `publish_review` posts it once you approve.
 
-A local run bills your Claude subscription, not an API key (ADR 0026).
+A local run bills your Claude subscription, not an API key (ADR-0020).
 It runs each Reviewer's Claude family, such as Opus for `anthropic/claude-opus-5-5#medium`, through OpenCode's Claude Agent provider, which runs Claude Code on your login with the same effort, and only operator's tools.
 It needs Claude Code 2.1.248 or later and `claude auth login`, and nothing else: operator connects Claude Agent in its own host.
 `--model-source api-key`, or `OPERATOR_MODEL_SOURCE=api-key`, runs on `ANTHROPIC_API_KEY` instead, and `--model-source subscription` puts a `--profile ci` run, such as a comparison with CI, on your subscription.

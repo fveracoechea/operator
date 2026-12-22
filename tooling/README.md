@@ -26,7 +26,7 @@ This check closes that direction, and it is the only place the rule is enforced.
 The release trigger deliberately has no second path filter.
 
 A released file is one that `package.json` `files` ships, or any file under `skills/`.
-Operator is one package and releases on one tag, so a skill that lands with no changeset waits for an unrelated change to carry it out (ADR 0011).
+Operator is one package and releases on one tag, so a skill that lands with no changeset waits for an unrelated change to carry it out (ADR-0009).
 
 A changeset with no released change is allowed: a version bump for its own sake is a judgement, not an error.
 
@@ -201,7 +201,7 @@ It shows what `skip` exists to stop, and it is there so the two skip tests above
 
 ### `github-yaml.test.ts`
 
-Guards on the `.github` YAML: no embedded script (ADR 0013), and every operator workflow, action and file it names exists.
+Guards on the `.github` YAML: no embedded script, and every operator workflow, action and file it names exists.
 
 A reusable workflow is named by its file, an action by its directory.
 

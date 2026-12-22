@@ -29,7 +29,7 @@ export interface MutationTestingShape {
  * beside it, and reports the mutants they let through in the three line
  * formats `operator mutate` prints and the Mutation Testing Row lists.
  *
- * @see docs/adr/0017-mutation-testing-runs-the-project-test-script-on-beside-tests.md
+ * @see docs/adr/0012-mutation-testing-runs-the-project-test-script-on-beside-tests.md
  */
 export class MutationTesting extends Context.Service<
   MutationTesting,

@@ -1,3 +1,4 @@
+import type {CommitInput} from './co-authored-by.ts'
 import type {BunTestInput} from './make.ts'
 import type {Effect, Option} from 'effect'
 
@@ -18,6 +19,9 @@ export interface ShellCommandsShape {
   readonly bunTest: (
     input: BunTestInput
   ) => Effect.Effect<Option.Option<string>>
+  readonly coAuthoredBy: (
+    input: CommitInput
+  ) => Effect.Effect<Option.Option<string>>
   readonly bunTestRoots: (script: string) => Effect.Effect<readonly string[]>
 }
 
@@ -30,4 +34,5 @@ export class ShellCommands extends Context.Service<
   static readonly layer = this.layerNoDeps.pipe(Layer.provide(Project.layer))
 }
 
+export type {CommitInput} from './co-authored-by.ts'
 export type {BunTestInput} from './make.ts'

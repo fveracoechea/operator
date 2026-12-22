@@ -1,6 +1,6 @@
 # The Operator release as a Nix package.
 # It installs the artifact that `bun run release stage` writes, the same tree JSR publishes, with
-# its runtime packages from the locked cache, and runs it on the pinned Bun.
+# its runtime packages from the locked cache, and runs it on the pinned Bun. See ADR-0022.
 {
   lib,
   stdenv,

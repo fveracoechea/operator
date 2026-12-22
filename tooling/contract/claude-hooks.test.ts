@@ -6,6 +6,7 @@ const HOOKS = [
   'block-prettier',
   'bun-only',
   'bun-run-test',
+  'no-co-authored-by',
   'adr-gate',
   'format-on-save',
   'structure',

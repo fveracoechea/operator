@@ -59,7 +59,7 @@ Operator tags never move, so a pinned tag would copy the same bytes every week f
 The pull request is the review, and the review is the pin.
 
 The SHAs on the `checkout` and `create-github-app-token` lines are deliberate too, and the comment beside each is only a comment.
-Third-party actions are pinned by commit SHA, because a tag is a name its owner can move (ADR 0009).
+Third-party actions are pinned by commit SHA, because a tag is a name its owner can move (ADR-0007).
 
 Three one-time steps in your repo:
 
@@ -97,7 +97,7 @@ bunx skills add fveracoechea/operator#v0.1.1 \
 ```
 
 Pick the newest `v*` tag from the [releases page](https://github.com/fveracoechea/operator/releases) in place of `v0.1.1`.
-`skills-v0.1.0` still resolves, and is the last of a retired tag stream (ADR 0011). Move any pin that names it.
+`skills-v0.1.0` still resolves, and is the last of a retired tag stream (ADR-0009). Move any pin that names it.
 
 Three parts of that command are load bearing:
 
@@ -146,7 +146,7 @@ Then run `bun run link:skills`, add a line to the category `README.md`, and add 
 There is exactly one way: drop the name from the allowlist in `tooling/vendor-sources.ts`, and author a skill of that name under `tooling/` or `frontend/`.
 Every skill has exactly one home, so the two copies never coexist.
 This moves the skill's published path, which every consumer project reads as a deletion, so it ships as a major skills release.
-See [ADR 0006](docs/adr/0006-single-home-not-shadow.md).
+See [ADR-0006](docs/adr/0006-single-home-not-shadow.md).
 
 **A newer upstream.**
 Change `ref` in `tooling/vendor-sources.ts` and run `bun run sync:skills`.
@@ -175,7 +175,7 @@ Spread the config and override what the project needs.
 `defaultIgnorePatterns` already skips `.agents/`, `.claude/` and `.husky/`, which is the step above that stops the formatter fighting the skills sync.
 Spread it into your own list rather than replacing it, so a new default reaches you on the next bump.
 
-The module is TypeScript, and oxfmt must run under Bun to load it (ADR 0016).
+The module is TypeScript, and oxfmt must run under Bun to load it (ADR-0011).
 The `oxfmt` binary starts with a `node` shebang, and Node refuses to strip types from a file in `node_modules`, so under Node the config fails to load.
 Run it the way the [lint config](#use-the-lint-config) says: `[run] bun = true` in `bunfig.toml` for package scripts, and `bun --bun oxfmt` in a lint-staged task.
 The `format-on-save` Hook already runs oxfmt under Bun.
@@ -185,7 +185,7 @@ In OpenCode, the `formatter` entry in [docs/opencode-setup.md](docs/opencode-set
 
 Operator exports the Frontend team's oxlint rules too.
 A project spreads them into its own `oxlint.config.ts`, and its own rules win.
-The shared config holds only the `operator/*` rules, with no built-in or Effect rule, so the project picks those itself (ADR 0015).
+The shared config holds only the `operator/*` rules, with no built-in or Effect rule, so the project picks those itself (ADR-0010).
 
 ```sh
 bun add -d oxlint @fveracoechea/operator
@@ -303,7 +303,7 @@ Paths are relative to `projectRoot`, and an unknown or invalid key fails the lin
 A project on the default layout sets nothing for the rules, and `settings: {operator: {}}` turns on the Layout rules of [`operator structure`](src/commands/structure.md).
 Operator's own `oxlint.config.ts` sets its module, library, caller, Workflow and tooling roots, its package exports as `allowedFiles`, and its capabilities.
 
-The module is TypeScript, and oxlint must run under Bun to load it (ADR 0015).
+The module is TypeScript, and oxlint must run under Bun to load it (ADR-0010).
 The `oxlint` binary starts with a `node` shebang, and Node refuses to strip types from a file in `node_modules`, so under Node the config fails to load.
 `[run] bun = true` in `bunfig.toml` runs a package script's binaries under Bun, so `bun run lint` is safe.
 A command that a hook runs, such as a lint-staged task, reaches Node when the machine has one, so name the runtime there:
@@ -382,7 +382,7 @@ The details of the Commands are in [`src/commands/lint-drift.md`](src/commands/l
 
 The agent review is five Claude reviewers that review each pull request in rounds: correctness and security, frontend quality, architecture and patterns, performance, and accessibility.
 Each push to a ready pull request starts a round.
-Round 1 reviews the whole pull request. A later round judges the open threads, and reads only the lines changed since the last round (ADR 0024).
+Round 1 reviews the whole pull request. A later round judges the open threads, and reads only the lines changed since the last round (ADR-0018).
 
 A round has three steps:
 
@@ -397,7 +397,7 @@ The review of a round follows fixed rules, and the model never chooses it:
 - A fixed trigger, a strong breach that still stands, or a reviewer that cannot read the diff adds `needs-human` and asks the review team.
 - Round five with a blocker still open asks a person and stops the rounds.
 
-The rounds of a pull request are a state machine (ADR 0018).
+The rounds of a pull request are a state machine (ADR-0013).
 A push is the `plan` event, and it starts a round, unless the rounds stopped.
 The post job ends the round in the state that its review gives:
 
@@ -448,7 +448,7 @@ It writes the report to `.operator/runs/<run>/adr-review.md`, exits 1 when the r
 
 Operator publishes `@fveracoechea/operator` to GitHub Packages, restricted to the organisation.
 The binary is a set of Commands, one per first argument, and it never touches your skills.
-`operator --help` lists the Commands, and `operator <command> --help` prints that Command's arguments and flags, generated from the Command's own definition (ADR 0023).
+`operator --help` lists the Commands, and `operator <command> --help` prints that Command's arguments and flags, generated from the Command's own definition (ADR-0017).
 The output is plain ASCII, and a usage error names the flag on stderr and exits 1, because the reader is usually a coding agent.
 
 ```sh
@@ -475,14 +475,15 @@ OpenCode does not read `.claude/settings.json`, so the Claude Hooks do not run t
 The package is also an OpenCode plugin with the same policies, except formatting.
 OpenCode formats through its own `formatter` config, and [docs/opencode-setup.md](docs/opencode-setup.md) has the recommended setup, the plugin and the formatter entry together.
 
-| Policy           | What OpenCode does                                                                   |
-| ---------------- | ------------------------------------------------------------------------------------ |
-| `block-prettier` | Rejects a shell command whose program is Prettier.                                   |
-| `bun-only`       | Rejects npm, npx, pnpm, pnpx, yarn and corepack, naming the Bun alternative.         |
-| `bun-run-test`   | Rejects a bare `bun test` when `package.json` has a `test` script.                   |
-| `adr-gate`       | Rejects an edit under `docs/adr/` until the `adr` skill has loaded in that session.  |
-| `structure`      | Adds the `operator structure` findings for each file an edit changed to its output.  |
-| `code-style`     | Adds the `operator code-style` findings for an edited router or topic to its output. |
+| Policy              | What OpenCode does                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------ |
+| `block-prettier`    | Rejects a shell command whose program is Prettier.                                   |
+| `bun-only`          | Rejects npm, npx, pnpm, pnpx, yarn and corepack, naming the Bun alternative.         |
+| `bun-run-test`      | Rejects a bare `bun test` when `package.json` has a `test` script.                   |
+| `no-co-authored-by` | Rejects a `git commit` whose message carries a Co-authored-by trailer.               |
+| `adr-gate`          | Rejects an edit under `docs/adr/` until the `adr` skill has loaded in that session.  |
+| `structure`         | Adds the `operator structure` findings for each file an edit changed to its output.  |
+| `code-style`        | Adds the `operator code-style` findings for an edited router or topic to its output. |
 
 The plugin also adds operator's Domain-specific Agents and one tool per Workflow:
 
@@ -589,7 +590,7 @@ A pull request must pass six checks: `Lint`, `Format`, `Typecheck`, `Test`, `Ski
 Husky runs the linter and the formatter on the files you commit.
 
 Operator releases once, on one tag. A merge to `main` opens a `Version Packages` pull request, and merging that one publishes `@fveracoechea/operator` and cuts `v<semver>`.
-That tag is both the version npm resolves and the ref a consumer project pins for skills (ADR 0011).
+That tag is both the version npm resolves and the ref a consumer project pins for skills (ADR-0009).
 
 ## Where the decisions live
 

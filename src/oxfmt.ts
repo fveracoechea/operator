@@ -37,7 +37,7 @@ const SORT_IMPORTS: OxfmtConfig['sortImports'] = {
  * The Frontend team's oxfmt settings, which a project spreads into
  * `defineConfig` and overrides where it needs to, most often `ignorePatterns`.
  *
- * @see docs/adr/0016-operator-is-typescript-and-its-tools-run-under-bun.md
+ * @see docs/adr/0011-operator-is-typescript-and-its-tools-run-under-bun.md
  */
 export const oxfmtConfig: OxfmtConfig = {
   arrowParens: 'avoid',

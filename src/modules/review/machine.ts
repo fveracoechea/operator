@@ -290,7 +290,7 @@ function stopped(input: DecideInput) {
  * What a push that plans a Round, or the publish that concludes it, does in
  * each state, refusing a post once the Rounds stopped.
  *
- * @see docs/adr/0018-the-agent-review-lifecycle-is-an-explicit-state-machine.md
+ * @see docs/adr/0013-the-agent-review-lifecycle-is-an-explicit-state-machine.md
  */
 export function decide(
   input: DecideInput

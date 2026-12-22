@@ -11,7 +11,12 @@ import {ProjectRoot} from './modules/project/main.ts'
 import {ShellCommands} from './modules/shell-commands/main.ts'
 import {Structure} from './modules/structure/main.ts'
 
-const SHELL_POLICIES = ['block-prettier', 'bun-only', 'bun-run-test'] as const
+const SHELL_POLICIES = [
+  'block-prettier',
+  'bun-only',
+  'bun-run-test',
+  'no-co-authored-by',
+] as const
 
 type ShellPolicy = (typeof SHELL_POLICIES)[number]
 
@@ -70,7 +75,11 @@ interface ShellDenialInput {
   readonly policies: readonly ShellPolicy[]
 }
 
-/** The first reason a shell Policy that is on denies one of the commands. */
+/**
+ * The first reason a shell Policy that is on denies one of the commands, where
+ * `no-co-authored-by` reads them all as one text, since OpenCode splits a
+ * command that writes a message file and then commits with it.
+ */
 const shellDenial = Effect.fn('OpencodeServer.shellDenial')(function* (
   input: ShellDenialInput
 ) {
@@ -80,12 +89,17 @@ const shellDenial = Effect.fn('OpencodeServer.shellDenial')(function* (
     'block-prettier': shell.prettier,
     'bun-only': shell.packageManager,
     'bun-run-test': (command: string) => shell.bunTest({command, root}),
+    'no-co-authored-by': (command: string) =>
+      shell.coAuthoredBy({command, root}),
   } satisfies Record<ShellPolicy, typeof shell.prettier>
-  for (const command of commands)
-    for (const policy of policies) {
+  for (const policy of policies) {
+    const texts =
+      policy === 'no-co-authored-by' ? [commands.join('\n')] : commands
+    for (const command of texts) {
       const reason = yield* checks[policy](command)
       if (Option.isSome(reason)) return reason
     }
+  }
   return Option.none<string>()
 })
 

@@ -17,7 +17,7 @@ const CACHE = 'node_modules/.cache/operator-mutate'
  * names no file, so core skips its tsconfig rewrite, which cannot load
  * TypeScript 7.
  *
- * @see docs/adr/0017-mutation-testing-runs-the-project-test-script-on-beside-tests.md
+ * @see docs/adr/0012-mutation-testing-runs-the-project-test-script-on-beside-tests.md
  */
 function options(run: ChildRun): ConstructorParameters<typeof Stryker>[0] {
   return {
