@@ -74,7 +74,7 @@ test("copies complete owned skills personally for both hosts without project wri
   expect(await Bun.file(`${root}/state/operator/operator.sqlite`).arrayBuffer()).toEqual(
     databaseBefore,
   );
-  expect(await Bun.file(`${root}/.agents/skills/bun/SKILL.md`).exists()).toBe(false);
+  expect(await Bun.file(`${root}/.agents/skills/adr/SKILL.md`).exists()).toBe(false);
 });
 
 function installer(source: string, skills: string[]) {
@@ -162,7 +162,7 @@ test("check mode on a new device reports missing skills, and passes after an ins
 
 test("matching copies and their ledger stay unwritten on a repeated install", async () => {
   expect((await run(["--opencode", "--claude"])).code).toBe(0);
-  const file = `${root}/home/.claude/skills/bun/SKILL.md`;
+  const file = `${root}/home/.claude/skills/adr/SKILL.md`;
   const ledger = `${root}/state/operator/owned-skills.json`;
   const before = await lstat(file);
   const recorded = await lstat(ledger);
@@ -178,7 +178,7 @@ test.each(["modified", "extra", "missing", "linked"])(
   "refuses %s managed content without changing either host or the ledger",
   async (kind) => {
     expect((await run(["--claude"])).code).toBe(0);
-    const skill = `${root}/home/.claude/skills/bun`;
+    const skill = `${root}/home/.claude/skills/adr`;
     if (kind === "modified") await Bun.write(`${skill}/SKILL.md`, "my edit\n");
     if (kind === "extra") await Bun.write(`${skill}/.private`, "my extra file\n");
     if (kind === "missing") await rm(`${skill}/SKILL.md`);
@@ -192,7 +192,7 @@ test.each(["modified", "extra", "missing", "linked"])(
       code: 4,
       output: { reason: "skill_copy_conflict" },
     });
-    expect(await Bun.file(`${root}/config/opencode/skills/bun/SKILL.md`).exists()).toBe(false);
+    expect(await Bun.file(`${root}/config/opencode/skills/adr/SKILL.md`).exists()).toBe(false);
     expect(await Bun.file(`${root}/state/operator/owned-skills.json`).text()).toBe(ledger);
     if (kind === "modified") expect(await Bun.file(`${skill}/SKILL.md`).text()).toBe("my edit\n");
     if (kind === "extra")
@@ -213,29 +213,32 @@ test("an unrelated retired role skill blocks installation without adoption or re
   expect(await Bun.file(`${root}/home/.claude/skills/super-agent/SKILL.md`).exists()).toBe(false);
 });
 
-test("an upgrade retires the unchanged managed Slack workflow on both hosts once", async () => {
-  const entries: Record<string, Record<string, string>> = {};
-  const text = "retired transport instructions\n";
-  const hosts = [`${root}/config/opencode/skills`, `${root}/home/.claude/skills`];
-  for (const host of hosts) {
-    const destination = `${host}/slack-pr-review-workflow`;
-    await Bun.write(`${destination}/SKILL.md`, text, { createPath: true });
-    entries[destination] = { "/": "directory", "SKILL.md": sha256(text) };
-  }
-  const ledger = `${root}/state/operator/owned-skills.json`;
-  await Bun.write(ledger, JSON.stringify({ version: 1, entries }), { createPath: true });
-  expect(await run(["--opencode", "--claude"])).toMatchObject({
-    code: 0,
-    output: { reason: "skills_installed" },
-  });
-  for (const host of hosts)
-    expect(await Bun.file(`${host}/slack-pr-review-workflow/SKILL.md`).exists()).toBe(false);
-  expect(await Bun.file(ledger).text()).not.toContain("slack-pr-review-workflow");
-  expect(await run(["--opencode", "--claude"])).toMatchObject({
-    code: 0,
-    output: { reason: "skills_already_installed" },
-  });
-});
+test.each(["slack-pr-review-workflow", "bun"])(
+  "an upgrade retires the unchanged managed %s skill on both hosts once",
+  async (name) => {
+    const entries: Record<string, Record<string, string>> = {};
+    const text = "retired transport instructions\n";
+    const hosts = [`${root}/config/opencode/skills`, `${root}/home/.claude/skills`];
+    for (const host of hosts) {
+      const destination = `${host}/${name}`;
+      await Bun.write(`${destination}/SKILL.md`, text, { createPath: true });
+      entries[destination] = { "/": "directory", "SKILL.md": sha256(text) };
+    }
+    const ledger = `${root}/state/operator/owned-skills.json`;
+    await Bun.write(ledger, JSON.stringify({ version: 1, entries }), { createPath: true });
+    expect(await run(["--opencode", "--claude"])).toMatchObject({
+      code: 0,
+      output: { reason: "skills_installed" },
+    });
+    for (const host of hosts)
+      expect(await Bun.file(`${host}/${name}/SKILL.md`).exists()).toBe(false);
+    expect(await Bun.file(ledger).text()).not.toContain(`/${name}"`);
+    expect(await run(["--opencode", "--claude"])).toMatchObject({
+      code: 0,
+      output: { reason: "skills_already_installed" },
+    });
+  },
+);
 
 test.each(["modified", "unowned", "linked"])(
   "an upgrade preserves a %s retired Slack workflow without changing either host",
@@ -278,7 +281,7 @@ test.each(["modified", "unowned", "linked"])(
 
 test("a prototype-named file conflicts in copy and check modes without changing either host", async () => {
   expect((await run(["--claude"])).code).toBe(0);
-  const extra = `${root}/home/.claude/skills/bun/__proto__`;
+  const extra = `${root}/home/.claude/skills/adr/__proto__`;
   await Bun.write(extra, "personal extra content\n");
   const ledger = await Bun.file(`${root}/state/operator/owned-skills.json`).text();
   for (const flags of [
@@ -287,7 +290,7 @@ test("a prototype-named file conflicts in copy and check modes without changing 
   ])
     expect(await run(flags)).toMatchObject({ code: 4, output: { reason: "skill_copy_conflict" } });
   expect(await Bun.file(extra).text()).toBe("personal extra content\n");
-  expect(await Bun.file(`${root}/config/opencode/skills/bun/SKILL.md`).exists()).toBe(false);
+  expect(await Bun.file(`${root}/config/opencode/skills/adr/SKILL.md`).exists()).toBe(false);
   expect(await Bun.file(`${root}/state/operator/owned-skills.json`).text()).toBe(ledger);
 });
 
@@ -339,7 +342,7 @@ test.each(["{bad", '{"version":2,"entries":{}}'])(
       output: { reason: "skills_ledger_invalid" },
     });
     expect(await Bun.file(`${root}/state/operator/owned-skills.json`).text()).toBe(text);
-    expect(await Bun.file(`${root}/home/.claude/skills/bun/SKILL.md`).exists()).toBe(false);
+    expect(await Bun.file(`${root}/home/.claude/skills/adr/SKILL.md`).exists()).toBe(false);
   },
 );
 
@@ -383,7 +386,7 @@ test("a read-only skill folder is preserved and blocks the other host", async ()
   await chmod(`${root}/home/.claude/skills`, 0o555);
   try {
     expect((await run(["--opencode", "--claude"])).code).toBe(4);
-    expect(await Bun.file(`${root}/config/opencode/skills/bun/SKILL.md`).exists()).toBe(false);
+    expect(await Bun.file(`${root}/config/opencode/skills/adr/SKILL.md`).exists()).toBe(false);
   } finally {
     await chmod(`${root}/home/.claude/skills`, 0o755);
   }

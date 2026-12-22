@@ -310,7 +310,7 @@ const fixtures: Record<string, string[]> = {
   // frontmatter of an in-progress skill, never reach the roster.
   "https://github.com/mattpocock/skills.git": [
     "skills/engineering/code-review",
-    "skills/engineering/bun",
+    "skills/engineering/adr",
     "skills/productivity/tdd",
     "skills/misc/setup-pre-commit",
     "skills/in-progress/software-factory",
@@ -631,7 +631,7 @@ test("an invalid commit, an empty owned catalog, an owned-only roster, or a repe
     const empty = upstream({});
     expect(await UpstreamSkills.install(["opencode"], paths())).toEqual(invalid);
     expect(empty.calls).toHaveLength(8);
-    owned.mockResolvedValue(["code-review", "bun", "tdd"]);
+    owned.mockResolvedValue(["code-review", "adr", "tdd"]);
     expect(await UpstreamSkills.install(["opencode"], paths())).toEqual(invalid);
     owned.mockResolvedValue(["show-me"]);
     expect(await UpstreamSkills.install(["opencode"], paths())).toEqual(invalid);

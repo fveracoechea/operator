@@ -54,7 +54,7 @@ test("an unreadable ledger is an operational refusal without host writes", async
       },
     },
   });
-  expect(await Bun.file(`${input.paths.skillHosts.opencode}/bun/SKILL.md`).exists()).toBe(false);
+  expect(await Bun.file(`${input.paths.skillHosts.opencode}/adr/SKILL.md`).exists()).toBe(false);
   expect(await Bun.file(input.paths.ownedSkills).text()).toBe("{broken");
 });
 

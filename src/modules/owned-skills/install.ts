@@ -48,7 +48,7 @@ type Refusal = RefusalContext & {
   reason: "skills_release_invalid" | "skill_copy_conflict" | "skills_missing";
   detail: string;
 };
-const retired = ["operator", "operative", "slack-pr-review-workflow"];
+const retired = ["operator", "operative", "slack-pr-review-workflow", "bun"];
 
 export function checkOnly(source: string, requested: boolean) {
   return requested || source.startsWith("/nix/store/");
