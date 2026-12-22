@@ -222,7 +222,7 @@ jobs:
           permission-contents: read
           permission-pull-requests: write
 
-      # @main, not a ./ path, as with every operator action (ADR 0013).
+      # @main, not a ./ path, as with every operator action (ADR-0007).
       - name: Decide what the round posts
         id: post
         uses: fveracoechea/operator/.github/actions/agent-review-post@main

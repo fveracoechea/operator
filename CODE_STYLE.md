@@ -16,15 +16,24 @@ Operator uses Domain-Driven Design for its strategic half.
 - Placing code, creating a module or a sub-module, or checking an import: `/deep-modules`.
 - Writing an Effect service, its `make`, Layers, errors, settings or tests: `/deep-modules`, topic `effect.md`.
 - Designing a function's parameters or a module's interface: `/deep-modules`, topic `interface-design.md`.
-- Using a Bun API, `bun test` or a Bun script: `/bun`.
+- Using a Bun API, `bun test` or a Bun script: `/bun`, and the Bun docs below.
 - Writing or changing a test, or killing a surviving mutant: `/unit-testing`.
 - Sorting, filtering or looping over an array, a Set, a Map or an object: `/collections-and-iteration`.
 - Writing or editing a comment: `/no-comments`.
 - Fixing a lint error whose obvious fix is wrong: `/lint-fixing`.
-- Writing or changing an oxlint rule in the `operator` plugin: `/lint-fixing`, and Oxc's docs at https://oxc.rs/llms.txt.
+- Writing or changing an oxlint rule in the `operator` plugin: `/lint-fixing`, and the Oxc docs below.
 - Recording a decision, or changing code an ADR in `docs/adr/` covers: `/adr`.
-- Reviewing code, or citing a team opinion: `/engineering-opinions`.
+- Reviewing code, or citing an opinion: `/engineering-opinions`.
 - Changing what a Reviewer reports in its findings: `/review-rules`.
+
+## Read the current upstream docs
+
+APIs move faster than pretraining. Check the pinned version in `package.json`, then fetch the tool's `llms.txt` and read only the pages the task needs.
+
+- Bun runtime, `bun test` and `Bun.spawn`: [Bun](https://bun.com/llms.txt).
+  Reach for the Bun API before a `node:` one, and say why beside any `node:` import that remains.
+- Oxlint and Oxfmt: [Oxc](https://oxc.rs/llms.txt).
+- Effect: `repos/effect/LLMS.md`, before any web page (see `AGENTS.md`).
 
 ## OpenCode
 

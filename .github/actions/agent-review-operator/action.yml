@@ -24,7 +24,7 @@ outputs:
 runs:
   using: composite
   steps:
-    # The runner unpacks the whole operator repo beside this file (ADR 0013), so
+    # The runner unpacks the whole operator repo beside this file (ADR-0007), so
     # its .bun-version and package.json are on disk with no checkout.
     - id: action
       shell: bash

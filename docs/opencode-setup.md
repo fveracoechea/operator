@@ -69,7 +69,7 @@ bun add -d oxfmt @fveracoechea/operator
 ### Why `bun --bun`
 
 OpenCode's built-in `oxfmt` entry runs the `oxfmt` binary through its `#!/usr/bin/env node` shebang.
-Node refuses to strip types from a file in `node_modules`, so it cannot load the shared TypeScript config, and every run fails (ADR 0016).
+Node refuses to strip types from a file in `node_modules`, so it cannot load the shared TypeScript config, and every run fails (ADR-0011).
 `bun --bun oxfmt` runs the same binary under Bun, which loads it.
 
 `--no-error-on-unmatched-pattern` makes a file that the config ignores a quiet no-op, not a failed run.

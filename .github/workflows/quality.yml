@@ -2,14 +2,15 @@ name: Quality
 
 on:
   pull_request:
-  push:
-    branches: [main]
+  # A push to main runs these checks inside the release workflow, which publishes only after they
+  # pass on the same commit.
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: quality-${{ github.ref }}
+  group: quality-${{ github.event.pull_request.number || github.sha }}
   # Cancel superseded PR runs, but never interrupt a run on main.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -18,9 +19,8 @@ concurrency:
 # old name never reports again and pull requests wait on it forever. Rename a
 # job here and the required-checks list in the same change.
 # Required on PRs: Lint, Format, Typecheck, Test, Skills, Changeset.
-#
-# The release jobs return with ticket E (#468), which ships through JSR and the
-# Nix flake.
+# The release checks live in release-smoke.yml, and release.yml runs both
+# workflows on every push to main.
 jobs:
   lint:
     name: Lint
@@ -33,7 +33,7 @@ jobs:
       # The devEngines field stops npm 10.8 and later, but yarn, pnpm and older
       # npm ignore it and will happily write their own lockfile, and that stray
       # lockfile is the artifact that would actually mislead the next
-      # contributor. bun.lock is the only lockfile here (ADR 0002).
+      # contributor. bun.lock is the only lockfile here (ADR-0002).
       - name: Reject non-Bun lockfiles
         run: |
           # `tr` because ls is newline-separated and a ::error:: annotation is one line.
@@ -227,6 +227,6 @@ jobs:
           fetch-depth: 0
       - uses: ./.github/actions/setup
       # Nothing publishes without a changeset, which is right for a repo where
-      # most commits touch skills/ (ADR 0005). This check covers the one
+      # most commits touch skills/ (ADR-0005). This check covers the one
       # direction that default gets wrong: a real CLI change that ships nothing.
       - run: bun run check:changeset

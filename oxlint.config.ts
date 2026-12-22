@@ -395,7 +395,7 @@ const additions: Record<string, RuleSetting> = {
 }
 
 const BUN_DOES_IT =
-  'Effect coordinates and Bun does the low-level work, so `src/` reaches files, paths and processes through the Bun wrappers in `src/lib`, never through Effect platform services. See ADR 0019.'
+  'Effect coordinates and Bun does the low-level work, so `src/` reaches files, paths and processes through the Bun wrappers in `src/lib`, never through Effect platform services. See ADR-0014.'
 
 const EFFECT_TEST =
   'Tests run on `bun test` through `EffectTest.run` or `EffectTest.runLive` from `src/lib/effect-test.ts`.'
@@ -404,16 +404,16 @@ const restrictedImports: Rules['no-restricted-imports'] = [
   'error',
   {
     paths: [
-      {name: 'zod', message: 'Use Effect Schema. See ADR 0023.'},
+      {name: 'zod', message: 'Use Effect Schema. See ADR-0017.'},
       {
         name: 'node:util',
         importNames: ['parseArgs'],
-        message: 'Commands use `effect/cli`. See ADR 0023.',
+        message: 'Commands use `effect/cli`. See ADR-0017.',
       },
       {
         name: 'util',
         importNames: ['parseArgs'],
-        message: 'Commands use `effect/cli`. See ADR 0023.',
+        message: 'Commands use `effect/cli`. See ADR-0017.',
       },
       {
         name: 'effect',
@@ -432,7 +432,7 @@ const restrictedImports: Rules['no-restricted-imports'] = [
       {name: 'vitest', message: EFFECT_TEST},
     ],
     patterns: [
-      {group: ['zod/*'], message: 'Use Effect Schema. See ADR 0023.'},
+      {group: ['zod/*'], message: 'Use Effect Schema. See ADR-0017.'},
       {
         group: [
           'effect/process/*',
@@ -446,7 +446,7 @@ const restrictedImports: Rules['no-restricted-imports'] = [
       {
         group: ['@actions/*'],
         message:
-          'A Workflow imports no GitHub Actions toolkit. The GitHub workflow passes flags in. See ADR 0020.',
+          'A Workflow imports no GitHub Actions toolkit. The GitHub workflow passes flags in. See ADR-0015.',
       },
     ],
   },
@@ -556,6 +556,9 @@ export default defineConfig({
       rules: {
         'operator/jsdoc-only': 'error',
         'operator/one-sentence-jsdoc': 'error',
+        // `Schema.TaggedError<X>()(tag, fields)` builds an error class, and the
+        // rule reads that factory call as an error thrown without `new`.
+        'unicorn/throw-new-error': 'off',
       },
     },
     {

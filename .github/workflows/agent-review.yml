@@ -1,4 +1,4 @@
-# One agent review round of the code-review Workflow (ADR 0024). Each job
+# One agent review round of the code-review Workflow (ADR-0018). Each job
 # runs `operator workflow code-review --profile ci` with a Step selection, and
 # replays every other Step strictly from the Step Records of the jobs before
 # it. A sibling workflow, agent-review-post.yml, posts the round from the
@@ -200,7 +200,7 @@ jobs:
           restore-keys: agent-review-mutation-timings-
 
       # @main, not a ./ path: in a reusable workflow a local path resolves
-      # against the consumer's checkout, not operator (ADR 0013).
+      # against the consumer's checkout, not operator (ADR-0007).
       - id: operator
         uses: fveracoechea/operator/.github/actions/agent-review-operator@main
         with:

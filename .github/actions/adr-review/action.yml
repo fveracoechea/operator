@@ -26,7 +26,7 @@ runs:
   steps:
     # The runner unpacks the whole operator repo beside this file, so the
     # Workflow, the adr-critic, the adr skill and operator's .bun-version are on
-    # disk with no checkout (ADR 0013).
+    # disk with no checkout (ADR-0007).
     - id: operator
       shell: bash
       run: |

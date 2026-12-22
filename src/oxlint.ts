@@ -5,7 +5,7 @@ import type {OxlintConfig} from 'oxlint'
  * included, with no built-in or Effect rule, because those are the project's
  * own choice.
  *
- * @see docs/adr/0015-operator-ships-a-shared-oxlint-config.md
+ * @see docs/adr/0010-operator-ships-a-shared-oxlint-config.md
  */
 export const oxlintConfig = {
   jsPlugins: ['@fveracoechea/operator/oxlint-plugin'],

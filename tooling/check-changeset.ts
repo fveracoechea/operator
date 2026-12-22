@@ -6,7 +6,7 @@ import {join} from 'node:path'
 /**
  * Released on top of what `files` ships, because the skills CLI reads every
  * file under `skills/` from the tag while `files` ships only each `SKILL.md`
- * (ADR 0011).
+ * (ADR-0009).
  */
 const SKILLS = 'skills/'
 

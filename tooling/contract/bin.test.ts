@@ -3,12 +3,13 @@ import {describe, expect, test} from 'bun:test'
 import {manifest, operator} from './operator.ts'
 
 /**
- * The public Commands, where `workflow` is new in the rebuild (ADR-0023) and
+ * The public Commands, where `workflow` is new in the rebuild (ADR-0017) and
  * public from its first release.
  */
 const COMMANDS = [
   'claude-hooks',
   'code-style',
+  'herdr',
   'lint-drift',
   'lint-rule-changes',
   'mutate',

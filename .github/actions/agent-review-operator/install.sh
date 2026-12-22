@@ -6,7 +6,7 @@
 # that reads packages, and checks the tarball against its integrity. FROM=tag
 # takes the tree of the release's tag, v<version>, with a token that reads
 # fveracoechea/operator. The release publishes the package before it cuts the tag,
-# and a tag is never moved (ADR 0004), so a tag names a published release.
+# and a tag is never moved (ADR-0004), so a tag names a published release.
 #
 # VERSION empty installs the release of the operator tree this action runs from.
 # The release installs with its own package.json as the root, so its
