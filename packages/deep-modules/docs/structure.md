@@ -48,7 +48,7 @@ Exclude other build-output trees explicitly.
 
 ## Configuration and failures
 
-Run `deep-modules-structure` from the project root.
+Run `operator lint structure` from the project root.
 It reads `.oxlintrc.json`, including JSON `extends`, or the file selected by `--config`.
 All checks share the plugin's validated top-level `settings["deep-modules"]` contract.
 Paths resolve against the configured project root.

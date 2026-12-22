@@ -60,9 +60,10 @@ beforeAll(async () => {
   releases.push(first, await fixture.release(`${base}-update.1`, "update"));
 }, 300_000);
 
+// The staged checkouts and global installs hold many files, so removing them outlasts the default.
 afterAll(async () => {
   await rm(root, { force: true, recursive: true });
-});
+}, 60_000);
 
 test("a full-commit source install runs through Bun's link after its source and cache disappear", async () => {
   const machine = device("source-device");

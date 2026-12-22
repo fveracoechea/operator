@@ -52,8 +52,20 @@ async function run(command: string[], cwd: string, extra: Record<string, string>
 beforeAll(async () => {
   await registerTestDevice(root);
   await mkdir(sourceRepository, { recursive: true });
-  for (const path of ["src", "skills", "tools", "package.json", "tsconfig.json", "bun.lock"]) {
-    await cp(`${sourceRoot}/${path}`, `${sourceRepository}/${path}`, { recursive: true });
+  for (const path of [
+    "src",
+    "skills",
+    "tools",
+    "packages/deep-modules",
+    "package.json",
+    "tsconfig.json",
+    "bun.lock",
+  ]) {
+    await cp(`${sourceRoot}/${path}`, `${sourceRepository}/${path}`, {
+      recursive: true,
+      // A checkout holds the Oxlint plugin's source, never its local build output.
+      filter: (source) => !source.includes("/packages/deep-modules/dist"),
+    });
   }
   expect((await run(["git", "init", "-q", "-b", "main"], sourceRepository)).exitCode).toBe(0);
   expect((await run(["git", "add", "-A"], sourceRepository)).exitCode).toBe(0);
@@ -779,7 +791,7 @@ test("installed source and registry CLIs copy complete skills to both hosts and 
         tool === "gh"
           ? `if(JSON.stringify(process.argv.slice(2))!==JSON.stringify(["auth","status","--hostname","github.com"])) process.exit(99);`
           : tool === "git"
-            ? `const a=process.argv.slice(2); if(a[0]==="clone") { for(const folder of {"https://github.com/cursor/plugins.git":["pstack/skills/unslop"],"https://github.com/humanlayer/skills.git":["plugins/show-me/skills/show-me"],"https://github.com/anthropics/skills.git":["skills/frontend-design","skills/pdf"]}[a.at(-2)] ?? ["skills/engineering/code-review","skills/engineering/bun","skills/productivity/super-agent"]) await Bun.write(a.at(-1)+"/"+folder+"/SKILL.md","---\\nname: "+folder.split("/").at(-1)+"\\n---\\n",{createPath:true}); } else console.log("${"a".repeat(40)}");`
+            ? `const a=process.argv.slice(2); if(a[0]==="clone") { for(const folder of {"https://github.com/cursor/plugins.git":["pstack/skills/unslop"],"https://github.com/humanlayer/skills.git":["plugins/show-me/skills/show-me"],"https://github.com/anthropics/skills.git":["skills/frontend-design","skills/pdf"]}[a.at(-2)] ?? ["skills/engineering/code-review","skills/engineering/adr","skills/productivity/super-agent"]) await Bun.write(a.at(-1)+"/"+folder+"/SKILL.md","---\\nname: "+folder.split("/").at(-1)+"\\n---\\n",{createPath:true}); } else console.log("${"a".repeat(40)}");`
             : tool === "bun"
               ? `for(const base of ${JSON.stringify([`${environment.HOME}/.agents/skills`, `${environment.HOME}/.claude/skills`])}) for(const name of ["code-review","research","prototype","grilling","tdd","diagnosing-bugs","pr","handoff"]) await Bun.write(base+"/"+name+"/SKILL.md","test fixture skill\\n",{createPath:true}); const a=process.argv.slice(2); console.log(JSON.stringify(a.slice(a.indexOf("--skill")+1,-2).map(name=>({name,status:"installed"}))));`
               : "process.exit(99);";

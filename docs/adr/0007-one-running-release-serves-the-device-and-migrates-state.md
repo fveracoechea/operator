@@ -9,6 +9,7 @@ Implemented for global JSR and source delivery, automatic migration, and global-
 Implemented for Nix delivery in #257.
 Implemented for the stable global Herdr plugin in #247.
 Amended 2026-11-13: publication requires explicit authorization rather than an ordinary main merge.
+Amended 2026-12-18: the matched release also carries the deep-modules Oxlint plugin (ADR-0035).
 
 ## Context
 
@@ -25,7 +26,7 @@ An exact JSR version, a Nix flake, and repository source at a full commit delive
 JSR and Nix also share the built artifact and its identity.
 Source delivery runs the source at that commit without an install-time build, so its identity is the commit alone.
 An installation that does not pin an exact version or a full commit is a readiness blocker, because a later package update could move the device release.
-The CLI, owned skills, and fixed migrations form one matched release.
+The CLI, owned skills, fixed migrations, and the deep-modules Oxlint plugin form one matched release.
 
 Nix builds the shared release artifact with locked dependencies through bun2nix and the release's pinned Bun.
 It does not compile a different standalone program or retrieve dependencies at runtime.
@@ -71,4 +72,4 @@ The pinned official JSR client uses short-lived release credentials, with Deno c
 - Repeated publication over an existing tag or version was rejected because immutable content cannot be replaced on a retry.
 - A stored publishing token or custom registry client was rejected in favor of short-lived credentials and the registry's maintained client.
 
-Related: ADR-0006, migration history and database protection; ADR-0008, installation uses the running release's skills; ADR-0009, startup compatibility is distinct from readiness; ADR-0012, source prune does not delete migration backups; ADR-0014, launches record resolved settings; ADR-0015, review worktrees use stable global-command hooks.
+Related: ADR-0006, migration history and database protection; ADR-0008, installation uses the running release's skills; ADR-0009, startup compatibility is distinct from readiness; ADR-0012, source prune does not delete migration backups; ADR-0014, launches record resolved settings; ADR-0015, review worktrees use stable global-command hooks; ADR-0035, the release ships the Oxlint plugin.

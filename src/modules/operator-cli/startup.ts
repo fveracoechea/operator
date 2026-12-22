@@ -6,6 +6,7 @@ import { fromThrowable } from "unthrown";
 import { z } from "zod";
 import { runClaudeHook } from "./claude.ts";
 import { runOpenCodeHook } from "./opencode.ts";
+import { runLint } from "./lint.ts";
 import { herdrEventWithoutState } from "./dispatch.ts";
 import { exitCodeOf, failure, printRefusal } from "./output.ts";
 import { workflowArguments } from "./usage.ts";
@@ -119,6 +120,8 @@ export async function startup(args: string[], json: boolean) {
   if (paths === null) return null;
   const release = await OperatorRelease.manifest();
   if (!supportedRuntime(args, release.supportedBun, json)) return null;
+  // Lint reads only the project, so a consumer's CI runs it with no device state.
+  if (await runLint(args, json)) return null;
   if (await runClaudeHook(args, paths)) return null;
   if (await runOpenCodeHook(args, paths)) return null;
   if (await herdrEventWithoutState(args, paths, json)) return null;

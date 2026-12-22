@@ -105,3 +105,17 @@ test("reports each boundary violation once, in sorted order", async () => {
     ],
   });
 });
+
+test("refuses settings it cannot read with exit 2 and the reason", async () => {
+  const root = await project({});
+  await Bun.write(
+    path.join(root, ".oxlintrc.json"),
+    '{"settings":{"deep-modules":{"moduleRoots":[]}}}',
+  );
+
+  const result = await checkShape(root);
+
+  expect(result.exitCode).toBe(2);
+  expect(result.errors[0]).toStartWith("deep-modules/structure: ");
+  expect(result.errors.join("\n")).toContain("moduleRoots");
+});

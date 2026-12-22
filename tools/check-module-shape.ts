@@ -1,3 +1,10 @@
-import { runStructureCommand } from "../packages/deep-modules/src/structure.ts";
+import { checkProjectStructure } from "../packages/deep-modules/src/structure.ts";
 
-process.exitCode = runStructureCommand(process.argv.slice(2), process.cwd());
+const result = checkProjectStructure({ cwd: process.cwd() });
+if (result.status === "invalid") {
+  console.error(`deep-modules/structure: ${result.detail}`);
+  process.exitCode = 2;
+} else {
+  for (const finding of result.findings) console.error(finding);
+  process.exitCode = result.findings.length === 0 ? 0 : 1;
+}

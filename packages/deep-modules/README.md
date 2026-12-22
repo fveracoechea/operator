@@ -1,21 +1,25 @@
 # Deep-module Oxlint plugin
 
-This package checks application interfaces, nested privacy, library dependencies, collaborator mocks, query/mutation and form options ownership and synchronous selectors.
-It ships ESM JavaScript and declarations. Consumer loading needs no TypeScript runner or Operator checkout.
+This plugin checks application interfaces, nested privacy, library dependencies, collaborator mocks, query/mutation and form options ownership and synchronous selectors.
+It ships inside the Operator release as `@fveracoechea/operator/oxlint`, compiled to ESM JavaScript with declarations, so one Operator version is one plugin version.
+This directory is its source. It is private and never published on its own.
 
 ## Install and enable
 
-Install this package, `oxlint@1.93.0` and `@oxlint/plugins@1.93.0` as development dependencies.
-These exact host versions are the supported compatibility pair.
-Node 22.18+ or 24.11+ and Bun can load the plugin.
+Install an exact Operator version and `oxlint@1.93.0` as development dependencies, for example with `bunx jsr add -D @fveracoechea/operator@<version>` and `bun add -D -E oxlint@1.93.0`.
+Operator brings `@oxlint/plugins@1.93.0` and the Babel parser with it, so do not install them yourself.
+Oxlint 1.93.0 is the supported host version.
+
+Oxlint loads the plugin's compiled JavaScript in whichever runtime starts `oxlint`.
+Node 22.18+ or 24.11+ and Bun both work, so plain `oxlint` is enough and `bunx --bun oxlint` is not required.
 The Node minimum follows the shipped Babel parser used for local selector dependencies.
-Bun is used to develop and pack this repository, not to load the installed JavaScript.
+Only the `operator lint structure` command needs Bun, because the Operator CLI runs on Bun.
 
 Use the shipped recommended configuration:
 
 ```json
 {
-  "extends": ["./node_modules/@fveracoechea/oxlint-plugin-deep-modules/recommended.json"]
+  "extends": ["./node_modules/@fveracoechea/operator/oxlint/recommended.json"]
 }
 ```
 
@@ -23,9 +27,7 @@ Or enable individual rules:
 
 ```json
 {
-  "jsPlugins": [
-    { "name": "deep-modules", "specifier": "@fveracoechea/oxlint-plugin-deep-modules" }
-  ],
+  "jsPlugins": [{ "name": "deep-modules", "specifier": "@fveracoechea/operator/oxlint" }],
   "rules": {
     "deep-modules/module-interface": "error",
     "deep-modules/module-imports": "error",
@@ -39,7 +41,7 @@ Or enable individual rules:
 ```
 
 Run `oxlint` from the consumer project root.
-Run `deep-modules-structure` from that root too. Neither command replaces the other.
+Run `operator lint structure` from that root too. Neither command replaces the other.
 The recommended configuration enables these rules.
 See [mock guidance](docs/public-collaborator-mocks.md) for Bun binding support, test scope and isolation.
 Query ownership does not prove runtime invalidation correctness.
@@ -68,7 +70,7 @@ Callers outside the feature use `Movie.queryOptions` and never import a group fi
 
 All portable checks use one validated `settings["deep-modules"]` contract.
 Unknown keys, invalid values and invalid entry names fail visibly, even on files outside module roots.
-The public `normalizeProjectConfig(settings, cwd)` export at the `./configuration` entry normalizes the same contract.
+The public `normalizeProjectConfig(settings, cwd)` export at `@fveracoechea/operator/oxlint/configuration` normalizes the same contract.
 It returns absolute roots, exclusions and alias targets.
 
 ```json
@@ -113,18 +115,19 @@ Each finding links to its shipped topic.
 
 ## Check filesystem structure
 
-Run `deep-modules-structure` from the consumer root after installing the package.
-For example, add `"check:modules": "deep-modules-structure"` to your package scripts.
-The command runs under the package's supported Node versions and Bun without a TypeScript loader.
+Run `operator lint structure` from the consumer root.
+For example, add `"check:modules": "operator lint structure"` to your package scripts.
+The command needs Bun and no Operator device state, so it runs in a consumer's CI as is.
 It reads the same `.oxlintrc.json` settings as the plugin.
-Use `deep-modules-structure --config path/to/config.json` for another JSON configuration.
+Use `operator lint structure --config path/to/config.json` for another JSON configuration, and add `--json` for the full result as one JSON line.
 Relative and package-resolved JSON `extends` are supported.
 Settings belong at the top level, not in per-file overrides.
 
 The command owns missing entries, corresponding entry beside-tests and production-file placement.
 It does not parse source or repeat syntax, imports or cycles.
 Exit codes are 0 for clean structure, 1 for findings and 2 for invalid configuration or command usage.
-Diagnostics are sorted by project-relative path and link to the installed [structure guidance](docs/structure.md).
+Findings are sorted by project-relative path and link to the installed [structure guidance](docs/structure.md).
+Each result names its next step, as every Operator command result does.
 
 ## Policy ownership and limits
 
@@ -137,26 +140,23 @@ Diagnostics are sorted by project-relative path and link to the installed [struc
 | `deep-modules/query-options-owner`       | Exposed query/mutation groups come from the own `query-options` group   |
 | `deep-modules/form-options-owner`        | `formOptions()` calls and inline form defaults outside `form-options`   |
 | `deep-modules/synchronous-selectors`     | Asynchronous selector contracts and parameterless selector wrappers     |
-| `deep-modules-structure`                 | Missing entries, corresponding entry tests and production placement     |
+| `operator lint structure`                | Missing entries, corresponding entry tests and production placement     |
 
 Dependency cycles stay with the host's `import/no-cycle`, not this package.
 Oxlint 1.93.0 custom JavaScript plugins do not receive type-aware custom-rule analysis.
 Computed imports, opaque provenance and hidden dependency behavior remain analysis limits.
 Passing these checks does not prove purity, cache invalidation correctness or sufficient behavior coverage.
 
-## Local package development
+## Local development
 
-From the repository root, run `bun run build:deep-modules`.
+From the repository root, run `bun run build:deep-modules`. The repository's own `.oxlintrc.json` loads that build.
 Run `bun run test packages/deep-modules/src/module-interface.test.ts` for real-command interface probes.
 Use `bun run mutate --plan packages/deep-modules/src/module-interface.ts` to inspect its mutation ownership.
-Run `bun pm pack` from this package directory to create a local tarball.
-Packing builds JavaScript and declarations; it does not publish anything.
+
+The release build compiles this directory with `tsconfig.build.json` into the artifact's `oxlint/dist/` and ships `docs/`, `recommended.json` and this README beside it.
+The Operator CLI imports the structure checker from `src/`, and the release build points that import at `oxlint/dist/` ([ADR-0035](../../docs/adr/0035-the-release-ships-the-deep-modules-oxlint-plugin.md)).
 
 Run `bun run test packages/deep-modules/src/index.installed.test.ts` from the repository root for packed acceptance.
 Put a supported `node` executable on `PATH` alongside Bun.
-The test installs default and alternate consumers without workspace links.
-It checks complete Movie composition, Media promotion, all seven rules, structure and restored-clean projects.
-Independent review and final qualification remain separate from this test and earlier guidance evaluations.
-
-Operator's existing `bun run test src/modules/operator-release` checks the unchanged CLI delivery contract.
-The development package does not belong in that runtime artifact.
+The test builds an Operator release, packs it, and installs default and alternate consumers without workspace links.
+It checks complete Movie composition, Media promotion, all seven rules under Node and Bun, `operator lint structure` and restored-clean projects.

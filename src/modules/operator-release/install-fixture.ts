@@ -117,8 +117,20 @@ export async function installFixture(name: string) {
 
   /** One source copy committed at one full commit, with the given package version. */
   async function sourceRepository(path: string, version: string) {
-    for (const entry of ["src", "skills", "tools", "docs/jsr", "tsconfig.json", "bun.lock"])
-      await cp(`${sourceRoot}/${entry}`, `${path}/${entry}`, { recursive: true });
+    for (const entry of [
+      "src",
+      "skills",
+      "tools",
+      "docs/jsr",
+      "packages/deep-modules",
+      "tsconfig.json",
+      "bun.lock",
+    ])
+      await cp(`${sourceRoot}/${entry}`, `${path}/${entry}`, {
+        recursive: true,
+        // A checkout holds the Oxlint plugin's source, never its local build output.
+        filter: (source) => !source.includes("/packages/deep-modules/dist"),
+      });
     const manifest = z
       .looseObject({ version: z.string() })
       .parse(await Bun.file(`${sourceRoot}/package.json`).json());

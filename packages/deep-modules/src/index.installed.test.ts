@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { z } from "zod";
 import { lintProject } from "../../../tools/oxlint/check.ts";
+import { Environment } from "../../../src/modules/environment/main.ts";
 import recommended from "../recommended.json";
 
 const roots: string[] = [];
@@ -12,8 +13,8 @@ afterAll(async () => {
   for (const root of roots) await rm(root, { recursive: true, force: true });
 });
 
-async function command(cwd: string, args: string[]) {
-  const child = Bun.spawn(args, { cwd, stdout: "pipe", stderr: "pipe", timeout: 30_000 });
+async function command(cwd: string, args: string[], env?: Record<string, string | undefined>) {
+  const child = Bun.spawn(args, { cwd, env, stdout: "pipe", stderr: "pipe", timeout: 30_000 });
   const [exitCode, stdout, stderr] = await Promise.all([
     child.exited,
     new Response(child.stdout).text(),
@@ -253,14 +254,29 @@ async function checkConsumer(
     "json",
     ".",
   ];
-  const structureArgs = [runtime, "node_modules/.bin/deep-modules-structure"];
+  // The Operator CLI runs under Bun only, whichever runtime Oxlint loads the plugin in.
+  const structureArgs = [
+    process.execPath,
+    "node_modules/@fveracoechea/operator/cli.js",
+    "lint",
+    "structure",
+  ];
+  function structure() {
+    return command(consumer, structureArgs, operatorEnvironment(consumer));
+  }
+
   async function clean() {
     const lint = await command(consumer, lintArgs);
     expect({
       code: lint.exitCode,
       diagnostics: report.parse(JSON.parse(lint.stdout)).diagnostics,
     }).toEqual({ code: 0, diagnostics: [] });
-    expect(await command(consumer, structureArgs)).toEqual({ exitCode: 0, stdout: "", stderr: "" });
+    const checked = await structure();
+    expect({ exitCode: checked.exitCode, stderr: checked.stderr }).toEqual({
+      exitCode: 0,
+      stderr: "",
+    });
+    expect(JSON.parse(checked.stdout)).toMatchObject({ reason: "structure_clean" });
   }
 
   const movie = `${moduleRoot}/movie`;
@@ -274,7 +290,7 @@ async function checkConsumer(
     const diagnostics = assertFindings(result.stdout, expected);
     for (const diagnostic of diagnostics) {
       const url = diagnostic.message.match(/file:\/\/[^\s]+\.md/)?.[0];
-      expect(url).toContain("node_modules/@fveracoechea/oxlint-plugin-deep-modules/docs/");
+      expect(url).toContain("node_modules/@fveracoechea/operator/oxlint/docs/");
       if (url)
         expect(await Bun.file(new URL(url)).text()).toContain(
           diagnostic.code.replace("(", "/").replace(")", ""),
@@ -298,13 +314,11 @@ async function checkConsumer(
     [{ "misplaced.tsx": "export {};" }, "misplaced.tsx", "production TypeScript must live"],
   ] as const) {
     await withFiles(consumer, changes, async () => {
-      const result = await command(consumer, structureArgs);
+      const result = await structure();
       expect(result.exitCode).toBe(1);
       expect(result.stderr).toContain(`${location}: ${message}`);
-      const url = result.stderr.match(/file:\/\/[^\s]+\.md/)?.[0];
-      expect(url).toContain(
-        "node_modules/@fveracoechea/oxlint-plugin-deep-modules/docs/structure.md",
-      );
+      const url = result.stderr.match(/file:\/\/[^\s;]+\.md/)?.[0];
+      expect(url).toContain("node_modules/@fveracoechea/operator/oxlint/docs/structure.md");
       if (url) expect(await Bun.file(new URL(url)).text()).toContain("entry");
     });
     await clean();
@@ -437,68 +451,92 @@ test.each(["default", "alternate"])(
   },
 );
 
-const packageFiles = [
-  "dist/index.js",
-  "dist/index.d.ts",
-  "dist/configuration.d.ts",
-  "dist/structure-command.js",
-  "recommended.json",
-  "LICENSE",
-  "README.md",
-  "docs/module-interface.md",
-  "docs/module-imports.md",
-  "docs/lib-imports.md",
-  "docs/public-collaborator-mocks.md",
-  "docs/query-options-owner.md",
-  "docs/form-options-owner.md",
-  "docs/structure.md",
-  "docs/synchronous-selectors.md",
+const pluginFiles = [
+  "oxlint/dist/index.js",
+  "oxlint/dist/index.d.ts",
+  "oxlint/dist/configuration.d.ts",
+  "oxlint/recommended.json",
+  "oxlint/README.md",
+  "oxlint/docs/module-interface.md",
+  "oxlint/docs/module-imports.md",
+  "oxlint/docs/lib-imports.md",
+  "oxlint/docs/public-collaborator-mocks.md",
+  "oxlint/docs/query-options-owner.md",
+  "oxlint/docs/form-options-owner.md",
+  "oxlint/docs/structure.md",
+  "oxlint/docs/synchronous-selectors.md",
 ];
 
+/** The installed plugin is compiled, declared, and reaches nothing outside `oxlint/` but packages. */
 async function auditPackage(packageRoot: string) {
   expect((await lstat(packageRoot)).isSymbolicLink()).toBe(false);
-  for (const file of packageFiles)
+  for (const file of pluginFiles)
     expect(await Bun.file(path.join(packageRoot, file)).exists()).toBe(true);
-  expect(await Bun.file(path.join(packageRoot, "src/index.ts")).exists()).toBe(false);
-  expect(await Bun.file(path.join(packageRoot, "dist/structure-command.js")).text()).toStartWith(
-    "#!/usr/bin/env node\n",
-  );
-  for await (const name of new Bun.Glob("dist/**/*.js").scan({ cwd: packageRoot })) {
-    expect(await Bun.file(path.join(packageRoot, name.replace(/\.js$/, ".d.ts"))).exists()).toBe(
-      true,
-    );
-    const source = await Bun.file(path.join(packageRoot, name)).text();
-    // scanImports rejects executable hashbangs; normalize only its in-memory input.
-    const imports = new Bun.Transpiler({ loader: "js" }).scanImports(
-      source.replace(/^#![^\r\n]*/, ""),
-    );
-    for (const dependency of imports) {
-      expect(dependency.path).not.toContain("operator");
+  const plugin = path.join(packageRoot, "oxlint");
+  for await (const name of new Bun.Glob("**/*.ts").scan({ cwd: plugin }))
+    expect(name).toEndWith(".d.ts");
+  for await (const name of new Bun.Glob("dist/**/*.js").scan({ cwd: plugin })) {
+    expect(await Bun.file(path.join(plugin, name.replace(/\.js$/, ".d.ts"))).exists()).toBe(true);
+    const source = await Bun.file(path.join(plugin, name)).text();
+    for (const dependency of new Bun.Transpiler({ loader: "js" }).scanImports(source)) {
       expect(dependency.path).not.toContain("/src/");
       expect(path.isAbsolute(dependency.path)).toBe(false);
-      if (dependency.path.startsWith("."))
-        expect(
-          await Bun.file(path.resolve(packageRoot, path.dirname(name), dependency.path)).exists(),
-        ).toBe(true);
+      if (!dependency.path.startsWith(".")) continue;
+      const target = path.resolve(plugin, path.dirname(name), dependency.path);
+      expect(target).toStartWith(`${plugin}/`);
+      expect(await Bun.file(target).exists()).toBe(true);
     }
   }
 }
 
-test("artifact audit accepts executable hashbangs without hiding unsafe imports", async () => {
+test("package audit refuses plugin imports that leave the plugin, name sources, or miss", async () => {
   const packageRoot = await mkdtemp(path.join(tmpdir(), "deep-modules-artifact-"));
   roots.push(packageRoot);
-  for (const file of packageFiles) await Bun.write(path.join(packageRoot, file), "");
-  await Bun.write(path.join(packageRoot, "dist/structure-command.d.ts"), "");
-  const commandFile = path.join(packageRoot, "dist/structure-command.js");
-  const safeSource = '#!/usr/bin/env node\nimport "./index.js";\n';
-  await Bun.write(commandFile, safeSource);
+  for (const file of pluginFiles) await Bun.write(path.join(packageRoot, file), "");
+  await Bun.write(path.join(packageRoot, "oxlint/dist/configuration.js"), "");
+  const entry = path.join(packageRoot, "oxlint/dist/index.js");
+  const safeSource = 'import "./configuration.js";\nimport "zod";\n';
+  await Bun.write(entry, safeSource);
   await auditPackage(packageRoot);
-  expect(await Bun.file(commandFile).text()).toBe(safeSource);
-  for (const dependency of ["operator", "../src/private.js", "/absolute.js", "./missing.js"]) {
-    await Bun.write(commandFile, `#!/usr/bin/env node\nimport "${dependency}";\n`);
+  expect(await Bun.file(entry).text()).toBe(safeSource);
+  for (const dependency of ["../../cli.js", "../src/private.js", "/absolute.js", "./missing.js"]) {
+    await Bun.write(entry, `import "${dependency}";\n`);
     await expect(auditPackage(packageRoot)).rejects.toThrow();
   }
+  await Bun.write(entry, safeSource);
+  await Bun.write(path.join(packageRoot, "oxlint/dist/source.ts"), "export {};");
+  await expect(auditPackage(packageRoot)).rejects.toThrow();
 });
+
+/** A device that never ran Operator, so the structure check needs no Operator state. */
+function operatorEnvironment(consumer: string) {
+  return Environment.child({
+    HOME: `${consumer}.home`,
+    XDG_CONFIG_HOME: `${consumer}.home/config`,
+    XDG_STATE_HOME: `${consumer}.home/state`,
+    HERDR_SOCKET_PATH: undefined,
+    HERDR_PANE_ID: undefined,
+  });
+}
+
+/** Builds an Operator release from this checkout and packs it the way a registry serves it. */
+async function packRelease(root: string) {
+  const sourceRoot = path.resolve(import.meta.dir, "../../..");
+  const artifact = path.join(root, "release");
+  const built = await command(
+    sourceRoot,
+    [process.execPath, "tools/release.ts", "build", "--out", artifact, "--commit", "c".repeat(40)],
+    Environment.child({ SOURCE_DATE_EPOCH: "1761523200" }),
+  );
+  expect({ code: built.exitCode, error: built.stderr }).toEqual({ code: 0, error: "" });
+  const tarball = path.join(root, "operator.tgz");
+  const packed = await command(artifact, [process.execPath, "pm", "pack", "--filename", tarball]);
+  expect({ code: packed.exitCode, error: packed.exitCode === 0 ? "" : packed.stderr }).toEqual({
+    code: 0,
+    error: "",
+  });
+  return tarball;
+}
 
 function consumerSettings(layout: string) {
   if (layout === "default") return { "deep-modules": { allowedFiles: ["contract.ts"] } };
@@ -514,21 +552,10 @@ function consumerSettings(layout: string) {
   };
 }
 
-test("packed policy accepts Movie/Media composition and rejects every rule and structure violation under Node and Bun", async () => {
+test("an installed Operator release lints Movie/Media composition and rejects every rule violation under Node and Bun, and every structure violation", async () => {
   const root = await mkdtemp(path.join(tmpdir(), "deep-modules-installed-"));
   roots.push(root);
-  const tarball = path.join(root, "plugin.tgz");
-  const packed = await command(path.resolve(import.meta.dir, ".."), [
-    process.execPath,
-    "pm",
-    "pack",
-    "--filename",
-    tarball,
-  ]);
-  expect({ code: packed.exitCode, error: packed.exitCode === 0 ? "" : packed.stderr }).toEqual({
-    code: 0,
-    error: "",
-  });
+  const tarball = await packRelease(root);
   for (const layout of ["default", "alternate"]) {
     const consumer = path.join(root, layout);
     await Bun.write(path.join(consumer, ".gitignore"), "node_modules/\n");
@@ -539,9 +566,8 @@ test("packed policy accepts Movie/Media composition and rejects every rule and s
         type: "module",
         private: true,
         devDependencies: {
-          "@fveracoechea/oxlint-plugin-deep-modules": tarball,
+          "@fveracoechea/operator": tarball,
           oxlint: "1.93.0",
-          "@oxlint/plugins": "1.93.0",
           typescript: "7.0.2",
         },
       }),
@@ -551,10 +577,7 @@ test("packed policy accepts Movie/Media composition and rejects every rule and s
       code: installed.exitCode,
       error: installed.exitCode === 0 ? "" : installed.stderr,
     }).toEqual({ code: 0, error: "" });
-    const packageRoot = path.join(
-      consumer,
-      "node_modules/@fveracoechea/oxlint-plugin-deep-modules",
-    );
+    const packageRoot = path.join(consumer, "node_modules/@fveracoechea/operator");
     await auditPackage(packageRoot);
     const moduleRoot = layout === "default" ? "src/modules" : "web/features";
     const libraryRoot = layout === "default" ? "src/lib" : "web/shared";
@@ -562,7 +585,7 @@ test("packed policy accepts Movie/Media composition and rejects every rule and s
     await Bun.write(
       path.join(consumer, ".oxlintrc.json"),
       JSON.stringify({
-        extends: ["./node_modules/@fveracoechea/oxlint-plugin-deep-modules/recommended.json"],
+        extends: ["./node_modules/@fveracoechea/operator/oxlint/recommended.json"],
         plugins: ["oxc"],
         rules: { "oxc/no-barrel-file": "error" },
         settings: consumerSettings(layout),
@@ -574,8 +597,8 @@ test("packed policy accepts Movie/Media composition and rejects every rule and s
     await Bun.write(
       path.join(consumer, "contract.ts"),
       `
-import plugin from "@fveracoechea/oxlint-plugin-deep-modules";
-import { normalizeProjectConfig, type ProjectConfig } from "@fveracoechea/oxlint-plugin-deep-modules/configuration";
+import plugin from "@fveracoechea/operator/oxlint";
+import { normalizeProjectConfig, type ProjectConfig } from "@fveracoechea/operator/oxlint/configuration";
 const config: ProjectConfig = normalizeProjectConfig({}, "/consumer");
 console.log(plugin, config.moduleRoots);
 `,
@@ -608,4 +631,4 @@ console.log(plugin, config.moduleRoots);
       expect(sourceFiles.toSorted()).toEqual([...Object.keys(baseline), "contract.ts"].toSorted());
     }
   }
-}, 120_000);
+}, 600_000);

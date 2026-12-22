@@ -42,7 +42,7 @@ test("artifact identity covers file names and bytes but excludes its own release
   expect(await identifyArtifact(root)).not.toBe(original);
 });
 
-test("a release must carry its manifests, entry point, settings schema, plugin, migrations, and skills", () => {
+test("a release must carry its manifests, entry point, settings schema, plugins, migrations, skills, and Oxlint plugin", () => {
   expect(SETTINGS_SCHEMA_PATH).toBe("schemas/config.schema.json");
   expect(HERDR_PLUGIN_PATH).toBe("modules/worker-dispatch/herdr-plugin.toml");
   expect(OPENCODE_PLUGIN_PATH).toBe("modules/opencode-plugin/plugin.ts");
@@ -60,6 +60,19 @@ test("a release must carry its manifests, entry point, settings schema, plugin, 
     "modules/operator-cli/main.d.ts",
     "modules/device-state/migrations/0000_register_projects.sql",
     "modules/device-state/migrations/meta/_journal.json",
+    "oxlint/dist/index.js",
+    "oxlint/dist/index.d.ts",
+    "oxlint/dist/configuration.js",
+    "oxlint/dist/configuration.d.ts",
+    "oxlint/recommended.json",
+    "oxlint/docs/form-options-owner.md",
+    "oxlint/docs/lib-imports.md",
+    "oxlint/docs/module-imports.md",
+    "oxlint/docs/module-interface.md",
+    "oxlint/docs/public-collaborator-mocks.md",
+    "oxlint/docs/query-options-owner.md",
+    "oxlint/docs/structure.md",
+    "oxlint/docs/synchronous-selectors.md",
     "skills/deep-modules/SKILL.md",
     "skills/pr-review/DESIGN.md",
     "skills/pr-review/SKILL.md",

@@ -2,7 +2,20 @@
 "@fveracoechea/operator": major
 ---
 
-Align the `@fveracoechea/oxlint-plugin-deep-modules` rules with the file-first feature groups. This is a breaking change for consumers of the lint package.
+Ship the deep-modules Oxlint plugin inside Operator as `@fveracoechea/operator/oxlint`, and align its rules with the file-first feature groups. Both are breaking changes for consumers of the lint rules.
+
+The standalone `@fveracoechea/oxlint-plugin-deep-modules` package and its `deep-modules-structure` command are retired. To upgrade, install an exact Operator version and `oxlint@1.93.0` as development dependencies, drop `@fveracoechea/oxlint-plugin-deep-modules` and `@oxlint/plugins`, and point the Oxlint configuration at the shipped recommended config:
+
+```json
+{
+  "extends": ["./node_modules/@fveracoechea/operator/oxlint/recommended.json"]
+}
+```
+
+A configuration that names the plugin directly uses `{ "name": "deep-modules", "specifier": "@fveracoechea/operator/oxlint" }` in `jsPlugins`, and `normalizeProjectConfig` moves to `@fveracoechea/operator/oxlint/configuration`.
+Replace `deep-modules-structure [--config path]` with `operator lint structure [--config path]`. It keeps exit codes 0 for clean, 1 for findings and 2 for invalid usage or configuration, adds `--json`, names its next step, and runs under Bun with no Operator device state.
+Oxlint still loads the plugin under Node 22.18+, Node 24.11+ or Bun, so plain `oxlint` works.
+Every Operator install now also downloads `@oxlint/plugins` and `@babel/parser`.
 A feature exposes `selectors`, `queryOptions`, `mutationOptions` and `formOptions` under those exact names, and each group starts as `selectors.ts`, `query-options.ts` or `form-options.ts` beside its entry before it becomes `selectors/main.ts`, `query-options/main.ts` or `form-options/main.ts`.
 
 Breaking changes:

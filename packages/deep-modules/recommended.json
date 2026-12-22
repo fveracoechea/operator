@@ -1,7 +1,5 @@
 {
-  "jsPlugins": [
-    { "name": "deep-modules", "specifier": "@fveracoechea/oxlint-plugin-deep-modules" }
-  ],
+  "jsPlugins": [{ "name": "deep-modules", "specifier": "@fveracoechea/operator/oxlint" }],
   "rules": {
     "deep-modules/module-interface": "error",
     "deep-modules/module-imports": "error",

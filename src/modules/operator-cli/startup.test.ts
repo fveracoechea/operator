@@ -190,6 +190,23 @@ test("a Herdr event without state ends startup before the compatibility check", 
   expect(checked).not.toHaveBeenCalled();
 });
 
+test("lint ends startup after the runtime check and before the compatibility check", async () => {
+  spyOn(Environment, "read").mockReturnValue(environment);
+  release(">=1");
+  const checked = compatibility(Ok(undefined));
+  const output = capture();
+  expect(await startup(["lint", "structure", "--json"], true)).toBeNull();
+  expect(lines(output.log)).toEqual([expect.objectContaining({ operation: "lint_structure" })]);
+  expect(checked).not.toHaveBeenCalled();
+
+  mock.restore();
+  spyOn(Environment, "read").mockReturnValue(environment);
+  release("<1");
+  const refused = capture();
+  expect(await startup(["lint", "structure", "--json"], true)).toBeNull();
+  expect(lines(refused.log)).toEqual([expect.objectContaining({ reason: "unsupported_bun" })]);
+});
+
 test.each([true, false])(
   "workflow startup refuses an unsupported runtime with only its checked versions, json %p",
   async (json) => {

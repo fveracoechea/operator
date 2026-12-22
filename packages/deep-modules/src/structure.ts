@@ -1,4 +1,4 @@
-// The portable command runs under Node as well as Bun.
+// The compiled checker runs under Node as well as Bun, wherever the plugin loads.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
@@ -108,25 +108,35 @@ function readSettings(
   return { ...settings, ...input.settings };
 }
 
-export function runStructureCommand(args: string[], cwd: string): number {
-  if (args.length !== 0 && (args.length !== 2 || args[0] !== "--config")) {
-    console.error(
-      `deep-modules/structure: usage: deep-modules-structure [--config .oxlintrc.json] ${guidance}`,
-    );
-    return 2;
-  }
+export type StructureCheckInput = {
+  /** The project root the configured locations are relative to. */
+  cwd: string;
+  /** An Oxlint configuration that must exist. Without one, `.oxlintrc.json` is read when present. */
+  configPath?: string;
+};
+
+export type StructureCheckResult =
+  | { status: "checked"; findings: string[] }
+  | { status: "invalid"; detail: string };
+
+/** Checks one project's module structure with the `deep-modules` settings its Oxlint configuration names. */
+export function checkProjectStructure(input: StructureCheckInput): StructureCheckResult {
   try {
-    const configPath = path.resolve(cwd, args[1] ?? ".oxlintrc.json");
+    const configPath = path.resolve(input.cwd, input.configPath ?? ".oxlintrc.json");
     const settings =
-      args.length === 0 && !statSync(configPath, { throwIfNoEntry: false })
+      input.configPath === undefined && !statSync(configPath, { throwIfNoEntry: false })
         ? {}
         : readSettings(configPath);
-    const errors = checkStructure(normalizeProjectConfig(settings, cwd));
-    for (const error of errors) console.error(error);
-    return errors.length === 0 ? 0 : 1;
+    return {
+      status: "checked",
+      findings: checkStructure(normalizeProjectConfig(settings, input.cwd)),
+    };
   } catch (error) {
-    if (!(error instanceof Error)) return 2;
-    console.error(`deep-modules/structure: ${error.message} ${guidance}`);
-    return 2;
+    // Reading and parsing the configuration throw only errors, so anything else is a defect.
+    // Stryker disable next-line ConditionalExpression, BooleanLiteral: equivalent: no reachable throw is a non-Error value
+    if (!(error instanceof Error))
+      // oxlint-disable-next-line unthrown/no-throw -- Only configuration failures are modeled here. Preserve unexpected defects.
+      throw error;
+    return { status: "invalid", detail: `${error.message} ${guidance}` };
   }
 }

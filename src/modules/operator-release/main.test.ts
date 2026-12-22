@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test as bunTest } from "bun:test";
 import { Environment } from "../environment/main.ts";
 import { registerTestDevice } from "../../../tools/device-fixture.ts";
-// Bun has no recursive directory removal, symlink, or directory metadata API.
-import { rm, stat, symlink } from "node:fs/promises";
+// Bun has no recursive directory removal, symlink, directory metadata, or real-path API.
+import { realpath, rm, stat, symlink } from "node:fs/promises";
 import { OperatorRelease } from "./main.ts";
 import { DeviceSettings } from "../device-settings/main.ts";
 import { z } from "zod";
@@ -104,6 +104,40 @@ describe("the release artifact", () => {
     expect(declaration).not.toMatch(/import\("\.[^"]*\.ts"\)/);
   });
 
+  test("checks a project's structure from the built command, with guidance inside the artifact", async () => {
+    const { artifactRoot } = await buildArtifact();
+    await symlink(`${sourceRoot}/node_modules`, `${artifactRoot}/node_modules`);
+    const project = `${artifactRoot}.project`;
+    outputs.push(project, `${artifactRoot}.home`);
+    await Bun.write(`${project}/src/modules/movie/main.ts`, "export const Movie = {};", {
+      createPath: true,
+    });
+
+    const child = Bun.spawn(
+      ["bun", "--no-install", `${artifactRoot}/cli.js`, "lint", "structure", "--json"],
+      {
+        cwd: project,
+        stderr: "pipe",
+        stdout: "pipe",
+        env: Environment.child({
+          HOME: `${artifactRoot}.home`,
+          XDG_CONFIG_HOME: `${artifactRoot}.home/config`,
+          XDG_STATE_HOME: `${artifactRoot}.home/state`,
+        }),
+      },
+    );
+    const [exitCode, stdout] = await Promise.all([child.exited, new Response(child.stdout).text()]);
+
+    expect(exitCode).toBe(1);
+    const findings = z
+      .object({ reason: z.string(), state: z.object({ findings: z.array(z.string()) }) })
+      .parse(JSON.parse(stdout));
+    expect(findings.reason).toBe("structure_findings");
+    expect(findings.state.findings).toEqual([
+      `src/modules/movie/main.test.ts: entry main.ts requires a corresponding behavior beside-test [deep-modules/structure] file://${await realpath(artifactRoot)}/oxlint/docs/structure.md`,
+    ]);
+  });
+
   test("keeps the executable shebang on the command entry point", async () => {
     const { artifactRoot } = await buildArtifact();
 
@@ -146,12 +180,10 @@ describe("the release artifact", () => {
     const config = jsrSchema.parse(await Bun.file(`${artifactRoot}/jsr.json`).json());
     expect(reached.size).toBeGreaterThan(0);
     expect([...reached].toSorted()).toEqual(Object.keys(config.imports ?? {}).toSorted());
-    for (const developmentPackage of [
-      "@fveracoechea/oxlint-plugin-deep-modules",
-      "@oxlint/plugins",
-      "oxlint",
-      "@babel/parser",
-    ]) {
+    // The shipped Oxlint plugin reaches its runtime packages. Oxlint itself stays the consumer's.
+    for (const pluginPackage of ["@oxlint/plugins", "@babel/parser"])
+      expect(reached.has(pluginPackage)).toBe(true);
+    for (const developmentPackage of ["@fveracoechea/oxlint-plugin-deep-modules", "oxlint"]) {
       expect(reached.has(developmentPackage)).toBe(false);
       expect(Object.hasOwn(config.imports, developmentPackage)).toBe(false);
     }

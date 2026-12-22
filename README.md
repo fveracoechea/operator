@@ -308,7 +308,7 @@ operator --help
 operator --version --json
 ```
 
-Every other command refuses with `state_missing` until you register a project.
+Every other command except `lint` refuses with `state_missing` until you register a project.
 
 ## Commands
 
@@ -643,3 +643,25 @@ After a post, the SuperAgent replies once in that thread with one short status l
 Operator schedules no Slack reads and records no reply acknowledgement or retry.
 The coordination wait runs review upkeep and returns new review events and actions.
 All three waits default to 540 seconds and accept longer `--timeout` values.
+
+### Deep-module lint rules
+
+```sh
+operator lint structure --json
+operator lint structure --config path/to/.oxlintrc.json --json
+```
+
+The release ships the deep-module Oxlint plugin as `@fveracoechea/operator/oxlint`, with the same version as the CLI.
+To use it in a project, install an exact Operator version and `oxlint@1.93.0` as development dependencies, and extend the recommended configuration:
+
+```json
+{
+  "extends": ["./node_modules/@fveracoechea/operator/oxlint/recommended.json"]
+}
+```
+
+Oxlint loads the plugin under Node 22.18+, Node 24.11+, or Bun, so plain `oxlint` works.
+`operator lint structure` checks missing module entries, missing entry tests and misplaced production files, with the same `settings["deep-modules"]`.
+It reads only the project, so it needs Bun but no registered project or device state.
+It exits 0 when clean, 1 with findings, and 2 for invalid usage or configuration.
+See the [plugin README](https://github.com/fveracoechea/operator/blob/main/packages/deep-modules/README.md) for the rules and settings.
