@@ -1,0 +1,49 @@
+name: Release smoke
+
+on:
+  pull_request:
+  # A push to main runs these checks inside the release workflow, which publishes only after they
+  # pass on the same commit.
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-smoke-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  nix:
+    name: Nix flake on Linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+      # The package, its locked dependencies, its consumer links, and the installed command.
+      - name: Check the release flake
+        run: nix flake check --print-build-logs
+      - name: Run the bin of the Nix build
+        run: |
+          nix build --print-build-logs
+          ./result/bin/operator --version
+          ./result/bin/operator --help
+          ./result/bin/operator workflow --help
+
+  jsr:
+    name: JSR artifact
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      # The pinned official client checks the staged artifact the way JSR would accept it. It
+      # needs no credential and uploads nothing, so a package JSR would refuse stops on its pull
+      # request, before any publication can start.
+      - name: Dry-run the JSR publication
+        run: bun run release check --out dist
+      # The artifact installed the way JSR's npm registry serves it to Bun, with no bin, and its
+      # bin run by path.
+      - name: Run the bin of the JSR artifact
+        run: bun run release smoke --out dist
