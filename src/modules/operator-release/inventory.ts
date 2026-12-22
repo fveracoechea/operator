@@ -60,6 +60,7 @@ export const REQUIRED_PARTS = [
   "oxlint/dist/index.d.ts",
   "oxlint/dist/configuration.js",
   "oxlint/dist/configuration.d.ts",
+  "oxlint/dist/structure.js",
   "oxlint/recommended.json",
   "oxlint/docs/form-options-owner.md",
   "oxlint/docs/lib-imports.md",

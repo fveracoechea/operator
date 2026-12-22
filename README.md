@@ -661,6 +661,7 @@ To use it in a project, install an exact Operator version and `oxlint@1.93.0` as
 ```
 
 Oxlint loads the plugin under Node 22.18+, Node 24.11+, or Bun, so plain `oxlint` works.
+Run only `operator lint` from the project's copy; every other command belongs to the global release that serves the device.
 `operator lint structure` checks missing module entries, missing entry tests and misplaced production files, with the same `settings["deep-modules"]`.
 It reads only the project, so it needs Bun but no registered project or device state.
 It exits 0 when clean, 1 with findings, and 2 for invalid usage or configuration.

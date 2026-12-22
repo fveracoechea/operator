@@ -74,7 +74,11 @@ if (command === "build") {
   const now = builtAt.toISOString();
   const built = await OperatorRelease.build({ sourceRoot, artifactRoot, commit, now });
   if (built.status !== "built") {
-    console.error(`release: the declarations could not be written:\n${built.detail}`);
+    const failure =
+      built.status === "plugin-failed"
+        ? "the Oxlint plugin could not be compiled"
+        : "the declarations could not be written";
+    console.error(`release: ${failure}:\n${built.detail}`);
     process.exit(1);
   }
 

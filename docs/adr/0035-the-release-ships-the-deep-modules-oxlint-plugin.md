@@ -24,6 +24,7 @@ The plugin's runtime packages become exact-pinned dependencies of Operator.
 - Every Operator install downloads the plugin's runtime packages, also on a device that never lints.
 - The release build knows the plugin's source location and rewrites imports into it; a second bundled package would need the same mapping.
 - A consumer installs Operator, not a plugin, and pins the Operator version.
+- A project that lints installs a second Operator copy beside the device's global release. Only `operator lint` is safe to run from that copy, because every other command reaches the device state with the project's pinned version, which ADR-0007 leaves to the global release.
 
 ## Alternatives considered
 
