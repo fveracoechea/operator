@@ -1,0 +1,63 @@
+name: Agent review run
+description: Run one agent review job's Steps of the code-review Workflow with the ci Profile, replaying every other Step strictly. Called only by the agent review workflows.
+
+inputs:
+  jarvis-root:
+    description: 'The folder of the jarvis release that agent-review-jarvis installed.'
+    required: true
+  input:
+    description: 'The Workflow input as JSON, the same in every job of a round.'
+    required: true
+  steps:
+    description: 'The Steps this job runs, comma separated. Every other Step replays from the records of the jobs before it.'
+    required: true
+  hand-off:
+    description: "'true' ends the job cleanly at the first Step a later job runs."
+    required: false
+    default: 'false'
+  shard:
+    description: 'The mutation testing shard this job runs, as <k>/<n>. Every job that reaches mutation testing passes the same <n>.'
+    required: false
+    default: ''
+  admit:
+    description: '<step>=<folder>: a folder of Step Records that the pull request could have written, from which the run takes the records of that one Step and no other. The folder is never .jarvis/step-records.'
+    required: false
+    default: ''
+  run-id:
+    description: "The run's folder name under .jarvis/runs."
+    required: true
+  github-token:
+    description: 'The token gh and git read GitHub with. Empty reads nothing, for a job whose GitHub reads replay.'
+    required: false
+    default: ''
+  anthropic-api-key:
+    description: 'The model key, for the Reviewers job alone.'
+    required: false
+    default: ''
+  records-key:
+    description: 'The key that signs Step Records, for the plan, Reviewers and post jobs. With it the run signs each record it writes and replays only a signed one. A mutation shard never gets it. Empty signs and checks nothing.'
+    required: false
+    default: ''
+
+outputs:
+  stopped:
+    description: "'true' when the round stopped before its Reviewers, on failed checks or after its last Round."
+    value: ${{ steps.run.outputs.stopped }}
+
+runs:
+  using: composite
+  steps:
+    - id: run
+      shell: bash
+      env:
+        JARVIS_ROOT: ${{ inputs.jarvis-root }}
+        INPUT: ${{ inputs.input }}
+        STEPS: ${{ inputs.steps }}
+        HAND_OFF: ${{ inputs.hand-off }}
+        SHARD: ${{ inputs.shard }}
+        ADMIT: ${{ inputs.admit }}
+        RUN_ID: ${{ inputs.run-id }}
+        GH_TOKEN: ${{ inputs.github-token }}
+        ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
+        JARVIS_RECORDS_KEY: ${{ inputs.records-key }}
+      run: bash "$GITHUB_ACTION_PATH/run.sh"

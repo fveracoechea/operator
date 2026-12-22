@@ -1,0 +1,91 @@
+name: Review ledger
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Rebuilds the outcome of each agent review finding of the last four weeks
+# from the finding markers and the review threads of each repository in the
+# AGENT_REVIEW_LEDGER_REPOS variable, for example `terzo-ai/cerebro`. It reads
+# GitHub only, through `gh`, and keeps no database. It writes the counts to the
+# job summary before it publishes anything, and publishes only with
+# `--publish`, so a local run without it only counts and prints.
+#
+# A jarvis rule that people fix again and again gets a pull request that
+# proposes a lint rule. A jarvis rule that people dispute again and again, or
+# whose escalation a person decided for the author, gets a pull request that
+# proposes a rewrite. A branch that holds a commit by anyone else keeps its
+# commits, and its pull request gets the new counts as a comment. The
+# thresholds are in tooling/review-ledger/ledger.ts.
+# ─────────────────────────────────────────────────────────────────────────────
+
+on:
+  schedule:
+    # Mondays, so the proposals are there for the week. Off-hour minute:
+    # on-the-hour crons queue.
+    - cron: '35 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: review-ledger
+
+jobs:
+  ledger:
+    name: Count the review outcomes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Refuse to run off main
+        if: github.ref != 'refs/heads/main'
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          echo "::error::The review ledger runs from main only, and this run is on ${REF}. Dispatch it from main."
+          exit 1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+
+      # The token for create-github-app-token takes repository names without
+      # the owner. The ledger's own parser reads the list, so this step and the
+      # count step cannot read it differently.
+      - name: Read the repositories
+        id: repos
+        env:
+          LEDGER_REPOS: ${{ vars.AGENT_REVIEW_LEDGER_REPOS }}
+        run: bun run tooling/review-ledger/repos-main.ts
+
+      # Two tokens: one reads the pull requests of the ledger repositories, and
+      # one writes the proposal branches and pull requests in jarvis. Not
+      # GITHUB_TOKEN: the org blocks Actions from creating pull requests.
+      - name: Mint the read token
+        id: read-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          app-id: ${{ vars.CRON_APP_ID }}
+          private-key: ${{ secrets.CRON_APP_PRIVATE_KEY }}
+          owner: terzo-ai
+          repositories: ${{ steps.repos.outputs.names }}
+          permission-pull-requests: read
+
+      - name: Mint the jarvis token
+        id: write-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          app-id: ${{ vars.CRON_APP_ID }}
+          private-key: ${{ secrets.CRON_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Count the outcomes and propose changes
+        env:
+          READ_TOKEN: ${{ steps.read-token.outputs.token }}
+          WRITE_TOKEN: ${{ steps.write-token.outputs.token }}
+          LEDGER_REPOS: ${{ vars.AGENT_REVIEW_LEDGER_REPOS }}
+          BOT_LOGIN: ${{ vars.AGENT_REVIEW_BOT_LOGIN || 'terzo-frontend-automation[bot]' }}
+          JOB_LOGIN: ${{ steps.write-token.outputs.app-slug }}[bot]
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bun run tooling/review-ledger/main.ts --publish

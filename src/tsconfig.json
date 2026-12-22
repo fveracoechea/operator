@@ -1,0 +1,23 @@
+{
+  "extends": "../tsconfig.json",
+  "include": ["**/*.ts"],
+  "compilerOptions": {
+    "exactOptionalPropertyTypes": true,
+    "noErrorTruncation": true,
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "diagnostics": false,
+        "effectFn": ["span", "inferred-span"],
+        "brandedSchemaClasses": ["Class", "Opaque"],
+        "barrelImportPackages": ["effect"],
+        "allowedUnstableApis": [
+          "effect/cli",
+          "effect/Stdio",
+          "effect/testing",
+          "@effect/platform-bun"
+        ]
+      }
+    ]
+  }
+}

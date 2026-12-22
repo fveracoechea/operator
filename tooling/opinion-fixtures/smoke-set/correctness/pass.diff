@@ -1,0 +1,61 @@
+diff --git a/src/modules/orders/$load-order-receipt.ts b/src/modules/orders/$load-order-receipt.ts
+new file mode 100644
+index 0000000..2c0ccbb
+--- /dev/null
++++ b/src/modules/orders/$load-order-receipt.ts
+@@ -0,0 +1,13 @@
++import type {Order} from './order'
++
++/** An order with the ISO time it was placed, as the shop service stores it. */
++interface PlacedOrder extends Order {
++  placedAt: string
++}
++
++/** The receipt of one order, read from the shop service on the server. */
++export async function $loadOrderReceipt(orderId: string) {
++  const response = await fetch(`${process.env.SHOP_SERVICE_URL}/orders/${orderId}`)
++  const order = (await response.json()) as PlacedOrder
++  return {id: order.id, totalCents: order.totalCents, placedAt: order.placedAt}
++}
+diff --git a/src/routes/receipt.tsx b/src/routes/receipt.tsx
+new file mode 100644
+index 0000000..bc82d3c
+--- /dev/null
++++ b/src/routes/receipt.tsx
+@@ -0,0 +1,36 @@
++import {useSyncExternalStore} from 'react'
++
++import {$loadOrderReceipt} from '../modules/orders/$load-order-receipt'
++
++/** Loads the receipt of one order on the server. */
++export async function loader({params}: {params: {orderId: string}}) {
++  return $loadOrderReceipt(params.orderId)
++}
++
++function subscribeToNothing() {
++  return () => {}
++}
++
++/** A date on the viewer's own clock and zone, empty until the browser renders it. */
++function LocalDate({iso}: {iso: string}) {
++  const label = useSyncExternalStore(
++    subscribeToNothing,
++    () => new Date(iso).toLocaleDateString(undefined, {dateStyle: 'long'}),
++    () => ''
++  )
++  return <time dateTime={iso}>{label}</time>
++}
++
++/** The receipt page of one order. */
++export function ReceiptPage({receipt}: {receipt: Awaited<ReturnType<typeof loader>>}) {
++  return (
++    <section>
++      <h1>Order {receipt.id}</h1>
++      <p>
++        Placed on{' '}
++        <LocalDate iso={receipt.placedAt} />
++        , total {(receipt.totalCents / 100).toFixed(2)}
++      </p>
++    </section>
++  )
++}

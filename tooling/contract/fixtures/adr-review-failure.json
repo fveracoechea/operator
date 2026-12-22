@@ -1,0 +1,11 @@
+{
+  "headSha": "7d1c3a9e0b5f2468ace13579bdf02468ace13579",
+  "comment": {
+    "id": 9,
+    "user": {
+      "type": "Bot",
+      "login": "github-actions[bot]"
+    },
+    "body": "## ADR review\n\nVERDICT: FAIL\n\n### docs/adr/0007-cache-each-session-in-memory.md\n\n- **Blocking** The Decision says \"we will probably cache sessions\". The adr skill requires the decision stated as a fact, such as \"The server caches each session in memory.\"\n- **Note** The title names a topic. The skill prefers a title that states the decision.\n\n_Reviewed `7d1c3a9`._\n\n<!-- review:adr-review:summary -->"
+  }
+}

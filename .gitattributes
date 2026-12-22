@@ -1,0 +1,13 @@
+# `.claude/skills/<name>` and `.agents/skills/<name>` are committed symlinks
+# into `skills/<category>/<name>/`, one per skill, so jarvis dogfoods its own
+# skills (#21). They hold no content of their own: the blob is only the target
+# path. Marking them generated collapses them in a pull request diff, so 60
+# link entries do not bury the files that need real review.
+.claude/skills/** linguist-generated=true
+.agents/skills/** linguist-generated=true
+
+# `repos/` is upstream source vendored as `git subtree` for agents to read.
+# Marked vendored and generated, it stays out of the language stats and
+# collapses in a pull request diff. `-diff` makes a local `git diff` print one
+# line per changed file instead of the upstream source.
+repos/** linguist-vendored=true linguist-generated=true -diff

@@ -1,0 +1,399 @@
+# One agent review round of the code-review Workflow (ADR 0024). Each job
+# runs `jarvis workflow code-review --profile ci` with a Step selection, and
+# replays every other Step strictly from the Step Records of the jobs before
+# it. A sibling workflow, agent-review-post.yml, posts the round from the
+# default branch once this run completes. A consumer wires two caller files.
+#
+# .github/workflows/agent-review.yml:
+#
+#   name: Agent review
+#   on:
+#     pull_request:
+#       types: [opened, ready_for_review, synchronize]
+#   jobs:
+#     round:
+#       if: ${{ !github.event.pull_request.draft }}
+#       concurrency:
+#         group: agent-review-pr-${{ github.event.pull_request.number }}
+#         cancel-in-progress: true
+#       permissions: {contents: read, pull-requests: read, issues: read, packages: read, checks: read}
+#       uses: terzo-ai/jarvis/.github/workflows/agent-review.yml@main
+#       with:
+#         bot-login: ${{ vars.AGENT_REVIEW_BOT_LOGIN }}
+#         project-context: ...
+#       secrets:
+#         ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+#
+# bot-login is the login the post job's App posts as, such as
+# "terzo-frontend-automation[bot]". A round reads the Rounds that login
+# posted, so a round with no bot-login fails its plan job.
+#
+# The jobs keep the trust split:
+#
+# - Plan the round: no secret but the records key. It installs the jarvis release that this
+#   workflow's jarvis names, waits for the project's quality checks on the
+#   head commit, reads the pull request's earlier Rounds and plans the Round.
+#   A failed check, or a pull request past its last Round, stops the round
+#   with a passing plan job, and no other job runs.
+# - Review the round: every Reviewer on one embedded OpenCode host, with only
+#   the model key. A Reviewer that gives no report fails the job, and the post
+#   job holds the Round. "Re-run failed jobs" replays the Reviewers that
+#   reported and retries only the others, and the post job then posts one
+#   complete Round. On the run's third attempt the post job posts a Reviewer
+#   that still has no report as not completed, and the Round does not
+#   approve.
+# - Mutation testing, when the project turns it on: 4 shards with no secret,
+#   each after the project's own install.
+#
+# AGENT_REVIEW_RECORDS_KEY is an optional secret, the output of
+# `openssl rand -hex 32`, passed to this workflow and to agent-review-post.yml
+# under the same name:
+#
+#       secrets:
+#         ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+#         AGENT_REVIEW_RECORDS_KEY: ${{ secrets.AGENT_REVIEW_RECORDS_KEY }}
+#
+# With it the plan and Reviewers jobs sign each Step Record they write, and
+# they and the post job replay only a signed record. A mutation shard never
+# gets the key, so the pull request's code cannot write a record that another
+# job replays, whatever artifact or cache it reaches. Without it nothing is
+# signed or checked.
+#
+# Every job installs the exact jarvis release the plan job recorded, keeps
+# an empty HOME, and uploads its Step Records in an artifact, which the post
+# job replays. The plan and Reviewers jobs also cache theirs per pull request.
+# A mutation shard runs the pull request's code, so its artifact is not
+# trusted: no job merges it into .jarvis/step-records, and the post job takes
+# only its mutation-shard records from it.
+#
+# The plan job reads checks with the job token, so a caller without checks
+# read gets a startup failure on every round, also with the wait off. Every
+# job reads GitHub Packages for jarvis with the job token, so the caller
+# grants packages read too.
+#
+# Review settings live in .github/agent-review.json at the pull request's
+# base commit: project-context, accessibility-project-context, the mutation
+# settings, quality-checks, wait-for-checks, each Reviewer's skills and docs,
+# the adrs map, and reviewers. An input below that a caller sets to other than
+# its default wins over the file, with a warning that asks to move it into the
+# file. An input left at its default is not passed, so the accessibility
+# Reviewer gets the Mystique facts only from the file or a caller that passes
+# them. Name the checks, or turn the wait off, with:
+#
+#       with:
+#         quality-checks: Lint, Format, Typecheck
+#         wait-for-checks: false
+#
+# Opening the pull request, marking it ready and each push start a round, and
+# a draft starts none. The concurrency group cancels a round that a newer push
+# replaces. Turn on "Dismiss stale pull request approvals when new commits are
+# pushed" in the consumer, or a push after the bot's approval merges on that
+# approval before its round ends.
+
+name: Agent review round
+
+on:
+  workflow_call:
+    inputs:
+      bot-login:
+        description: 'The login the post job writes as, for example "terzo-frontend-automation[bot]". Only its reviews and comments hold round state. A round with none fails its plan job.'
+        type: string
+        required: false
+        default: ''
+      project-context:
+        description: Project facts for the correctness, frontend quality, architecture and performance reviewers.
+        type: string
+        required: false
+        default: ''
+      accessibility-project-context:
+        description: Project facts for the accessibility reviewer. Other text than this default wins over .github/agent-review.json. The default reaches no Reviewer, so a project that wants the Mystique facts puts them in the file.
+        type: string
+        required: false
+        default: |-
+          This project uses the Mystique component library (built on shadcn
+          and Base UI), which already bakes in ARIA roles, keyboard
+          navigation, and focus management for its components. Your
+          highest-value job is catching custom or raw HTML markup that
+          bypasses Mystique and loses that built-in accessibility — not
+          re-deriving accessibility rules a Mystique component would have
+          handled for free. When you flag this, say so explicitly and
+          suggest the Mystique component that would have covered it.
+      wait-for-checks:
+        description: 'Wait for the quality checks on the head commit to pass before the round plans. A failed or cancelled check runs no round. The caller grants checks read whether or not this is on.'
+        type: boolean
+        required: false
+        default: true
+      quality-checks:
+        description: 'The checks to wait for, comma separated, as GitHub lists them on the commit. Empty waits for each check whose name holds the whole word lint, format or typecheck.'
+        type: string
+        required: false
+        default: ''
+      mutation-testing:
+        description: 'Run jarvis mutate on the lines the round reviews, in 4 shards beside the reviewers. One survivor or more requests changes. true wins over .github/agent-review.json.'
+        type: boolean
+        required: false
+        default: false
+      mutation-install:
+        description: "The command that installs the project's dependencies for mutation testing, as the project's CI runs it."
+        type: string
+        required: false
+        default: bun install --frozen-lockfile
+      mutation-time-limit:
+        description: 'The minutes each mutation testing shard may take. A shard still running at the limit does not complete. Keep it under 25, the shard job timeout less its setup.'
+        type: number
+        required: false
+        default: 20
+    secrets:
+      ANTHROPIC_API_KEY:
+        required: true
+      AGENT_REVIEW_RECORDS_KEY:
+        description: Optional. The key that signs the round's Step Records, also passed to agent-review-post.yml. The mutation shards never get it.
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Plan the round
+    # A fork or Dependabot pull request gets no secrets, so it gets no round.
+    if: >-
+      !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    # The wait for the quality checks takes up to 20 minutes.
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+      packages: read
+      checks: read
+    outputs:
+      jarvis: ${{ steps.jarvis.outputs.version }}
+      input: ${{ steps.plan.outputs.input }}
+      mutation: ${{ steps.plan.outputs.mutation }}
+      mutation-install: ${{ steps.plan.outputs.mutation-install }}
+      stopped: ${{ steps.run.outputs.stopped }}
+    steps:
+      # The whole history, for the base commit and the merge-base. The token
+      # stays out of .git/config, where a Reviewer could read it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .jarvis/step-records
+          key: agent-review-${{ github.event.pull_request.number }}-${{ github.run_id }}-${{ github.run_attempt }}-plan
+          restore-keys: agent-review-${{ github.event.pull_request.number }}-
+
+      # The run time of each unit, which the post job saves from the default
+      # branch, so every shard of a round deals its units by them.
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .jarvis/mutation-timings.json
+          key: agent-review-mutation-timings-${{ github.run_id }}
+          restore-keys: agent-review-mutation-timings-
+
+      # @main, not a ./ path: in a reusable workflow a local path resolves
+      # against the consumer's checkout, not jarvis (ADR 0013).
+      - id: jarvis
+        uses: terzo-ai/jarvis/.github/actions/agent-review-jarvis@main
+        with:
+          from: registry
+          token: ${{ github.token }}
+
+      - id: plan
+        uses: terzo-ai/jarvis/.github/actions/agent-review-plan@main
+        with:
+          bot-login: ${{ inputs.bot-login }}
+          pr-number: ${{ github.event.pull_request.number }}
+          run-id: ${{ github.run_id }}
+          base-sha: ${{ github.event.pull_request.base.sha }}
+          head-sha: ${{ github.event.pull_request.head.sha }}
+          jarvis-version: ${{ steps.jarvis.outputs.version }}
+          out-dir: ${{ runner.temp }}/agent-review-plan
+          project-context: ${{ inputs.project-context }}
+          accessibility-project-context: ${{ inputs.accessibility-project-context }}
+          wait-for-checks: ${{ inputs.wait-for-checks }}
+          quality-checks: ${{ inputs.quality-checks }}
+          mutation-testing: ${{ inputs.mutation-testing }}
+          mutation-install: ${{ inputs.mutation-install }}
+          mutation-time-limit: ${{ inputs.mutation-time-limit }}
+
+      - id: run
+        uses: terzo-ai/jarvis/.github/actions/agent-review-run@main
+        with:
+          jarvis-root: ${{ steps.jarvis.outputs.root }}
+          input: ${{ steps.plan.outputs.input }}
+          steps: snapshot,gate,pull-state,plan,mutation-timings
+          hand-off: 'true'
+          run-id: plan
+          github-token: ${{ github.token }}
+          records-key: ${{ secrets.AGENT_REVIEW_RECORDS_KEY }}
+
+      # The post job reads that this artifact exists, as the sign that a
+      # round ran, and installs the release it names only from that
+      # release's tag. A round that stopped uploads none.
+      - if: steps.run.outputs.stopped == 'false'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: agent-review-plan
+          path: ${{ runner.temp }}/agent-review-plan
+          retention-days: 1
+
+      - if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: agent-review-records-plan
+          path: .jarvis/step-records
+          if-no-files-found: ignore
+          include-hidden-files: true
+          overwrite: true
+          retention-days: 7
+
+      - if: always()
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .jarvis/step-records
+          key: agent-review-${{ github.event.pull_request.number }}-${{ github.run_id }}-${{ github.run_attempt }}-plan
+
+  # Every Reviewer on one host, with only the model key, never a write token.
+  # A Reviewer with no report fails the job after the others' records are
+  # saved, so "Re-run failed jobs" replays them and retries only that one.
+  reviewers:
+    name: Review the round
+    needs: plan
+    if: needs.plan.outputs.stopped == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .jarvis/step-records
+          key: agent-review-${{ github.event.pull_request.number }}-${{ github.run_id }}-${{ github.run_attempt }}-reviewers
+          restore-keys: agent-review-${{ github.event.pull_request.number }}-
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: agent-review-records-plan
+          path: .jarvis/step-records
+
+      # A re-run replays the Reviewers that finished. Never a mutation
+      # shard's artifact: the pull request's code wrote it, and this folder
+      # is uploaded and cached as the Reviewers' own.
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: agent-review-records-reviewers
+          path: .jarvis/step-records
+          merge-multiple: true
+
+      - id: jarvis
+        uses: terzo-ai/jarvis/.github/actions/agent-review-jarvis@main
+        with:
+          version: ${{ needs.plan.outputs.jarvis }}
+          from: registry
+          token: ${{ github.token }}
+
+      - uses: terzo-ai/jarvis/.github/actions/agent-review-run@main
+        with:
+          jarvis-root: ${{ steps.jarvis.outputs.root }}
+          input: ${{ needs.plan.outputs.input }}
+          # comment-sicko runs only for a project that lists it under
+          # reviewers, since a Reviewer the plan leaves out has no Step.
+          steps: review-correctness,review-frontend-quality,review-architecture,review-performance,review-accessibility,comment-sicko
+          hand-off: 'true'
+          run-id: reviewers
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          records-key: ${{ secrets.AGENT_REVIEW_RECORDS_KEY }}
+
+      - if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: agent-review-records-reviewers
+          path: .jarvis/step-records
+          if-no-files-found: ignore
+          include-hidden-files: true
+          overwrite: true
+          retention-days: 7
+
+      - if: always()
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .jarvis/step-records
+          key: agent-review-${{ github.event.pull_request.number }}-${{ github.run_id }}-${{ github.run_attempt }}-reviewers
+
+  # Mutation testing, with no model and no secret: each shard runs its share
+  # of jarvis mutate after the project's install, which runs the pull
+  # request's code, so it gets only read permissions. No step here names the
+  # records key, so GitHub never sends it to a shard's runner.
+  mutation:
+    name: Mutation testing (shard ${{ matrix.shard }}/4)
+    needs: plan
+    if: needs.plan.outputs.stopped == 'false' && needs.plan.outputs.mutation == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: agent-review-records-plan
+          path: .jarvis/step-records
+
+      - id: jarvis
+        uses: terzo-ai/jarvis/.github/actions/agent-review-jarvis@main
+        with:
+          version: ${{ needs.plan.outputs.jarvis }}
+          from: registry
+          token: ${{ github.token }}
+
+      - uses: terzo-ai/jarvis/.github/actions/agent-review-mutate@main
+        with:
+          install: ${{ needs.plan.outputs.mutation-install }}
+          github-token: ${{ github.token }}
+
+      # verify runs here too, so the shard does not wait for the Reviewers
+      # job: a Reviewer with no record yet counts as not completed.
+      - uses: terzo-ai/jarvis/.github/actions/agent-review-run@main
+        with:
+          jarvis-root: ${{ steps.jarvis.outputs.root }}
+          input: ${{ needs.plan.outputs.input }}
+          steps: verify,mutation-shard
+          hand-off: 'true'
+          shard: ${{ matrix.shard }}/4
+          run-id: mutation-${{ matrix.shard }}
+
+      - if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: agent-review-records-mutation-${{ matrix.shard }}
+          path: .jarvis/step-records
+          if-no-files-found: ignore
+          include-hidden-files: true
+          overwrite: true
+          retention-days: 7

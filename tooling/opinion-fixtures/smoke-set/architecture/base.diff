@@ -1,0 +1,334 @@
+diff --git a/package.json b/package.json
+new file mode 100644
+index 0000000..68d27a4
+--- /dev/null
++++ b/package.json
+@@ -0,0 +1,5 @@
++{
++  "name": "shop",
++  "private": true,
++  "type": "module"
++}
+diff --git a/src/lib/http.ts b/src/lib/http.ts
+new file mode 100644
+index 0000000..275cdfd
+--- /dev/null
++++ b/src/lib/http.ts
+@@ -0,0 +1,11 @@
++/** The HTTP client for the shop API. */
++export const http = {
++  async get<T>(path: string): Promise<T> {
++    const response = await fetch(`/api${path}`)
++    return (await response.json()) as T
++  },
++  async send<T>(method: 'POST' | 'PUT' | 'PATCH', path: string, body: unknown): Promise<T> {
++    const response = await fetch(`/api${path}`, {method, body: JSON.stringify(body)})
++    return (await response.json()) as T
++  },
++}
+diff --git a/src/modules/cart/cart-panel.tsx b/src/modules/cart/cart-panel.tsx
+new file mode 100644
+index 0000000..002e0a7
+--- /dev/null
++++ b/src/modules/cart/cart-panel.tsx
+@@ -0,0 +1,31 @@
++import {CartProvider, useCart} from './cart-state'
++
++function CartItems() {
++  const {items, remove} = useCart()
++  return (
++    <ul>
++      {items.map(item => (
++        <li key={item.sku}>
++          {item.name} x {item.quantity}
++          <button onClick={() => remove(item.sku)}>Remove</button>
++        </li>
++      ))}
++    </ul>
++  )
++}
++
++function CartTotal() {
++  const {items} = useCart()
++  const cents = items.reduce((sum, i) => sum + i.priceCents * i.quantity, 0)
++  return <p>Total: {(cents / 100).toFixed(2)}</p>
++}
++
++/** The cart, with its items and its total. */
++export function CartPanel() {
++  return (
++    <CartProvider>
++      <CartItems />
++      <CartTotal />
++    </CartProvider>
++  )
++}
+diff --git a/src/modules/cart/cart-state.tsx b/src/modules/cart/cart-state.tsx
+new file mode 100644
+index 0000000..811b999
+--- /dev/null
++++ b/src/modules/cart/cart-state.tsx
+@@ -0,0 +1,24 @@
++import {createContext, useContext, useState, type ReactNode} from 'react'
++
++interface Item {
++  sku: string
++  name: string
++  priceCents: number
++  quantity: number
++}
++
++const CartContext = createContext<{items: Item[]; remove: (sku: string) => void} | null>(null)
++
++/** Holds the cart items for the panel. */
++export function CartProvider({children}: {children: ReactNode}) {
++  const [items, setItems] = useState<Item[]>([])
++  const remove = (sku: string) => setItems(all => all.filter(i => i.sku !== sku))
++  return <CartContext value={{items, remove}}>{children}</CartContext>
++}
++
++/** The cart of the nearest provider. */
++export function useCart() {
++  const cart = useContext(CartContext)
++  if (!cart) throw new Error('useCart needs a CartProvider')
++  return cart
++}
+diff --git a/src/modules/cart/main.ts b/src/modules/cart/main.ts
+new file mode 100644
+index 0000000..acb05bf
+--- /dev/null
++++ b/src/modules/cart/main.ts
+@@ -0,0 +1,4 @@
++import {CartPanel} from './cart-panel'
++
++/** The shopping cart. */
++export const Cart = {UI: CartPanel}
+diff --git a/src/modules/customers/main.ts b/src/modules/customers/main.ts
+new file mode 100644
+index 0000000..4836749
+--- /dev/null
++++ b/src/modules/customers/main.ts
+@@ -0,0 +1,4 @@
++import {renameCustomer} from './rename-customer'
++
++/** Changes a customer's details. */
++export const Customers = {rename: renameCustomer}
+diff --git a/src/modules/customers/rename-customer.ts b/src/modules/customers/rename-customer.ts
+new file mode 100644
+index 0000000..214e69c
+--- /dev/null
++++ b/src/modules/customers/rename-customer.ts
+@@ -0,0 +1,6 @@
++import {http} from '../../lib/http'
++
++/** Changes a customer's display name. */
++export async function renameCustomer(customerId: string, name: string) {
++  await http.send('PUT', `/customers/${customerId}/name`, {name})
++}
+diff --git a/src/modules/invoices/invoice.ts b/src/modules/invoices/invoice.ts
+new file mode 100644
+index 0000000..a3e8e73
+--- /dev/null
++++ b/src/modules/invoices/invoice.ts
+@@ -0,0 +1,7 @@
++/** An invoice as the shop API returns it. */
++export interface Invoice {
++  id: string
++  orderId: string
++  dueDate: string
++  paid: boolean
++}
+diff --git a/src/modules/invoices/list-invoices.ts b/src/modules/invoices/list-invoices.ts
+new file mode 100644
+index 0000000..e8f0c82
+--- /dev/null
++++ b/src/modules/invoices/list-invoices.ts
+@@ -0,0 +1,8 @@
++import type {Invoice} from './invoice'
++
++import {http} from '../../lib/http'
++
++/** The invoices of one customer. */
++export async function listInvoices(customerId: string) {
++  return http.get<Invoice[]>(`/customers/${customerId}/invoices`)
++}
+diff --git a/src/modules/invoices/main.ts b/src/modules/invoices/main.ts
+new file mode 100644
+index 0000000..4a678ec
+--- /dev/null
++++ b/src/modules/invoices/main.ts
+@@ -0,0 +1,7 @@
++import {listInvoices} from './list-invoices'
++import {sendInvoice} from './send-invoice'
++
++export type {Invoice} from './invoice'
++
++/** Lists a customer's invoices and sends one. */
++export const Invoices = {list: listInvoices, send: sendInvoice}
+diff --git a/src/modules/invoices/send-invoice.ts b/src/modules/invoices/send-invoice.ts
+new file mode 100644
+index 0000000..d8b1206
+--- /dev/null
++++ b/src/modules/invoices/send-invoice.ts
+@@ -0,0 +1,6 @@
++import {http} from '../../lib/http'
++
++/** Emails an invoice to its customer. */
++export async function sendInvoice(invoiceId: string) {
++  await http.send('POST', `/invoices/${invoiceId}/send`, {})
++}
+diff --git a/src/modules/navigation/main.ts b/src/modules/navigation/main.ts
+new file mode 100644
+index 0000000..234e4ef
+--- /dev/null
++++ b/src/modules/navigation/main.ts
+@@ -0,0 +1,18 @@
++/**
++ * Every link and every redirect in the shop keeps the tenant search param, so
++ * a user never leaves their tenant.
++ */
++function href(to: string, current: URLSearchParams) {
++  const tenant = current.get('tenant')
++  return tenant ? `${to}?${new URLSearchParams({tenant})}` : to
++}
++
++/** Moves to a page, and keeps the tenant. */
++function go(to: string, current: URLSearchParams, {replace = false} = {}) {
++  const url = href(to, current)
++  if (replace) window.history.replaceState(null, '', url)
++  else window.history.pushState(null, '', url)
++}
++
++/** The links and redirects of the shop. */
++export const Navigation = {href, go}
+diff --git a/src/modules/orders/list-orders.ts b/src/modules/orders/list-orders.ts
+new file mode 100644
+index 0000000..50aea2a
+--- /dev/null
++++ b/src/modules/orders/list-orders.ts
+@@ -0,0 +1,9 @@
++import type {Order} from './order'
++
++import {http} from '../../lib/http'
++
++/** The orders of one customer, newest first. */
++export async function listOrders(customerId: string) {
++  const orders = await http.get<Order[]>(`/customers/${customerId}/orders`)
++  return orders.toSorted((a, b) => b.id.localeCompare(a.id))
++}
+diff --git a/src/modules/orders/main.ts b/src/modules/orders/main.ts
+new file mode 100644
+index 0000000..5ce3509
+--- /dev/null
++++ b/src/modules/orders/main.ts
+@@ -0,0 +1,7 @@
++import {listOrders} from './list-orders'
++import {placeOrder} from './place-order'
++
++export type {Order} from './order'
++
++/** Lists and places a customer's orders. */
++export const Orders = {list: listOrders, place: placeOrder}
+diff --git a/src/modules/orders/order.ts b/src/modules/orders/order.ts
+new file mode 100644
+index 0000000..336965f
+--- /dev/null
++++ b/src/modules/orders/order.ts
+@@ -0,0 +1,7 @@
++/** An order as the shop API returns it. */
++export interface Order {
++  id: string
++  customerId: string
++  status: 'open' | 'paid' | 'shipped'
++  totalCents: number
++}
+diff --git a/src/modules/orders/place-order.ts b/src/modules/orders/place-order.ts
+new file mode 100644
+index 0000000..f2ee5b6
+--- /dev/null
++++ b/src/modules/orders/place-order.ts
+@@ -0,0 +1,8 @@
++import type {Order} from './order'
++
++import {http} from '../../lib/http'
++
++/** Places an order for the items in a cart. */
++export async function placeOrder(customerId: string, items: {sku: string; quantity: number}[]) {
++  return http.send<Order>('POST', '/orders', {customerId, items})
++}
+diff --git a/src/routes/cart.tsx b/src/routes/cart.tsx
+new file mode 100644
+index 0000000..6abded3
+--- /dev/null
++++ b/src/routes/cart.tsx
+@@ -0,0 +1,6 @@
++import {Cart} from '../modules/cart/main'
++
++/** The cart page. */
++export function CartPage() {
++  return <Cart.UI />
++}
+diff --git a/src/routes/customer.tsx b/src/routes/customer.tsx
+new file mode 100644
+index 0000000..1e8aa97
+--- /dev/null
++++ b/src/routes/customer.tsx
+@@ -0,0 +1,11 @@
++import {Customers} from '../modules/customers/main'
++
++/** The profile form of one customer. */
++export function CustomerPage({customerId}: {customerId: string}) {
++  return (
++    <form action={data => Customers.rename(customerId, String(data.get('name')))}>
++      <input name="name" />
++      <button>Save</button>
++    </form>
++  )
++}
+diff --git a/src/routes/invoices.tsx b/src/routes/invoices.tsx
+new file mode 100644
+index 0000000..56bd072
+--- /dev/null
++++ b/src/routes/invoices.tsx
+@@ -0,0 +1,18 @@
++import {use} from 'react'
++
++import {Invoices} from '../modules/invoices/main'
++
++/** The invoices page of one customer. */
++export function InvoicesPage({customerId}: {customerId: string}) {
++  const invoices = use(Invoices.list(customerId))
++  return (
++    <ul>
++      {invoices.map(invoice => (
++        <li key={invoice.id}>
++          {invoice.id}, due {invoice.dueDate}
++          <button onClick={() => Invoices.send(invoice.id)}>Send</button>
++        </li>
++      ))}
++    </ul>
++  )
++}
+diff --git a/src/routes/orders.tsx b/src/routes/orders.tsx
+new file mode 100644
+index 0000000..16d559e
+--- /dev/null
++++ b/src/routes/orders.tsx
+@@ -0,0 +1,17 @@
++import {use} from 'react'
++
++import {Orders} from '../modules/orders/main'
++
++/** The orders page of one customer. */
++export function OrdersPage({customerId}: {customerId: string}) {
++  const orders = use(Orders.list(customerId))
++  return (
++    <ul>
++      {orders.map(order => (
++        <li key={order.id}>
++          {order.id}: {order.status}
++        </li>
++      ))}
++    </ul>
++  )
++}

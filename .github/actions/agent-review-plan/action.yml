@@ -1,0 +1,81 @@
+name: Agent review plan
+description: Build the code-review input every job of an agent review round passes, from the caller's inputs and the event, and record it with the jarvis release for the post job. Called only by the agent-review.yml reusable workflow.
+
+inputs:
+  bot-login:
+    description: 'The login the post job writes as, such as "terzo-frontend-automation[bot]". Only its reviews and comments hold Round state.'
+    required: false
+    default: ''
+  pr-number:
+    description: 'The pull request the round reviews.'
+    required: true
+  run-id:
+    description: "The round's run, which every job and the post job name the Round by."
+    required: true
+  base-sha:
+    description: "The pull request's base commit, where .github/agent-review.json is read for the mutation settings."
+    required: true
+  head-sha:
+    description: "The pull request's head commit."
+    required: true
+  jarvis-version:
+    description: 'The jarvis release this round runs, which every later job installs.'
+    required: true
+  out-dir:
+    description: 'Where input.json and jarvis-version are written, for the post job.'
+    required: true
+  project-context:
+    required: false
+    default: ''
+  accessibility-project-context:
+    required: false
+    default: ''
+  wait-for-checks:
+    required: false
+    default: 'true'
+  quality-checks:
+    required: false
+    default: ''
+  mutation-testing:
+    required: false
+    default: 'false'
+  mutation-install:
+    required: false
+    default: bun install --frozen-lockfile
+  mutation-time-limit:
+    required: false
+    default: '20'
+
+outputs:
+  input:
+    description: 'The code-review input as JSON.'
+    value: ${{ steps.input.outputs.input }}
+  mutation:
+    description: "'true' when the round runs mutation testing, from the CI input over the file at the base."
+    value: ${{ steps.input.outputs.mutation }}
+  mutation-install:
+    description: "The project's install command for mutation testing, from the CI input over the file at the base."
+    value: ${{ steps.input.outputs.mutation-install }}
+
+runs:
+  using: composite
+  steps:
+    - id: input
+      shell: bash
+      env:
+        ACTION_ROOT: ${{ github.action_path }}/../../..
+        BOT_LOGIN: ${{ inputs.bot-login }}
+        PR_NUMBER: ${{ inputs.pr-number }}
+        RUN_ID: ${{ inputs.run-id }}
+        BASE_SHA: ${{ inputs.base-sha }}
+        HEAD_SHA: ${{ inputs.head-sha }}
+        JARVIS_VERSION: ${{ inputs.jarvis-version }}
+        OUT: ${{ inputs.out-dir }}
+        PROJECT_CONTEXT: ${{ inputs.project-context }}
+        ACCESSIBILITY_PROJECT_CONTEXT: ${{ inputs.accessibility-project-context }}
+        WAIT_FOR_CHECKS: ${{ inputs.wait-for-checks }}
+        QUALITY_CHECKS: ${{ inputs.quality-checks }}
+        MUTATION_TESTING: ${{ inputs.mutation-testing }}
+        MUTATION_INSTALL: ${{ inputs.mutation-install }}
+        MUTATION_TIME_LIMIT: ${{ inputs.mutation-time-limit }}
+      run: bash "$GITHUB_ACTION_PATH/input.sh"

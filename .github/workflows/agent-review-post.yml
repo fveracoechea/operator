@@ -1,0 +1,284 @@
+# Posts an agent review round once its round workflow completes. It runs from
+# the workflow file on the consumer's default branch, through workflow_run,
+# so a pull request that edits a workflow cannot change what this job does.
+#
+# The caller grants contents, actions and pull-requests read, because GitHub
+# rejects a called job that asks for more than its caller grants.
+#
+# The job mints a GitHub App token. The caller gives the App key in one of two
+# ways. The first reads it from an org or repository secret:
+#
+#   name: Agent review post
+#   on:
+#     workflow_run:
+#       workflows: [Agent review]
+#       types: [completed]
+#   jobs:
+#     post:
+#       concurrency:
+#         group: agent-review-post-${{ github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.id }}
+#       permissions: {contents: read, actions: read, pull-requests: read}
+#       uses: terzo-ai/jarvis/.github/workflows/agent-review-post.yml@main
+#       with:
+#         app-id: ${{ vars.CRON_APP_ID }}
+#       secrets:
+#         AGENT_REVIEW_APP_PRIVATE_KEY: ${{ secrets.CRON_APP_PRIVATE_KEY }}
+#
+# Any workflow in the consumer repository can read an org or repository
+# secret, also one that a pull request branch edits. The stronger setup keeps
+# the key in an environment that only the default branch may deploy to, as the
+# AGENT_REVIEW_APP_PRIVATE_KEY secret, with the App client ID in its
+# AGENT_REVIEW_APP_CLIENT_ID variable. The caller names the environment and
+# passes the secret by name, because a called job gets an environment secret
+# only when its caller passes it. secrets: inherit also works, but hands every
+# other secret of the caller to this workflow. A job with no key fails:
+#
+#   name: Agent review post
+#   on:
+#     workflow_run:
+#       workflows: [Agent review]
+#       types: [completed]
+#   jobs:
+#     post:
+#       concurrency:
+#         group: agent-review-post-${{ github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.id }}
+#       permissions: {contents: read, actions: read, pull-requests: read}
+#       uses: terzo-ai/jarvis/.github/workflows/agent-review-post.yml@main
+#       with:
+#         environment: agent-review
+#       secrets:
+#         AGENT_REVIEW_APP_PRIVATE_KEY: ${{ secrets.AGENT_REVIEW_APP_PRIVATE_KEY }}
+#
+# A caller can also name a main-only environment and pass the key from an
+# org or repository secret. The environment then limits the post job to the
+# default branch. If the environment also holds a secret with the name that
+# the caller reads, the environment's value wins. The org or repository key
+# stays readable by any workflow in the repository.
+#
+# AGENT_REVIEW_RECORDS_KEY is an optional secret, the same value the round
+# caller passes. With it the job replays only a Step Record that the plan or
+# Reviewers job signed, and signs each mutation-shard record it admits. A
+# caller that passes it here and not to the round posts nothing, because the
+# job then finds no signed record.
+#
+# The repository variable AGENT_REVIEW_APPROVAL is the kill switch. With
+# `on`, a run on the default branch may approve a round that has no open
+# blocker, but only when the pull request's author is on jarvis's approval
+# list, compared without case. Any other author, and any other value of the
+# variable, gets the same review as a comment. When a pull request needs a
+# person, the round adds the needs-human label, mentions the review-team
+# input, frontend by default, and asks it for a review. An empty review-team
+# mentions and asks nobody. The round never approves while needs-human is on,
+# and removes the label only when its own login added it last. After Round
+# five stops the rounds, no round runs again.
+#
+# The job replays every Step of the round from the Step Records of the plan
+# and Reviewers jobs, and takes from a mutation shard's artifact only its
+# mutation-shard records, since the pull request's code wrote that one. It then
+# concludes the Round on its own live read of the pull request and posts it
+# as the App. While a Reviewer has no record, because the round's Reviewers
+# job failed, the job fails and posts nothing. "Re-run failed jobs" on the
+# round retries only that Reviewer, and its completion posts one complete
+# Round. The third attempt of the round run posts a Reviewer that still has
+# no record as not completed. It checks out the reviewed commit, whose tree each record's key
+# holds, and runs none of its code: jarvis runs from the release the plan job
+# recorded, installed only from that release's tag in terzo-ai/jarvis, so the
+# App also reads terzo-ai/jarvis contents. A pull request that changes its
+# round workflow gets one comment review, needs-human and the review request
+# instead, and its check passes once they land.
+
+name: Agent review post
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: The GitHub environment that holds the App key. Empty names no environment, so GitHub creates none.
+        type: string
+        required: false
+        default: ''
+      app-id:
+        description: The App client ID or App ID. Empty reads the AGENT_REVIEW_APP_CLIENT_ID variable.
+        type: string
+        required: false
+        default: ''
+      review-team:
+        description: The slug of the team that the poster mentions and asks for a review when a pull request needs a person. Empty mentions and asks no team.
+        type: string
+        required: false
+        default: frontend
+    secrets:
+      AGENT_REVIEW_APP_PRIVATE_KEY:
+        description: The App private key. A caller that names an environment passes the environment's secret by name, or uses secrets inherit.
+        required: false
+      AGENT_REVIEW_RECORDS_KEY:
+        description: Optional. The key that signs the round's Step Records, the same value the caller of agent-review.yml passes.
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  post:
+    name: Post the round
+    # The round workflow ran for a pull request in this repository, and was
+    # not cancelled by a newer round.
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion != 'cancelled' &&
+      github.event.workflow_run.pull_requests[0] != null
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    env:
+      # From the event payload, which GitHub writes. Never from an artifact.
+      PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      BASE_SHA: ${{ github.event.workflow_run.pull_requests[0].base.sha }}
+      ROUND_RUN_ID: ${{ github.event.workflow_run.id }}
+      ROUND_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+      ROUND_WORKFLOW: ${{ github.event.workflow_run.path }}
+
+    steps:
+      - name: Check the App key
+        env:
+          HAS_KEY: ${{ secrets.AGENT_REVIEW_APP_PRIVATE_KEY != '' }}
+        run: |
+          if [ "$HAS_KEY" != true ]; then
+            echo "::error::The post job has no AGENT_REVIEW_APP_PRIVATE_KEY. Pass it under secrets: by name from an org, repository or environment secret, or use secrets: inherit."
+            exit 1
+          fi
+
+      # The reviewed commit, whose tree every Step Record's key holds, with
+      # the whole history for the merge-base and the default branch. No step
+      # runs its code: jarvis runs from its release, reads no bunfig or .env
+      # from here, and git hashes the checked-out tree through a temporary
+      # index and runs none of its code.
+      - name: Checkout the reviewed commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.HEAD_SHA }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      # continue-on-error: a missing plan means no round ran.
+      - name: Download the plan
+        continue-on-error: true
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: agent-review-plan
+          path: ${{ runner.temp }}/agent-review-plan
+          run-id: ${{ env.ROUND_RUN_ID }}
+          github-token: ${{ github.token }}
+
+      # Only the plan and Reviewers jobs' records, which no pull request code
+      # wrote. A pattern that named the mutation shards' artifacts too would
+      # let the pull request's code supply any Step's record.
+      - name: Download the plan's Step Records
+        continue-on-error: true
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: agent-review-records-plan
+          path: .jarvis/step-records
+          merge-multiple: true
+          run-id: ${{ env.ROUND_RUN_ID }}
+          github-token: ${{ github.token }}
+
+      - name: Download the Reviewers' Step Records
+        continue-on-error: true
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: agent-review-records-reviewers
+          path: .jarvis/step-records
+          merge-multiple: true
+          run-id: ${{ env.ROUND_RUN_ID }}
+          github-token: ${{ github.token }}
+
+      # A mutation shard runs the pull request's code, so its records stay
+      # outside the checkout, and the run admits only mutation-shard records
+      # from this folder.
+      - name: Download the mutation shards' Step Records
+        continue-on-error: true
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: agent-review-records-mutation-*
+          path: ${{ runner.temp }}/agent-review-mutation-records
+          merge-multiple: true
+          run-id: ${{ env.ROUND_RUN_ID }}
+          github-token: ${{ github.token }}
+
+      # The only step that mints a write token.
+      - name: Mint the App token
+        id: app
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ inputs.app-id || vars.AGENT_REVIEW_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AGENT_REVIEW_APP_PRIVATE_KEY }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: read
+          permission-pull-requests: write
+
+      # @main, not a ./ path, as with every jarvis action (ADR 0013).
+      - name: Decide what the round posts
+        id: post
+        uses: terzo-ai/jarvis/.github/actions/agent-review-post@main
+        with:
+          github-token: ${{ steps.app.outputs.token }}
+          bot-login: ${{ format('{0}[bot]', steps.app.outputs.app-slug) }}
+          pr-number: ${{ env.PR_NUMBER }}
+          head-sha: ${{ env.HEAD_SHA }}
+          base-sha: ${{ env.BASE_SHA }}
+          default-branch: ${{ github.event.repository.default_branch }}
+          round-workflow: ${{ env.ROUND_WORKFLOW }}
+          round-run-id: ${{ env.ROUND_RUN_ID }}
+          round-attempt: ${{ env.ROUND_ATTEMPT }}
+          approval: ${{ vars.AGENT_REVIEW_APPROVAL == 'on' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+          review-team: ${{ inputs.review-team }}
+          plan-dir: ${{ runner.temp }}/agent-review-plan
+
+      # Reads terzo-ai/jarvis, for the tree of the release the round ran.
+      - name: Mint the jarvis token
+        id: jarvis-token
+        if: steps.post.outputs.run == 'true'
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ inputs.app-id || vars.AGENT_REVIEW_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AGENT_REVIEW_APP_PRIVATE_KEY }}
+          owner: terzo-ai
+          repositories: jarvis
+          permission-contents: read
+
+      # The artifact names the release, so only a published release's tag
+      # installs.
+      - name: Install the round's jarvis release
+        id: jarvis
+        if: steps.post.outputs.run == 'true'
+        uses: terzo-ai/jarvis/.github/actions/agent-review-jarvis@main
+        with:
+          version: ${{ steps.post.outputs.version }}
+          from: tag
+          token: ${{ steps.jarvis-token.outputs.token }}
+
+      - name: Conclude and post the round
+        if: steps.post.outputs.run == 'true'
+        uses: terzo-ai/jarvis/.github/actions/agent-review-run@main
+        with:
+          jarvis-root: ${{ steps.jarvis.outputs.root }}
+          input: ${{ steps.post.outputs.input }}
+          steps: verify,mutation,conclude,publish
+          shard: 1/4
+          admit: mutation-shard=${{ runner.temp }}/agent-review-mutation-records
+          run-id: publish
+          github-token: ${{ steps.app.outputs.token }}
+          records-key: ${{ secrets.AGENT_REVIEW_RECORDS_KEY }}
+
+      # The merged mutation timings, which the next round's shards deal by.
+      - if: steps.post.outputs.run == 'true' && hashFiles('.jarvis/mutation-timings.json') != ''
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .jarvis/mutation-timings.json
+          key: agent-review-mutation-timings-${{ env.ROUND_RUN_ID }}

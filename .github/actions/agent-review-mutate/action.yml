@@ -1,0 +1,37 @@
+name: Agent review mutation testing
+description: Install a pull request's project for one mutation testing shard of an agent review round, as the project's CI installs it, under the project's Bun. Called only by the agent-review.yml reusable workflow.
+
+inputs:
+  install:
+    description: "The command that installs the project's dependencies, run in the checkout."
+    required: true
+  github-token:
+    description: 'A read token for GitHub Packages, which the install uses.'
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # The project's tests, and jarvis mutate with them, run under the
+    # project's own Bun version, or jarvis's when the project names none.
+    - id: bun
+      shell: bash
+      run: |
+        set -euo pipefail
+        version="$(cd "$GITHUB_ACTION_PATH/../../.." && pwd)/.bun-version"
+        if [ -f .bun-version ]; then version="$PWD/.bun-version"; fi
+        echo "version-file=$version" >>"$GITHUB_OUTPUT"
+
+    - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      with:
+        bun-version-file: ${{ steps.bun.outputs.version-file }}
+
+    # It runs the pull request's code, with only this job's read token.
+    - shell: bash
+      env:
+        NODE_AUTH_TOKEN: ${{ inputs.github-token }}
+        INSTALL: ${{ inputs.install }}
+      run: |
+        set -euo pipefail
+        printf '//npm.pkg.github.com/:_authToken=%s\n' "$NODE_AUTH_TOKEN" >>~/.npmrc
+        eval "$INSTALL"

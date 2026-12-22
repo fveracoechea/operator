@@ -1,0 +1,61 @@
+diff --git a/src/modules/catalog/main.ts b/src/modules/catalog/main.ts
+index 6488679..b215569 100644
+--- a/src/modules/catalog/main.ts
++++ b/src/modules/catalog/main.ts
+@@ -1,7 +1,8 @@
+ import {listProducts} from './list-products'
+ import {ProductList} from './product-list'
++import {StoreMap} from './store-map'
+ 
+ export type {Product} from './product'
+ 
+-/** Loads the products and shows them as a searchable grid. */
+-export const Catalog = {list: listProducts, List: ProductList}
++/** Loads the products, shows them as a searchable grid, and maps the stores. */
++export const Catalog = {list: listProducts, List: ProductList, StoreMap}
+diff --git a/src/modules/catalog/store-map.tsx b/src/modules/catalog/store-map.tsx
+new file mode 100644
+index 0000000..bd1a1d2
+--- /dev/null
++++ b/src/modules/catalog/store-map.tsx
+@@ -0,0 +1,18 @@
++import maplibregl from 'maplibre-gl'
++import {useEffect, useRef} from 'react'
++
++/** The map of the shop's stores, drawn by MapLibre into a div that React never touches. */
++export function StoreMap({longitude, latitude}: {longitude: number; latitude: number}) {
++  const containerRef = useRef<HTMLDivElement>(null)
++  useEffect(
++    function mountStoreMap() {
++      const container = containerRef.current
++      if (!container) return
++      const map = new maplibregl.Map({container, style: '/map-style.json', zoom: 11})
++      map.setCenter([longitude, latitude])
++      return () => map.remove()
++    },
++    [longitude, latitude]
++  )
++  return <div ref={containerRef} style={{height: 320}} />
++}
+diff --git a/src/routes/shop.tsx b/src/routes/shop.tsx
+index 9fa4bad..f264c85 100644
+--- a/src/routes/shop.tsx
++++ b/src/routes/shop.tsx
+@@ -20,6 +20,7 @@ export function ShopPage() {
+         <Tabs.List>
+           <Tabs.Tab value="products">Products</Tabs.Tab>
+           <Tabs.Tab value="cart">Cart</Tabs.Tab>
++          <Tabs.Tab value="stores">Stores</Tabs.Tab>
+         </Tabs.List>
+         <Tabs.Panel value="products">
+           <Catalog.List products={products} />
+@@ -27,6 +28,9 @@ export function ShopPage() {
+         <Tabs.Panel value="cart">
+           <Cart.Panel />
+         </Tabs.Panel>
++        <Tabs.Panel value="stores">
++          <Catalog.StoreMap longitude={-73.99} latitude={40.73} />
++        </Tabs.Panel>
+       </Tabs.Root>
+     </main>
+   )

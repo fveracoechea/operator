@@ -1,0 +1,622 @@
+diff --git a/e2e/orders.visual.spec.ts b/e2e/orders.visual.spec.ts
+new file mode 100644
+index 0000000..b061d75
+--- /dev/null
++++ b/e2e/orders.visual.spec.ts
+@@ -0,0 +1,6 @@
++import {expect, test} from '@playwright/test'
++
++test('orders page', async ({page}) => {
++  await page.goto('/orders')
++  await expect(page).toHaveScreenshot('orders.png')
++})
+diff --git a/package.json b/package.json
+new file mode 100644
+index 0000000..68d27a4
+--- /dev/null
++++ b/package.json
+@@ -0,0 +1,5 @@
++{
++  "name": "shop",
++  "private": true,
++  "type": "module"
++}
+diff --git a/playwright.config.ts b/playwright.config.ts
+new file mode 100644
+index 0000000..e011f88
+--- /dev/null
++++ b/playwright.config.ts
+@@ -0,0 +1,10 @@
++import {defineConfig} from '@playwright/test'
++
++/** Runs the visual regression suite against the local shop. */
++export default defineConfig({
++  testDir: 'e2e',
++  use: {baseURL: 'http://localhost:5173'},
++  expect: {
++    toHaveScreenshot: {maxDiffPixels: 0},
++  },
++})
+diff --git a/src/design-system/badge.tsx b/src/design-system/badge.tsx
+new file mode 100644
+index 0000000..e63bb10
+--- /dev/null
++++ b/src/design-system/badge.tsx
+@@ -0,0 +1,44 @@
++import type {ReactNode} from 'react'
++
++const badgeColors = {
++  default: 'bg-muted text-foreground',
++  green: 'bg-badge-green-background text-badge-green-foreground',
++  sky: 'bg-badge-sky-background text-badge-sky-foreground',
++  stone: 'bg-badge-stone-background text-badge-stone-foreground',
++}
++
++const dotColors = {
++  destructive: 'bg-destructive',
++  success: 'bg-success',
++  info: 'bg-info',
++}
++
++/** A label color for a badge, which carries no meaning. */
++export type BadgeVariant = keyof typeof badgeColors
++
++/** A severity for a badge dot, which carries meaning. */
++export type BadgeDotVariant = keyof typeof dotColors
++
++/** A small label for a category or a state. */
++export function Badge({
++  variant = 'default',
++  className = '',
++  children,
++}: {
++  variant?: BadgeVariant
++  className?: string
++  children: ReactNode
++}) {
++  return (
++    <span
++      className={`inline-flex h-5 items-center gap-1 rounded-md px-2 text-xs font-medium ${className} ${badgeColors[variant]}`}
++    >
++      {children}
++    </span>
++  )
++}
++
++/** A dot inside a badge that shows a severity. */
++export function BadgeDot({variant}: {variant: BadgeDotVariant}) {
++  return <span data-variant={variant} className={`size-1.5 rounded-full ${dotColors[variant]}`} />
++}
+diff --git a/src/design-system/button.tsx b/src/design-system/button.tsx
+new file mode 100644
+index 0000000..bda9d8c
+--- /dev/null
++++ b/src/design-system/button.tsx
+@@ -0,0 +1,37 @@
++import type {ReactNode} from 'react'
++
++const variants = {
++  default: 'bg-primary text-primary-foreground',
++  outline: 'border border-border text-primary',
++}
++
++const sizes = {
++  sm: 'h-7 rounded-md px-2 text-xs',
++  default: 'h-9 rounded-md px-4 text-sm',
++  lg: 'h-11 rounded-lg px-6 text-base',
++}
++
++/** A button with a closed set of variants and sizes. */
++export function Button({
++  variant = 'default',
++  size = 'default',
++  className = '',
++  onClick,
++  children,
++}: {
++  variant?: keyof typeof variants
++  size?: keyof typeof sizes
++  className?: string
++  onClick?: () => void
++  children: ReactNode
++}) {
++  return (
++    <button
++      type="button"
++      onClick={onClick}
++      className={`inline-flex items-center justify-center font-medium ${variants[variant]} ${sizes[size]} ${className}`}
++    >
++      {children}
++    </button>
++  )
++}
+diff --git a/src/design-system/chart-slots.ts b/src/design-system/chart-slots.ts
+new file mode 100644
+index 0000000..e6f3943
+--- /dev/null
++++ b/src/design-system/chart-slots.ts
+@@ -0,0 +1,7 @@
++/** The chart colors, in the order a chart assigns them to its series. */
++export const chartSlots = [
++  'var(--chart-1)',
++  'var(--chart-2)',
++  'var(--chart-3)',
++  'var(--chart-4)',
++]
+diff --git a/src/design-system/stack.tsx b/src/design-system/stack.tsx
+new file mode 100644
+index 0000000..c57e311
+--- /dev/null
++++ b/src/design-system/stack.tsx
+@@ -0,0 +1,20 @@
++import type {ReactNode} from 'react'
++
++const gaps = {sm: 'gap-2', md: 'gap-4', lg: 'gap-8'}
++
++/** Lays out its children in a column or a row, with a gap between them. */
++export function Stack({
++  gap = 'md',
++  direction = 'column',
++  children,
++}: {
++  gap?: keyof typeof gaps
++  direction?: 'column' | 'row'
++  children: ReactNode
++}) {
++  return (
++    <div className={`flex ${direction === 'row' ? 'flex-row items-center' : 'flex-col'} ${gaps[gap]}`}>
++      {children}
++    </div>
++  )
++}
+diff --git a/src/design-system/tokens.css b/src/design-system/tokens.css
+new file mode 100644
+index 0000000..f0a1812
+--- /dev/null
++++ b/src/design-system/tokens.css
+@@ -0,0 +1,68 @@
++@import 'tailwindcss';
++
++@custom-variant dark (&:where(.dark, .dark *));
++
++:root {
++  --background: oklch(1 0 0);
++  --foreground: oklch(0.21 0.02 285);
++  --muted: oklch(0.96 0.005 285);
++  --muted-foreground: oklch(0.5 0.02 285);
++  --border: oklch(0.92 0.005 285);
++  --primary: oklch(0.42 0.12 330);
++  --primary-foreground: oklch(1 0 0);
++  --destructive: oklch(0.55 0.2 27);
++  --success: oklch(0.55 0.14 150);
++  --info: oklch(0.55 0.13 240);
++  --badge-green-background: oklch(0.95 0.05 150);
++  --badge-green-foreground: oklch(0.4 0.1 150);
++  --badge-sky-background: oklch(0.95 0.04 230);
++  --badge-sky-foreground: oklch(0.4 0.1 230);
++  --badge-stone-background: oklch(0.95 0.005 60);
++  --badge-stone-foreground: oklch(0.4 0.01 60);
++  --chart-1: oklch(0.55 0.13 240);
++  --chart-2: oklch(0.6 0.14 150);
++  --chart-3: oklch(0.65 0.13 80);
++  --chart-4: oklch(0.55 0.15 330);
++}
++
++.dark {
++  --background: oklch(0.16 0.01 285);
++  --foreground: oklch(0.97 0 0);
++  --muted: oklch(0.25 0.01 285);
++  --muted-foreground: oklch(0.7 0.02 285);
++  --border: oklch(0.3 0.01 285);
++  --primary: oklch(0.75 0.1 320);
++  --primary-foreground: oklch(0.16 0.01 285);
++  --destructive: oklch(0.7 0.17 25);
++  --success: oklch(0.72 0.14 150);
++  --info: oklch(0.72 0.11 240);
++  --badge-green-background: oklch(0.3 0.06 150);
++  --badge-green-foreground: oklch(0.85 0.1 150);
++  --badge-sky-background: oklch(0.3 0.05 230);
++  --badge-sky-foreground: oklch(0.85 0.08 230);
++  --badge-stone-background: oklch(0.3 0.005 60);
++  --badge-stone-foreground: oklch(0.85 0.01 60);
++  --chart-1: oklch(0.72 0.11 240);
++  --chart-2: oklch(0.72 0.14 150);
++  --chart-3: oklch(0.78 0.12 80);
++  --chart-4: oklch(0.72 0.12 330);
++}
++
++@theme inline {
++  --color-background: var(--background);
++  --color-foreground: var(--foreground);
++  --color-muted: var(--muted);
++  --color-muted-foreground: var(--muted-foreground);
++  --color-border: var(--border);
++  --color-primary: var(--primary);
++  --color-primary-foreground: var(--primary-foreground);
++  --color-destructive: var(--destructive);
++  --color-success: var(--success);
++  --color-info: var(--info);
++  --color-badge-green-background: var(--badge-green-background);
++  --color-badge-green-foreground: var(--badge-green-foreground);
++  --color-badge-sky-background: var(--badge-sky-background);
++  --color-badge-sky-foreground: var(--badge-sky-foreground);
++  --color-badge-stone-background: var(--badge-stone-background);
++  --color-badge-stone-foreground: var(--badge-stone-foreground);
++}
+diff --git a/src/design-system/typography.tsx b/src/design-system/typography.tsx
+new file mode 100644
+index 0000000..2157db2
+--- /dev/null
++++ b/src/design-system/typography.tsx
+@@ -0,0 +1,17 @@
++import type {ReactNode} from 'react'
++
++const headingSizes = {h1: 'text-2xl', h2: 'text-lg', h3: 'text-base'}
++
++/** A heading on the shop's one heading scale. */
++export function Heading({as: Tag, children}: {as: 'h1' | 'h2' | 'h3'; children: ReactNode}) {
++  return <Tag className={`font-semibold text-foreground ${headingSizes[Tag]}`}>{children}</Tag>
++}
++
++/** Body text in the foreground or the muted tone. */
++export function Text({tone = 'default', children}: {tone?: 'default' | 'muted'; children: ReactNode}) {
++  return (
++    <p className={`text-sm ${tone === 'muted' ? 'text-muted-foreground' : 'text-foreground'}`}>
++      {children}
++    </p>
++  )
++}
+diff --git a/src/lib/http.ts b/src/lib/http.ts
+new file mode 100644
+index 0000000..4f74f05
+--- /dev/null
++++ b/src/lib/http.ts
+@@ -0,0 +1,7 @@
++/** The HTTP client for the shop API. */
++export const http = {
++  async get<T>(path: string): Promise<T> {
++    const response = await fetch(`/api${path}`)
++    return (await response.json()) as T
++  },
++}
+diff --git a/src/modules/catalog/list-products.ts b/src/modules/catalog/list-products.ts
+new file mode 100644
+index 0000000..0087a20
+--- /dev/null
++++ b/src/modules/catalog/list-products.ts
+@@ -0,0 +1,8 @@
++import type {Product} from './product'
++
++import {http} from '../../lib/http'
++
++/** Lists the products in the catalog. */
++export async function listProducts() {
++  return http.get<Product[]>('/products')
++}
+diff --git a/src/modules/catalog/main.ts b/src/modules/catalog/main.ts
+new file mode 100644
+index 0000000..7230a95
+--- /dev/null
++++ b/src/modules/catalog/main.ts
+@@ -0,0 +1,7 @@
++import {listProducts} from './list-products'
++import {ProductCard} from './product-card'
++
++export type {Product} from './product'
++
++/** Lists the catalog and shows one product. */
++export const Catalog = {list: listProducts, Card: ProductCard}
+diff --git a/src/modules/catalog/product-card.tsx b/src/modules/catalog/product-card.tsx
+new file mode 100644
+index 0000000..601adc9
+--- /dev/null
++++ b/src/modules/catalog/product-card.tsx
+@@ -0,0 +1,32 @@
++import type {Product} from './product'
++
++import {Badge, type BadgeVariant} from '../../design-system/badge'
++import {Button} from '../../design-system/button'
++import {Stack} from '../../design-system/stack'
++import {Heading, Text} from '../../design-system/typography'
++
++const categoryVariant: Record<Product['category'], BadgeVariant> = {
++  garden: 'green',
++  kitchen: 'sky',
++  toys: 'stone',
++}
++
++const categoryLabel: Record<Product['category'], string> = {
++  garden: 'Garden',
++  kitchen: 'Kitchen',
++  toys: 'Toys',
++}
++
++/** One product, with its category, its price and an add button. */
++export function ProductCard({product, onAdd}: {product: Product; onAdd: () => void}) {
++  return (
++    <div className="rounded-lg border border-border bg-background p-4">
++      <Stack gap="sm">
++        <Badge variant={categoryVariant[product.category]}>{categoryLabel[product.category]}</Badge>
++        <Heading as="h3">{product.name}</Heading>
++        <Text tone="muted">${(product.priceCents / 100).toFixed(2)}</Text>
++        <Button onClick={onAdd}>Add to cart</Button>
++      </Stack>
++    </div>
++  )
++}
+diff --git a/src/modules/catalog/product.ts b/src/modules/catalog/product.ts
+new file mode 100644
+index 0000000..6a12235
+--- /dev/null
++++ b/src/modules/catalog/product.ts
+@@ -0,0 +1,7 @@
++/** A product in the catalog. */
++export interface Product {
++  sku: string
++  name: string
++  category: 'garden' | 'kitchen' | 'toys'
++  priceCents: number
++}
+diff --git a/src/modules/orders/get-order.ts b/src/modules/orders/get-order.ts
+new file mode 100644
+index 0000000..011655e
+--- /dev/null
++++ b/src/modules/orders/get-order.ts
+@@ -0,0 +1,8 @@
++import type {Order} from './order'
++
++import {http} from '../../lib/http'
++
++/** Gets one order by its id. */
++export async function getOrder(orderId: string) {
++  return http.get<Order>(`/orders/${orderId}`)
++}
+diff --git a/src/modules/orders/list-orders.ts b/src/modules/orders/list-orders.ts
+new file mode 100644
+index 0000000..2282b11
+--- /dev/null
++++ b/src/modules/orders/list-orders.ts
+@@ -0,0 +1,8 @@
++import type {Order} from './order'
++
++import {http} from '../../lib/http'
++
++/** Lists the shop's recent orders. */
++export async function listOrders() {
++  return http.get<Order[]>('/orders')
++}
+diff --git a/src/modules/orders/main.ts b/src/modules/orders/main.ts
+new file mode 100644
+index 0000000..d029415
+--- /dev/null
++++ b/src/modules/orders/main.ts
+@@ -0,0 +1,8 @@
++import {getOrder} from './get-order'
++import {listOrders} from './list-orders'
++import {OrderStatus} from './order-status'
++
++export type {Order} from './order'
++
++/** Lists and reads the shop's orders, and shows their status. */
++export const Orders = {list: listOrders, get: getOrder, Status: OrderStatus}
+diff --git a/src/modules/orders/order-status.tsx b/src/modules/orders/order-status.tsx
+new file mode 100644
+index 0000000..426df5d
+--- /dev/null
++++ b/src/modules/orders/order-status.tsx
+@@ -0,0 +1,27 @@
++import type {Order} from './order'
++
++import {Badge, BadgeDot, type BadgeDotVariant} from '../../design-system/badge'
++
++const statusDot: Record<Order['status'], BadgeDotVariant> = {
++  pending: 'info',
++  shipped: 'info',
++  delivered: 'success',
++  cancelled: 'destructive',
++}
++
++const statusLabel: Record<Order['status'], string> = {
++  pending: 'Pending',
++  shipped: 'Shipped',
++  delivered: 'Delivered',
++  cancelled: 'Cancelled',
++}
++
++/** The status of an order, as a dot and a label. */
++export function OrderStatus({status}: {status: Order['status']}) {
++  return (
++    <Badge variant="stone">
++      <BadgeDot variant={statusDot[status]} />
++      {statusLabel[status]}
++    </Badge>
++  )
++}
+diff --git a/src/modules/orders/order.ts b/src/modules/orders/order.ts
+new file mode 100644
+index 0000000..7385f3a
+--- /dev/null
++++ b/src/modules/orders/order.ts
+@@ -0,0 +1,9 @@
++/** An order as the shop API returns it. */
++export interface Order {
++  id: string
++  customer: string
++  placedAt: string
++  status: 'pending' | 'shipped' | 'delivered' | 'cancelled'
++  items: {sku: string; name: string; quantity: number; priceCents: number}[]
++  totalCents: number
++}
+diff --git a/src/modules/reports/load-sales.ts b/src/modules/reports/load-sales.ts
+new file mode 100644
+index 0000000..b72c65b
+--- /dev/null
++++ b/src/modules/reports/load-sales.ts
+@@ -0,0 +1,12 @@
++import {http} from '../../lib/http'
++
++/** The sales of one product category in a month. */
++export interface CategorySales {
++  category: string
++  cents: number
++}
++
++/** Loads this month's sales, one row per product category. */
++export async function loadSales() {
++  return http.get<CategorySales[]>('/reports/sales')
++}
+diff --git a/src/modules/reports/main.ts b/src/modules/reports/main.ts
+new file mode 100644
+index 0000000..cb15f8e
+--- /dev/null
++++ b/src/modules/reports/main.ts
+@@ -0,0 +1,7 @@
++import {loadSales} from './load-sales'
++import {SalesChart} from './sales-chart'
++
++export type {CategorySales} from './load-sales'
++
++/** Loads and charts the monthly sales. */
++export const Reports = {loadSales, SalesChart}
+diff --git a/src/modules/reports/sales-chart.tsx b/src/modules/reports/sales-chart.tsx
+new file mode 100644
+index 0000000..69f9878
+--- /dev/null
++++ b/src/modules/reports/sales-chart.tsx
+@@ -0,0 +1,24 @@
++import type {CategorySales} from './load-sales'
++
++import {chartSlots} from '../../design-system/chart-slots'
++
++/** A bar chart of sales per category. */
++export function SalesChart({rows}: {rows: CategorySales[]}) {
++  const max = Math.max(...rows.map(row => row.cents), 1)
++  return (
++    <svg viewBox="0 0 100 40" role="img" aria-label="Sales per category">
++      {rows.map((row, index) => (
++        <rect
++          key={row.category}
++          x={index * 20}
++          y={40 - (row.cents / max) * 40}
++          width={16}
++          height={(row.cents / max) * 40}
++          fill={chartSlots[index]}
++        >
++          <title>{row.category}</title>
++        </rect>
++      ))}
++    </svg>
++  )
++}
+diff --git a/src/routes/layout.tsx b/src/routes/layout.tsx
+new file mode 100644
+index 0000000..e002834
+--- /dev/null
++++ b/src/routes/layout.tsx
+@@ -0,0 +1,15 @@
++import type {ReactNode} from 'react'
++
++/** The page frame of the shop, with its header. */
++export function Layout({children}: {children: ReactNode}) {
++  return (
++    <div className="min-h-screen bg-background text-foreground">
++      <header className="flex h-14 items-center border-b border-border px-6">
++        <a href="/" className="font-semibold">
++          Shop
++        </a>
++      </header>
++      <main className="p-6">{children}</main>
++    </div>
++  )
++}
+diff --git a/src/routes/order.tsx b/src/routes/order.tsx
+new file mode 100644
+index 0000000..71e1773
+--- /dev/null
++++ b/src/routes/order.tsx
+@@ -0,0 +1,24 @@
++import {use} from 'react'
++
++import {Stack} from '../design-system/stack'
++import {Heading, Text} from '../design-system/typography'
++import {Orders} from '../modules/orders/main'
++
++/** One order, with its items. */
++export function OrderPage({orderId}: {orderId: string}) {
++  const order = use(Orders.get(orderId))
++  return (
++    <Stack gap="md">
++      <Heading as="h1">Order {order.id}</Heading>
++      <Orders.Status status={order.status} />
++      <Text tone="muted">Placed {new Date(order.placedAt).toLocaleDateString()}</Text>
++      <ul>
++        {order.items.map(item => (
++          <li key={item.sku}>
++            {item.name} x {item.quantity}
++          </li>
++        ))}
++      </ul>
++    </Stack>
++  )
++}
+diff --git a/src/routes/orders.tsx b/src/routes/orders.tsx
+new file mode 100644
+index 0000000..09a7ef7
+--- /dev/null
++++ b/src/routes/orders.tsx
+@@ -0,0 +1,31 @@
++import {use} from 'react'
++
++import {Stack} from '../design-system/stack'
++import {Heading} from '../design-system/typography'
++import {Orders} from '../modules/orders/main'
++
++/** The shop's recent orders. */
++export function OrdersPage() {
++  const orders = use(Orders.list())
++  return (
++    <Stack gap="md">
++      <Heading as="h1">Orders</Heading>
++      <table className="w-full text-sm">
++        <tbody>
++          {orders.map(order => (
++            <tr key={order.id} className="border-b border-border">
++              <td className="py-2">
++                <a href={`/orders/${order.id}`}>{order.id}</a>
++              </td>
++              <td>{order.customer}</td>
++              <td>
++                <Orders.Status status={order.status} />
++              </td>
++              <td className="text-right">${(order.totalCents / 100).toFixed(2)}</td>
++            </tr>
++          ))}
++        </tbody>
++      </table>
++    </Stack>
++  )
++}
+diff --git a/src/routes/reports.tsx b/src/routes/reports.tsx
+new file mode 100644
+index 0000000..c14fe2b
+--- /dev/null
++++ b/src/routes/reports.tsx
+@@ -0,0 +1,18 @@
++import {use} from 'react'
++
++import {Stack} from '../design-system/stack'
++import {Heading, Text} from '../design-system/typography'
++import {Reports} from '../modules/reports/main'
++
++/** This month's sales report. */
++export function ReportsPage() {
++  const rows = use(Reports.loadSales())
++  const total = rows.reduce((sum, row) => sum + row.cents, 0)
++  return (
++    <Stack gap="md">
++      <Heading as="h1">Sales this month</Heading>
++      <Text>Total: ${(total / 100).toFixed(2)}</Text>
++      <Reports.SalesChart rows={rows} />
++    </Stack>
++  )
++}

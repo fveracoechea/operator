@@ -1,0 +1,453 @@
+diff --git a/package.json b/package.json
+new file mode 100644
+index 0000000..2c0b8a1
+--- /dev/null
++++ b/package.json
+@@ -0,0 +1,7 @@
++{
++  "name": "shop",
++  "private": true,
++  "type": "module",
++  "dependencies": {"@tanstack/react-query": "^5.90.0", "maplibre-gl": "^5.9.0", "react": "^19.2.0"},
++  "devDependencies": {"babel-plugin-react-compiler": "^1.0.0"}
++}
+diff --git a/src/design-system/tabs.tsx b/src/design-system/tabs.tsx
+new file mode 100644
+index 0000000..3f69cc3
+--- /dev/null
++++ b/src/design-system/tabs.tsx
+@@ -0,0 +1,46 @@
++import {createContext, use, useState, type ReactNode} from 'react'
++
++interface TabsValue {
++  state: {active: string}
++  actions: {select: (value: string) => void}
++}
++
++const TabsContext = createContext<TabsValue | null>(null)
++
++function useTabs() {
++  const value = use(TabsContext)
++  if (!value) throw new Error('A Tabs part must be inside Tabs.Root.')
++  return value
++}
++
++function TabsRoot({defaultValue, children}: {defaultValue: string; children: ReactNode}) {
++  const [active, setActive] = useState(defaultValue)
++  return <TabsContext value={{state: {active}, actions: {select: setActive}}}>{children}</TabsContext>
++}
++
++function TabsList({children}: {children: ReactNode}) {
++  return <div role="tablist">{children}</div>
++}
++
++function TabsTab({value, children}: {value: string; children: ReactNode}) {
++  const {state, actions} = useTabs()
++  return (
++    <button
++      type="button"
++      role="tab"
++      aria-selected={state.active === value}
++      onClick={() => actions.select(value)}
++    >
++      {children}
++    </button>
++  )
++}
++
++function TabsPanel({value, children}: {value: string; children: ReactNode}) {
++  const {state} = useTabs()
++  if (state.active !== value) return null
++  return <div role="tabpanel">{children}</div>
++}
++
++/** Tabs that every shop app shares, built from the parts each page arranges. */
++export const Tabs = {Root: TabsRoot, List: TabsList, Tab: TabsTab, Panel: TabsPanel}
+diff --git a/src/lib/guards.ts b/src/lib/guards.ts
+new file mode 100644
+index 0000000..8ebb3db
+--- /dev/null
++++ b/src/lib/guards.ts
+@@ -0,0 +1,4 @@
++/** Narrows an unknown value to a record, so a parser can read its fields. */
++export function isRecord(value: unknown): value is Record<string, unknown> {
++  return typeof value === 'object' && value !== null && !Array.isArray(value)
++}
+diff --git a/src/lib/http.ts b/src/lib/http.ts
+new file mode 100644
+index 0000000..e3d397c
+--- /dev/null
++++ b/src/lib/http.ts
+@@ -0,0 +1,7 @@
++/** Reads JSON from the shop API as unknown, so a parser must check it before use. */
++export async function getJson(path: string): Promise<unknown> {
++  const response = await fetch(`/api${path}`)
++  if (!response.ok) throw new Error(`GET ${path} failed with ${response.status}`)
++  const body: unknown = await response.json()
++  return body
++}
+diff --git a/src/lib/money.ts b/src/lib/money.ts
+new file mode 100644
+index 0000000..f681e5b
+--- /dev/null
++++ b/src/lib/money.ts
+@@ -0,0 +1,4 @@
++/** Formats integer cents as US dollars, the only currency the shop sells in. */
++export function formatCents(cents: number) {
++  return `$${(cents / 100).toFixed(2)}`
++}
+diff --git a/src/lib/use-online.ts b/src/lib/use-online.ts
+new file mode 100644
+index 0000000..84cc336
+--- /dev/null
++++ b/src/lib/use-online.ts
+@@ -0,0 +1,19 @@
++import {useSyncExternalStore} from 'react'
++
++function subscribe(onChange: () => void) {
++  window.addEventListener('online', onChange)
++  window.addEventListener('offline', onChange)
++  return () => {
++    window.removeEventListener('online', onChange)
++    window.removeEventListener('offline', onChange)
++  }
++}
++
++function getSnapshot() {
++  return navigator.onLine
++}
++
++/** Whether the browser is online; the server render assumes it is. */
++export function useOnline() {
++  return useSyncExternalStore(subscribe, getSnapshot, () => true)
++}
+diff --git a/src/modules/cart/cart-context.tsx b/src/modules/cart/cart-context.tsx
+new file mode 100644
+index 0000000..72f3946
+--- /dev/null
++++ b/src/modules/cart/cart-context.tsx
+@@ -0,0 +1,19 @@
++import {createContext, use} from 'react'
++
++import type {CartLine} from './cart-store'
++
++interface CartValue {
++  state: {lines: readonly CartLine[]; totalCents: number}
++  actions: {remove: (sku: string) => void}
++  meta: {listId: string}
++}
++
++/** The cart that the cart parts read, whatever feeds it. */
++export const CartContext = createContext<CartValue | null>(null)
++
++/** The nearest cart, or an error that names the provider a misplaced part needs. */
++export function useCart() {
++  const value = use(CartContext)
++  if (!value) throw new Error('A cart part must be inside CartProvider.')
++  return value
++}
+diff --git a/src/modules/cart/cart-panel.tsx b/src/modules/cart/cart-panel.tsx
+new file mode 100644
+index 0000000..9e7691a
+--- /dev/null
++++ b/src/modules/cart/cart-panel.tsx
+@@ -0,0 +1,24 @@
++import {CartItems, CartTotal} from './cart-parts'
++import {CartProvider} from './cart-provider'
++
++/** The full cart on the cart tab. */
++export function CartPanel() {
++  return (
++    <CartProvider>
++      <section aria-label="Cart">
++        <h2>Cart</h2>
++        <CartItems />
++        <CartTotal />
++      </section>
++    </CartProvider>
++  )
++}
++
++/** The cart total in the page header, which shares the store with the full cart. */
++export function CartSummary() {
++  return (
++    <CartProvider>
++      <CartTotal />
++    </CartProvider>
++  )
++}
+diff --git a/src/modules/cart/cart-parts.tsx b/src/modules/cart/cart-parts.tsx
+new file mode 100644
+index 0000000..29cd282
+--- /dev/null
++++ b/src/modules/cart/cart-parts.tsx
+@@ -0,0 +1,26 @@
++import {formatCents} from '../../lib/money'
++import {useCart} from './cart-context'
++
++/** The cart lines, each with its remove button. */
++export function CartItems() {
++  const {state, actions, meta} = useCart()
++  if (state.lines.length === 0) return <p>Your cart is empty.</p>
++  return (
++    <ul id={meta.listId}>
++      {state.lines.map(line => (
++        <li key={line.sku}>
++          {line.name} x {line.quantity}
++          <button type="button" onClick={() => actions.remove(line.sku)}>
++            Remove
++          </button>
++        </li>
++      ))}
++    </ul>
++  )
++}
++
++/** The cart total, which points at the lines it sums. */
++export function CartTotal() {
++  const {state, meta} = useCart()
++  return <p aria-describedby={meta.listId}>Total: {formatCents(state.totalCents)}</p>
++}
+diff --git a/src/modules/cart/cart-provider.tsx b/src/modules/cart/cart-provider.tsx
+new file mode 100644
+index 0000000..cbf8d18
+--- /dev/null
++++ b/src/modules/cart/cart-provider.tsx
+@@ -0,0 +1,22 @@
++import {useId, useSyncExternalStore, type ReactNode} from 'react'
++
++import {CartContext} from './cart-context'
++import {cartStore} from './cart-store'
++
++/** The only reader of the cart store; the parts see the context alone. */
++export function CartProvider({children}: {children: ReactNode}) {
++  const lines = useSyncExternalStore(cartStore.subscribe, cartStore.getSnapshot)
++  const listId = useId()
++  const totalCents = lines.reduce((sum, line) => sum + line.priceCents * line.quantity, 0)
++  return (
++    <CartContext
++      value={{
++        state: {lines, totalCents},
++        actions: {remove: sku => cartStore.remove(sku)},
++        meta: {listId},
++      }}
++    >
++      {children}
++    </CartContext>
++  )
++}
+diff --git a/src/modules/cart/cart-store.ts b/src/modules/cart/cart-store.ts
+new file mode 100644
+index 0000000..4d87caa
+--- /dev/null
++++ b/src/modules/cart/cart-store.ts
+@@ -0,0 +1,44 @@
++import type {Product} from '../catalog/main'
++
++/** One product in the cart, with the price it had when the shopper added it. */
++export interface CartLine {
++  sku: string
++  name: string
++  priceCents: number
++  quantity: number
++}
++
++let lines: readonly CartLine[] = []
++const listeners = new Set<() => void>()
++
++function emit(next: readonly CartLine[]) {
++  lines = next
++  for (const listener of listeners) listener()
++}
++
++function subscribe(listener: () => void) {
++  listeners.add(listener)
++  return () => {
++    listeners.delete(listener)
++  }
++}
++
++function getSnapshot() {
++  return lines
++}
++
++function add(product: Product) {
++  const existing = lines.find(line => line.sku === product.id)
++  if (existing) {
++    emit(lines.map(line => (line === existing ? {...line, quantity: line.quantity + 1} : line)))
++    return
++  }
++  emit([...lines, {sku: product.id, name: product.name, priceCents: product.priceCents, quantity: 1}])
++}
++
++function remove(sku: string) {
++  emit(lines.filter(line => line.sku !== sku))
++}
++
++/** The cart outside React, so the header and the cart page read the same lines. */
++export const cartStore = {subscribe, getSnapshot, add, remove}
+diff --git a/src/modules/cart/main.ts b/src/modules/cart/main.ts
+new file mode 100644
+index 0000000..593fe28
+--- /dev/null
++++ b/src/modules/cart/main.ts
+@@ -0,0 +1,5 @@
++import {CartPanel, CartSummary} from './cart-panel'
++import {cartStore} from './cart-store'
++
++/** The shopping cart: the full panel, the header summary, and adding a product. */
++export const Cart = {Panel: CartPanel, Summary: CartSummary, add: cartStore.add}
+diff --git a/src/modules/catalog/list-products.ts b/src/modules/catalog/list-products.ts
+new file mode 100644
+index 0000000..d81b05a
+--- /dev/null
++++ b/src/modules/catalog/list-products.ts
+@@ -0,0 +1,9 @@
++import {getJson} from '../../lib/http'
++import {parseProduct, type Product} from './product'
++
++/** Every product the shop sells, checked one by one. */
++export async function listProducts(): Promise<Product[]> {
++  const body = await getJson('/products')
++  if (!Array.isArray(body)) throw new Error('The API sent the products in an unknown shape.')
++  return body.map(parseProduct)
++}
+diff --git a/src/modules/catalog/main.ts b/src/modules/catalog/main.ts
+new file mode 100644
+index 0000000..6488679
+--- /dev/null
++++ b/src/modules/catalog/main.ts
+@@ -0,0 +1,7 @@
++import {listProducts} from './list-products'
++import {ProductList} from './product-list'
++
++export type {Product} from './product'
++
++/** Loads the products and shows them as a searchable grid. */
++export const Catalog = {list: listProducts, List: ProductList}
+diff --git a/src/modules/catalog/product-card.tsx b/src/modules/catalog/product-card.tsx
+new file mode 100644
+index 0000000..9e21ea3
+--- /dev/null
++++ b/src/modules/catalog/product-card.tsx
+@@ -0,0 +1,17 @@
++import {formatCents} from '../../lib/money'
++import {Cart} from '../cart/main'
++import type {Product} from './product'
++
++/** One product tile, with the button that adds it to the cart. */
++export function ProductCard({product}: {product: Product}) {
++  return (
++    <article>
++      <h3>{product.name}</h3>
++      <p>{product.description}</p>
++      <p>{formatCents(product.priceCents)}</p>
++      <button type="button" onClick={() => Cart.add(product)}>
++        Add to cart
++      </button>
++    </article>
++  )
++}
+diff --git a/src/modules/catalog/product-list.tsx b/src/modules/catalog/product-list.tsx
+new file mode 100644
+index 0000000..053f5e1
+--- /dev/null
++++ b/src/modules/catalog/product-list.tsx
+@@ -0,0 +1,29 @@
++import {useState} from 'react'
++
++import type {Product} from './product'
++import {ProductCard} from './product-card'
++
++/** The product grid, filtered by the name the shopper types. */
++export function ProductList({products}: {products: Product[]}) {
++  const [query, setQuery] = useState('')
++  const visible = products.filter(product =>
++    product.name.toLowerCase().includes(query.trim().toLowerCase())
++  )
++  return (
++    <section>
++      <input
++        type="search"
++        placeholder="Search products"
++        value={query}
++        onChange={event => setQuery(event.target.value)}
++      />
++      <ul>
++        {visible.map(product => (
++          <li key={product.id}>
++            <ProductCard product={product} />
++          </li>
++        ))}
++      </ul>
++    </section>
++  )
++}
+diff --git a/src/modules/catalog/product.ts b/src/modules/catalog/product.ts
+new file mode 100644
+index 0000000..5b211be
+--- /dev/null
++++ b/src/modules/catalog/product.ts
+@@ -0,0 +1,23 @@
++import {isRecord} from '../../lib/guards'
++
++/** A product as the shop sells it, with its price in integer cents. */
++export interface Product {
++  id: string
++  name: string
++  description: string
++  priceCents: number
++}
++
++/** Checks one API record, so a renamed field fails here and not in a component. */
++export function parseProduct(value: unknown): Product {
++  if (
++    !isRecord(value) ||
++    typeof value.id !== 'string' ||
++    typeof value.name !== 'string' ||
++    typeof value.description !== 'string' ||
++    typeof value.priceCents !== 'number'
++  ) {
++    throw new Error('The API sent a product in an unknown shape.')
++  }
++  return {id: value.id, name: value.name, description: value.description, priceCents: value.priceCents}
++}
+diff --git a/src/routes/shop.tsx b/src/routes/shop.tsx
+new file mode 100644
+index 0000000..9fa4bad
+--- /dev/null
++++ b/src/routes/shop.tsx
+@@ -0,0 +1,33 @@
++import {useSuspenseQuery} from '@tanstack/react-query'
++
++import {Tabs} from '../design-system/tabs'
++import {useOnline} from '../lib/use-online'
++import {Cart} from '../modules/cart/main'
++import {Catalog} from '../modules/catalog/main'
++
++/** The shop page: the catalog and the cart, in tabs. */
++export function ShopPage() {
++  const {data: products} = useSuspenseQuery({queryKey: ['products'], queryFn: Catalog.list})
++  const online = useOnline()
++  return (
++    <main>
++      <header>
++        <h1>Shop</h1>
++        <Cart.Summary />
++      </header>
++      {online ? null : <p role="status">You are offline. Prices may be out of date.</p>}
++      <Tabs.Root defaultValue="products">
++        <Tabs.List>
++          <Tabs.Tab value="products">Products</Tabs.Tab>
++          <Tabs.Tab value="cart">Cart</Tabs.Tab>
++        </Tabs.List>
++        <Tabs.Panel value="products">
++          <Catalog.List products={products} />
++        </Tabs.Panel>
++        <Tabs.Panel value="cart">
++          <Cart.Panel />
++        </Tabs.Panel>
++      </Tabs.Root>
++    </main>
++  )
++}

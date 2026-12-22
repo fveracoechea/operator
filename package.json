@@ -1,11 +1,158 @@
 {
-  "name": "@fveracoechea/operator",
-  "version": "3.2.0",
-  "private": true,
-  "license": "MIT",
+  "name": "@terzo-ai/jarvis",
+  "version": "3.0.0",
+  "description": "Centralized utilities, scripts, and agent skills for the Terzo Frontend team",
+  "private": false,
   "type": "module",
-  "engines": {
-    "bun": ">=1.4.0"
+  "author": "Terzo AI",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/terzo-ai/jarvis.git"
   },
-  "packageManager": "bun@1.4.4"
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "restricted"
+  },
+  "reviewed-oxlint-version": "1.96.0",
+  "jarvis": {
+    "structure": {
+      "exempt": [
+        "repos/**",
+        "src/cli.test.ts",
+        "src/opencode-server.agents.test.ts",
+        "src/opencode-server.checks.test.ts",
+        "src/opencode-server.policies.test.ts",
+        "src/opencode-server.publish-review.test.ts",
+        "src/opencode-server.setup.test.ts",
+        "src/opencode-server.test.ts",
+        "src/opencode-server.workflows.test.ts",
+        "src/oxfmt.test.ts",
+        "src/oxlint.test.ts",
+        "tooling/adr-review-action.test.ts",
+        "tooling/agent-review-jobs.test.ts",
+        "tooling/agent-review-release.test.ts",
+        "tooling/agent-review-scripts.test.ts",
+        "tooling/agent-review-workflows.test.ts",
+        "tooling/contract/*.test.ts",
+        "tooling/effect-version.test.ts",
+        "tooling/github-yaml.test.ts",
+        "tooling/import-meta-climbs.test.ts",
+        "tooling/opencode-plugin/*.test.ts",
+        "tooling/repos-ignored.test.ts",
+        "tooling/structure-exempt.test.ts",
+        "tooling/sync-skills-action.test.ts"
+      ]
+    },
+    "mutate": {
+      "ignore": [
+        "repos/**"
+      ]
+    },
+    "codeStyle": {
+      "ignore": [
+        "react-best-practices",
+        "react-composition",
+        "tanstack-tools"
+      ]
+    }
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "bun",
+      "onFail": "error"
+    }
+  },
+  "bin": {
+    "jarvis": "./src/bin.ts"
+  },
+  "exports": {
+    "./server": {
+      "types": "./src/opencode-server.ts",
+      "default": "./src/opencode-server.ts"
+    },
+    "./opencode": {
+      "types": "./src/opencode-server.ts",
+      "default": "./src/opencode-server.ts"
+    },
+    "./oxfmt": {
+      "types": "./src/oxfmt.ts",
+      "default": "./src/oxfmt.ts"
+    },
+    "./oxlint": {
+      "types": "./src/oxlint.ts",
+      "default": "./src/oxlint.ts"
+    },
+    "./oxlint-plugin": {
+      "types": "./src/oxlint-plugin.ts",
+      "default": "./src/oxlint-plugin.ts"
+    }
+  },
+  "files": [
+    "opencode/agents",
+    "src",
+    "!src/**/*.test.ts",
+    "!src/**/fixtures/**",
+    "!src/lib/effect-test.ts",
+    "!src/lib/git-test.ts",
+    "!src/lib/opencode-test.ts",
+    "skills/tooling/*/SKILL.md",
+    "skills/frontend/*/SKILL.md",
+    "release.lock"
+  ],
+  "lint-staged": {
+    "*.{ts,tsx,js,jsx,mjs,cjs}": [
+      "bun --bun effect-tsgo oxlint --type-aware -c oxlint.config.ts --fix --no-error-on-unmatched-pattern",
+      "bun --bun oxfmt --config oxfmt.config.ts --no-error-on-unmatched-pattern"
+    ],
+    "*.{json,jsonc,css,md}": [
+      "bun --bun oxfmt --config oxfmt.config.ts --no-error-on-unmatched-pattern"
+    ]
+  },
+  "scripts": {
+    "prepack": "cp bun.lock release.lock",
+    "lint": "effect-tsgo oxlint --type-aware -c oxlint.config.ts --no-error-on-unmatched-pattern",
+    "lint:fix": "effect-tsgo oxlint --type-aware -c oxlint.config.ts --fix --fix-suggestions --no-error-on-unmatched-pattern",
+    "lint:drift": "bun run src/cli.ts lint-drift",
+    "lint:rule-changes": "bun run src/cli.ts lint-rule-changes",
+    "fmt": "oxfmt --config oxfmt.config.ts .",
+    "fmt:check": "oxfmt --config oxfmt.config.ts --check .",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p src",
+    "sync:skills": "bun run tooling/sync-skills.ts",
+    "lint:skills": "bun run tooling/lint-skills.ts",
+    "link:skills": "bun run tooling/link-skills.ts",
+    "test": "bun test --parallel=4 --timeout=30000 --pass-with-no-tests",
+    "changeset": "changeset",
+    "check:changeset": "bun run tooling/check-changeset.ts",
+    "check:discovery": "bun run tooling/check-discovery.ts",
+    "check:code-style": "bun run src/cli.ts code-style",
+    "check:structure": "bun run src/cli.ts structure",
+    "release:version": "changeset version",
+    "release:publish": "bun publish",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^3.0.3",
+    "@effect/tsgo": "0.76.2",
+    "@opencode/ai": "2.5.1",
+    "@opencode/core": "2.5.1",
+    "@opencode/plugin": "2.5.1",
+    "@oxlint/plugins": "1.96.0",
+    "@types/bun": "1.4.4",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.0",
+    "oxfmt": "^0.75.0",
+    "oxlint": "1.96.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.301",
+    "@effect/platform-bun": "4.1.0",
+    "@opencode/sdk": "2.5.1",
+    "@stryker-mutator/api": "10.1.1",
+    "@stryker-mutator/core": "10.1.1",
+    "effect": "4.1.0",
+    "minimatch": "10.2.6"
+  }
 }

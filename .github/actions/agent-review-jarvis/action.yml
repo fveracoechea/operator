@@ -1,0 +1,45 @@
+name: Agent review jarvis
+description: Install one published jarvis release for an agent review job, from GitHub Packages or from its release tag, and refuse any other version. Called only by the agent review workflows.
+
+inputs:
+  version:
+    description: 'The jarvis release, such as 3.0.0. Empty installs the release of the jarvis this action runs from, which the plan job records for every later job.'
+    required: false
+    default: ''
+  from:
+    description: "registry installs the package from GitHub Packages, with a token that reads packages. tag installs the tree of the release's tag, v<version>, with a token that reads terzo-ai/jarvis."
+    required: true
+  token:
+    description: 'The token for the registry or for terzo-ai/jarvis.'
+    required: true
+
+outputs:
+  root:
+    description: 'The folder of the installed release.'
+    value: ${{ steps.install.outputs.root }}
+  version:
+    description: 'The installed release.'
+    value: ${{ steps.install.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    # The runner unpacks the whole jarvis repo beside this file (ADR 0013), so
+    # its .bun-version and package.json are on disk with no checkout.
+    - id: action
+      shell: bash
+      run: echo "root=$(cd "$GITHUB_ACTION_PATH/../../.." && pwd)" >>"$GITHUB_OUTPUT"
+
+    - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      with:
+        bun-version-file: ${{ steps.action.outputs.root }}/.bun-version
+
+    - id: install
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        FROM: ${{ inputs.from }}
+        TOKEN: ${{ inputs.token }}
+        ACTION_ROOT: ${{ steps.action.outputs.root }}
+        DEST: ${{ runner.temp }}/jarvis-release
+      run: bash "$GITHUB_ACTION_PATH/install.sh"

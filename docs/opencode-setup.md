@@ -1,0 +1,114 @@
+# Recommended OpenCode setup
+
+The setup that gives OpenCode the same guardrails as Claude Code, for jarvis and for a Consumer Project.
+It has two parts: the jarvis Plugin for the Policies, and OpenCode's own `formatter` config for formatting.
+
+## The whole `opencode.json`
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["@terzo-ai/jarvis@<released-version>"],
+  "formatter": {
+    "oxfmt": {
+      "command": [
+        "bun",
+        "--bun",
+        "oxfmt",
+        "--no-error-on-unmatched-pattern",
+        "$FILE"
+      ],
+      "extensions": [
+        ".ts",
+        ".tsx",
+        ".mts",
+        ".cts",
+        ".js",
+        ".jsx",
+        ".mjs",
+        ".cjs",
+        ".json",
+        ".jsonc",
+        ".css",
+        ".md"
+      ]
+    }
+  }
+}
+```
+
+It needs jarvis 3.0.0 or later.
+On 2.x the Plugin still formats each written file itself, so with this `formatter` entry a file is formatted twice.
+
+Quit and restart OpenCode after you change it.
+
+Jarvis itself commits the `formatter` part as its root `opencode.json`, and loads the Plugin from source through `.opencode/plugins/jarvis.ts` instead of a `plugins` entry.
+
+## 1. Install the Plugin
+
+The Plugin applies the Policies: `block-prettier`, `bun-only`, `bun-run-test`, `adr-gate`, `structure` and `code-style`.
+Name it in the `plugins` array at an exact released version, so OpenCode does not install the newest release on its own.
+OpenCode installs the package into its own cache with the npm configuration of your machine, so it needs the registry access in `~/.npmrc` from the root README.
+
+The README section [The OpenCode plugin](../README.md#the-opencode-plugin) has the supported OpenCode version, the `options.disable` list, and the shim file alternative.
+
+The Plugin does not format.
+Formatting is OpenCode's own job, through the `formatter` config below.
+
+## 2. Turn on the formatter
+
+OpenCode formats a written file only when a config file sets `formatter`.
+The entry above runs the project's own oxfmt on each file an edit tool wrote, with the project's `oxfmt.config.ts`.
+
+The project needs oxfmt as a dev dependency and an oxfmt config, for example the shared one from the root README section [Use the formatter config](../README.md#use-the-formatter-config):
+
+```sh
+bun add -d oxfmt @terzo-ai/jarvis
+```
+
+### Why `bun --bun`
+
+OpenCode's built-in `oxfmt` entry runs the `oxfmt` binary through its `#!/usr/bin/env node` shebang.
+Node refuses to strip types from a file in `node_modules`, so it cannot load the shared TypeScript config, and every run fails (ADR 0016).
+`bun --bun oxfmt` runs the same binary under Bun, which loads it.
+
+`--no-error-on-unmatched-pattern` makes a file that the config ignores a quiet no-op, not a failed run.
+
+### Keep `extensions` in step with the config
+
+OpenCode runs the entry only on a file whose extension is in `extensions`.
+Add an extension when the project formats a new file type, and remove one that the project does not format.
+
+## 3. What the agent no longer reads
+
+OpenCode only logs a failed formatter run.
+A file that oxfmt cannot parse, for example one with a syntax error, is left as written, and the agent is not told.
+Under Claude Code, the `format-on-save` Hook hands that failure to the agent, so this is the one gap between the two agents.
+
+The `structure` and `code-style` findings still reach the agent in the tool output.
+A syntax error still fails the project's typecheck, lint and format check, so the agent finds it when it runs them before it reports the work done.
+
+## Moving from `format-on-save`
+
+Before 3.0.0, the Plugin ran oxfmt after each edit itself, as the `format-on-save` Policy.
+That Policy is gone, so add the `formatter` entry above, or OpenCode stops formatting.
+
+`options.disable` still accepts `format-on-save`, so a list that names it keeps turning off the other names in it.
+The Plugin logs one info line about it, and the name can be removed.
+
+A formatter does not stop an agent from running `npx prettier` in the shell, so keep `block-prettier` on.
+
+## Claude Agent
+
+The jarvis agents you select in OpenCode run on your Claude subscription, through OpenCode's Claude Agent provider, which runs Claude Code on your login.
+Connect it once:
+
+```sh
+claude auth login
+opencode auth login claude-agent
+```
+
+It needs Claude Code 2.1.248 or later.
+To run them on an Anthropic API key instead, start OpenCode with `JARVIS_MODEL_SOURCE=api-key`.
+
+`jarvis workflow` and the jarvis Workflow tools need none of this: they connect Claude Agent in their own host and need only `claude auth login`.

@@ -1,11 +1,31 @@
-node_modules/
-packages/*/dist/
-.mutation-*/
-module-boundary-probe-*.ts
-src/modules/module-boundary-probe-*
+node_modules
+.DS_Store
 
-# Legacy state stays ignored until the person finishes it with the old release.
-/.operator/
+# The skills CLI drops any skill that is both inside an agent directory and
+# named in this lockfile, so a committed `skills-lock.json` makes
+# `skills add terzo-ai/jarvis` report "No skills found" (#15, #17).
+# Jarvis publishes skills, it does not consume them, so this file never returns.
+#
+# `.claude/skills` and `.agents/skills` are NOT ignored: the per-skill symlinks
+# under them are committed on purpose, because jarvis dogfoods its own skills.
+skills-lock.json
+
+*.local
+.env
+.env.*
+!.env.example
+.idea/
+.claude/settings.local.json
+.claude/worktrees
+
+# Written by the Release job so `bun publish` can authenticate to GitHub
+# Packages. A developer keeps their own credentials in ~/.npmrc instead, which
+# Bun also reads (#27).
+.npmrc
+
+# The copy of bun.lock that `prepack` writes for the package, since
+# `bun publish` leaves a root bun.lock out.
+release.lock
 
 # Nix build links.
 /result
