@@ -475,14 +475,15 @@ OpenCode does not read `.claude/settings.json`, so the Claude Hooks do not run t
 The package is also an OpenCode plugin with the same policies, except formatting.
 OpenCode formats through its own `formatter` config, and [docs/opencode-setup.md](docs/opencode-setup.md) has the recommended setup, the plugin and the formatter entry together.
 
-| Policy           | What OpenCode does                                                                   |
-| ---------------- | ------------------------------------------------------------------------------------ |
-| `block-prettier` | Rejects a shell command whose program is Prettier.                                   |
-| `bun-only`       | Rejects npm, npx, pnpm, pnpx, yarn and corepack, naming the Bun alternative.         |
-| `bun-run-test`   | Rejects a bare `bun test` when `package.json` has a `test` script.                   |
-| `adr-gate`       | Rejects an edit under `docs/adr/` until the `adr` skill has loaded in that session.  |
-| `structure`      | Adds the `operator structure` findings for each file an edit changed to its output.  |
-| `code-style`     | Adds the `operator code-style` findings for an edited router or topic to its output. |
+| Policy              | What OpenCode does                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------ |
+| `block-prettier`    | Rejects a shell command whose program is Prettier.                                   |
+| `bun-only`          | Rejects npm, npx, pnpm, pnpx, yarn and corepack, naming the Bun alternative.         |
+| `bun-run-test`      | Rejects a bare `bun test` when `package.json` has a `test` script.                   |
+| `no-co-authored-by` | Rejects a `git commit` whose message carries a Co-authored-by trailer.               |
+| `adr-gate`          | Rejects an edit under `docs/adr/` until the `adr` skill has loaded in that session.  |
+| `structure`         | Adds the `operator structure` findings for each file an edit changed to its output.  |
+| `code-style`        | Adds the `operator code-style` findings for an edited router or topic to its output. |
 
 The plugin also adds operator's Domain-specific Agents and one tool per Workflow:
 

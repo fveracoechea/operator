@@ -46,7 +46,7 @@ Operator itself commits the `formatter` part as its root `opencode.json`, and lo
 
 ## 1. Install the Plugin
 
-The Plugin applies the Policies: `block-prettier`, `bun-only`, `bun-run-test`, `adr-gate`, `structure` and `code-style`.
+The Plugin applies the Policies: `block-prettier`, `bun-only`, `bun-run-test`, `no-co-authored-by`, `adr-gate`, `structure` and `code-style`.
 Name it in the `plugins` array at an exact released version, so OpenCode does not install the newest release on its own.
 OpenCode installs the package into its own cache with the npm configuration of your machine, so it needs the registry access in `~/.npmrc` from the root README.
 

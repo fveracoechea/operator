@@ -67,6 +67,26 @@ describe('the shell Policies, in permission evaluation', () => {
       }),
     }))
 
+  test('a commit whose message carries a Co-authored-by trailer is denied, also when an earlier part of the command writes the message file, and a clean commit runs', async () =>
+    EffectTest.runLive({
+      effect: Effect.gen(function* () {
+        const trailer = 'Co-authored-by: Claude <noreply@anthropic.com>'
+        const got = yield* outcomes({
+          calls: [
+            shell(
+              `git commit -m "$(cat <<'EOF'\nfix: x\n\n${trailer}\nEOF\n)"`
+            ),
+            shell(
+              `cat > message.txt <<'EOF'\nfix: x\n\n${trailer}\nEOF\ngit commit -F message.txt`
+            ),
+            shell('git commit -m "fix: x" || true'),
+          ],
+        })
+        expect(verdicts(got)).toEqual(['failed', 'failed', 'ran'])
+        expect(reasons(got)).toContain('Remove every Co-authored-by line')
+      }),
+    }))
+
   test("a bare bun test is denied, naming the project's test script, and bun run test runs", async () =>
     EffectTest.runLive({
       effect: Effect.gen(function* () {
@@ -221,7 +241,7 @@ describe('options.disable', () => {
         expect(verdicts(ran.outcomes)).toEqual(['failed'])
         expect(operatorLogs().map(entry => entry.level)).toEqual(['Warn'])
         expect(operatorLogs()[0]?.message).toContain(
-          'operator: options.disable must be an array of block-prettier, bun-only, bun-run-test, adr-gate, structure, code-style; got '
+          'operator: options.disable must be an array of block-prettier, bun-only, bun-run-test, no-co-authored-by, adr-gate, structure, code-style; got '
         )
       }),
     })

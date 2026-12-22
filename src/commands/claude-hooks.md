@@ -31,6 +31,12 @@ When the `test` script passes `bun test` a path root, such as `bun test .`, the 
 The reason then names `bun run test:file <file>` when `package.json` publishes a `test:file` script with no root, and otherwise says to drop the root, which `operator structure` reports as `test-script-no-roots`.
 Matcher: `Bash` on `PreToolUse`.
 
+**`no-co-authored-by`**: denies a `git commit` whose message carries a Co-authored-by trailer, and tells the agent to remove the trailer and commit again.
+It reads the whole command text, so a `-m` value, a heredoc, a `--trailer` value, or a message file or variable written earlier in the command counts, and each `-F` or `--file` after the commit, resolved against the project root.
+A commit that only mentions Co-authored-by, without a colon, passes, and so do `--no-edit`, an editor message and `git commit-tree`.
+A message the command text does not show, such as a file an earlier Bash call wrote, can still slip through.
+Matcher: `Bash` on `PreToolUse`.
+
 **`adr-gate`**: denies a `Write`, `Edit`, `MultiEdit` or `NotebookEdit` under `docs/adr/` unless the `adr` skill ran in the same session.
 The Hook records the skill run as a marker file named by the session id under `$XDG_STATE_HOME/operator/adr-gate/`, by default `~/.local/state/operator/adr-gate/`, and removes it on `SessionEnd`.
 The directory is owner-only, never the shared OS temp directory, so no other local user can plant or read a marker.

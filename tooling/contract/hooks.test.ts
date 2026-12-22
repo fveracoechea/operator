@@ -24,11 +24,15 @@ interface Wiring {
   matcher?: string
 }
 
-/** The seven Hooks in `claude-hooks list` order, with their frozen wiring. */
+/** The eight Hooks in `claude-hooks list` order, with their frozen wiring. */
 const HOOKS: {name: string; wiring: Wiring[]}[] = [
   {name: 'block-prettier', wiring: [{event: 'PreToolUse', matcher: 'Bash'}]},
   {name: 'bun-only', wiring: [{event: 'PreToolUse', matcher: 'Bash'}]},
   {name: 'bun-run-test', wiring: [{event: 'PreToolUse', matcher: 'Bash'}]},
+  {
+    name: 'no-co-authored-by',
+    wiring: [{event: 'PreToolUse', matcher: 'Bash'}],
+  },
   {
     name: 'adr-gate',
     wiring: [
@@ -124,6 +128,19 @@ const CASES: HookCase[] = [
     decision: 'allow',
   },
   {
+    hook: 'no-co-authored-by',
+    input: 'a commit whose message file carries a Co-authored-by trailer',
+    files: {'message.txt': 'fix: x\n\nCo-authored-by: A <a@b.c>\n'},
+    event: () => bash('git commit -F message.txt'),
+    decision: 'deny',
+  },
+  {
+    hook: 'no-co-authored-by',
+    input: 'a commit with no trailer',
+    event: () => bash('git commit -m "fix: x"'),
+    decision: 'allow',
+  },
+  {
     hook: 'adr-gate',
     input: 'an edit under docs/adr',
     files: {'docs/adr/0001-old.md': '# ADR\n'},
@@ -210,7 +227,7 @@ describe('claude-hooks list', () => {
       })
   }
 
-  test('names the seven Hooks in order, each with a summary', async () => {
+  test('names the eight Hooks in order, each with a summary', async () => {
     const blocks = await listed()
     expect(blocks.map(block => block.name)).toEqual(HOOKS.map(h => h.name))
     for (const {summary} of blocks) expect(summary).toMatch(/^ {2}\S/)

@@ -20,6 +20,8 @@ import {operator, project, repo, runHook} from './fixtures/operator.ts'
 
 type Input = {command: string} | {write: string; content?: string}
 
+const TRAILER = 'Co-authored-by: Claude <noreply@anthropic.com>'
+
 interface Row {
   policy: string
   input: Input
@@ -82,6 +84,32 @@ const ROWS: readonly Row[] = [
     plugin: 'allow',
   },
   {
+    policy: 'coAuthoredBy',
+    input: {command: `git commit -m "fix: x" -m "${TRAILER}"`},
+    hook: 'deny',
+    plugin: 'deny',
+  },
+  {
+    policy: 'coAuthoredBy',
+    input: {
+      command: `git commit -m "$(cat <<'EOF'\nfix: x\n\n${TRAILER}\nEOF\n)"`,
+    },
+    hook: 'deny',
+    plugin: 'deny',
+  },
+  {
+    policy: 'coAuthoredBy',
+    input: {command: 'git commit -F message.txt'},
+    hook: 'deny',
+    plugin: 'deny',
+  },
+  {
+    policy: 'coAuthoredBy',
+    input: {command: 'git commit -m "fix: x" || true'},
+    hook: 'allow',
+    plugin: 'allow',
+  },
+  {
     policy: 'adr',
     input: {write: 'docs/adr/0099-new.md'},
     hook: 'deny',
@@ -122,6 +150,7 @@ const SEED = {
     scripts: {test: 'echo ok'},
   }),
   'docs/adr/0001-old.md': '# ADR-0001: Old\n',
+  'message.txt': `fix: x\n\n${TRAILER}\n`,
 }
 
 const CLEAN = '# Notes\n'
@@ -250,6 +279,10 @@ describe('the Hook and Plugin parity table, Claude Code side', () => {
 const PLUGIN_POLICIES = {
   'block-prettier': {input: {command: 'prettier --check .'}, on: 'deny'},
   'bun-only': {input: {command: 'npm --version'}, on: 'deny'},
+  'no-co-authored-by': {
+    input: {command: 'git commit -F message.txt || true'},
+    on: 'deny',
+  },
   'adr-gate': {input: {write: 'docs/adr/0099-new.md'}, on: 'deny'},
   structure: {
     input: {write: 'src/parts/lonely.test.ts', content: 'export {}\n'},
