@@ -1,0 +1,79 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Authorize publication of this main commit
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  # The checks run inside this workflow, on this commit, so the publish job can depend on them.
+  quality:
+    name: Quality
+    uses: ./.github/workflows/quality.yml
+
+  smoke:
+    name: Release smoke
+    uses: ./.github/workflows/release-smoke.yml
+
+  prepare:
+    name: Prepare the version pull request
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      hasChangesets: ${{ steps.changesets.outputs.has-changesets }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      # Main pushes prepare the version PR but never authorize publication.
+      # A separate manual dispatch must authorize the main commit after its version PR merges.
+      # GitHub starts no pull_request workflow for a PR that GITHUB_TOKEN opens, so the version PR
+      # gets no Quality or Release smoke checks. Publication stays safe, because the publish job
+      # needs quality and smoke on the merged commit.
+      - id: changesets
+        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        with:
+          version-script: bun run release:version
+          commit-message: 'chore: version the Operator release'
+          pr-title: 'chore: version the Operator release'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  publish:
+    name: Publish the release
+    needs: [quality, smoke, prepare]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish == true && needs.prepare.outputs.hasChangesets == 'false'
+    runs-on: ubuntu-latest
+    # Two dispatches never publish at once, and a publication in progress is never cancelled.
+    concurrency:
+      group: release-publish
+      cancel-in-progress: false
+    permissions:
+      # The tag and the GitHub Release.
+      contents: write
+      # The JSR credential is short lived and issued to this job. No token is stored.
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      # JSR first, then the tag and its GitHub Release. A retry of this job sends only what JSR and
+      # the remote do not hold yet, so a version is never published twice.
+      - name: Publish what this release has not delivered
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bun run release publish --out dist
+      # Only a version JSR holds can be installed from it, so the live install runs right after
+      # the publication. It retries while JSR builds the npm tarball, 20 times 30 seconds apart.
+      - name: Install the published version from JSR and run its bin
+        timeout-minutes: 15
+        run: bun run release verify

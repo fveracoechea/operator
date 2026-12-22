@@ -1,23 +1,24 @@
 # The Operator release as a Nix package.
-# It builds the same artifact as the JSR release job, from the same commit and with the same
-# release record, and lays it out like Bun's global folder. See ADR-0007.
+# It installs the artifact that `bun run release stage` writes, the same tree JSR publishes, with
+# its runtime packages from the locked cache, and runs it on the pinned Bun.
 {
   lib,
   stdenv,
   stdenvNoCC,
   fetchurl,
   autoPatchelfHook,
+  runtimeShell,
   bun2nix,
   src,
-  commit,
-  sourceDateEpoch,
 }:
 let
   packageJson = lib.importJSON ../package.json;
-  bunVersion = lib.removePrefix "bun@" packageJson.packageManager;
+  bunVersion = lib.removeSuffix "\n" (builtins.readFile ../.bun-version);
+  bin = lib.removePrefix "./" packageJson.bin.operator;
+  release = "lib/operator/node_modules/${packageJson.name}";
 
-  # The official Bun archives at the version the release pins. A consumer's nixpkgs can carry an
-  # older Bun that the CLI refuses, so the package never takes Bun from nixpkgs.
+  # The official Bun archives at the version `.bun-version` pins. A consumer's nixpkgs can carry
+  # an older Bun, so the package never takes Bun from nixpkgs.
   # Each Bun update needs both hashes from the npm registry, and the build refuses a mismatch.
   bunArchives = {
     aarch64-darwin = {
@@ -31,8 +32,33 @@ let
   };
   archive = bunArchives.${stdenv.hostPlatform.system};
 
-  # Readiness needs every owned skill, so consumers link each name the release ships.
-  skills = lib.attrNames (lib.filterAttrs (_: type: type == "directory") (builtins.readDir ../skills));
+  # Every folder under skills/ that holds a SKILL.md, by its path there, since skills nest by
+  # category (`tooling/adr`, `vendor/mattpocock/tdd`). Consumers link each one by its name.
+  skillFolders =
+    folder:
+    lib.concatLists (
+      lib.mapAttrsToList (
+        name: type:
+        let
+          child = if folder == "" then name else "${folder}/${name}";
+        in
+        if type != "directory" then
+          [ ]
+        else if builtins.pathExists (../skills + "/${child}/SKILL.md") then
+          [ child ]
+        else
+          skillFolders child
+      ) (builtins.readDir (if folder == "" then ../skills else ../skills + "/${folder}"))
+    );
+  skillPaths = skillFolders "";
+  skills = map baseNameOf skillPaths;
+
+  # The Domain-specific Agents, one OpenCode agent file each.
+  agents = lib.attrNames (
+    lib.filterAttrs (name: type: type == "regular" && lib.hasSuffix ".md" name) (
+      builtins.readDir ../opencode/agents
+    )
+  );
 
   bun = stdenvNoCC.mkDerivation {
     pname = "bun";
@@ -65,15 +91,12 @@ stdenv.mkDerivation {
   ];
   bunDeps = bun2nix.fetchBunDeps { bunNix = ./bun.nix; };
 
-  # The artifact identity covers every byte, so nothing may rewrite the shebangs or strip files.
+  # The artifact is the bytes JSR publishes, so nothing may rewrite its shebangs or strip files.
   dontUseBunPatch = true;
   dontFixup = true;
   dontRunLifecycleScripts = true;
   dontUseBunBuild = true;
   dontUseBunCheck = true;
-
-  # The release job records the commit time as the build time, so both release records match.
-  SOURCE_DATE_EPOCH = sourceDateEpoch;
 
   buildPhase = ''
     runHook preBuild
@@ -82,7 +105,7 @@ stdenv.mkDerivation {
       echo "The build runs Bun $(bun --version), not the pinned ${bunVersion}." >&2
       exit 1
     fi
-    bun tools/release.ts build --out dist --commit ${commit}
+    bun tooling/release/main.ts stage --out dist
     # The runtime packages come from the same locked cache, without development packages.
     mkdir runtime
     cp package.json bun.lock runtime/
@@ -94,32 +117,47 @@ stdenv.mkDerivation {
   installPhase = ''
     runHook preInstall
     root=$out/lib/operator
-    release=$root/node_modules/@fveracoechea/operator
-    mkdir -p $root/node_modules/@fveracoechea $out/bin $out/share/skills/operator
+    mkdir -p $root/node_modules/$(dirname ${packageJson.name}) $out/bin \
+      $out/share/skills/operator $out/share/opencode/agents $out/share/opencode/plugins
     cp -R runtime/node_modules/. $root/node_modules/
-    cp -R dist $release
+    cp -R dist $out/${release}
+
     # One link per skill folder, in the nixpkgs agent-skills layout that consumers link from.
-    for skill in $release/skills/*/; do
-      name=$(basename "$skill")
-      ln -s ../../../lib/operator/node_modules/@fveracoechea/operator/skills/$name \
-        $out/share/skills/operator/$name
-    done
+    ${lib.concatMapStrings (path: ''
+      ln -s ../../../${release}/skills/${path} $out/share/skills/operator/${baseNameOf path}
+    '') skillPaths}
+
+    # One link per agent file, for the OpenCode agents folder.
+    ${lib.concatMapStrings (name: ''
+      ln -s ../../../${release}/opencode/agents/${name} $out/share/opencode/agents/${name}
+    '') agents}
+
     # OpenCode loads every file in its global plugins folder, so consumers link this one there.
-    mkdir -p $out/share/opencode/plugins
-    ln -s ../../../lib/operator/node_modules/@fveracoechea/operator/modules/opencode-plugin/plugin.ts \
-      $out/share/opencode/plugins/operator.ts
-    bun tools/release.ts launcher --root $root --bun ${bun}/bin/bun > $out/bin/operator
+    cat > $out/share/opencode/plugins/operator.ts <<EOF
+    // The operator OpenCode Plugin of this Nix package.
+    export {default} from '$out/${release}/src/opencode-server.ts'
+    EOF
+
+    cat > $out/bin/operator <<EOF
+    #!${runtimeShell}
+    exec ${bun}/bin/bun $out/${release}/${bin} "\$@"
+    EOF
     chmod 755 $out/bin/operator
     runHook postInstall
   '';
 
   passthru = {
-    inherit bun bunVersion skills;
-    release = "lib/operator/node_modules/@fveracoechea/operator";
+    inherit
+      bun
+      bunVersion
+      skills
+      agents
+      release
+      ;
   };
 
   meta = {
-    description = "Coordinate SuperAgents and WorkerAgents across projects on one device";
+    description = "Francisco's agent tooling: Workflows on OpenCode, Domain-specific Agents, Policies, skills and the deep-module Oxlint rules";
     license = lib.licenses.mit;
     mainProgram = "operator";
     platforms = builtins.attrNames bunArchives;

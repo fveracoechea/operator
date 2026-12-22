@@ -21,16 +21,6 @@ export async function pendingChangesets(): Promise<string[]> {
   return entries.filter(isChangesetFile).sort()
 }
 
-/** The version in the root manifest, which is the version to publish. */
-export async function packageVersion(): Promise<string> {
-  const manifest = await Bun.file(join(repoRoot, 'package.json')).json()
-
-  if (typeof manifest.version !== 'string')
-    throw new Error('package.json declares no version.')
-
-  return manifest.version
-}
-
 /**
  * The body of one version's changelog entry for the GitHub Release notes, which
  * runs to the next `## <version>` heading that Changesets writes and is empty

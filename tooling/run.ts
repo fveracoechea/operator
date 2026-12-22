@@ -38,14 +38,3 @@ export async function runOrThrow(command: string[]): Promise<string> {
 
   return result.stdout
 }
-
-/** Runs a command, streaming its output straight through to this process. */
-export async function runInherit(command: string[]): Promise<number> {
-  const child = Bun.spawn(command, {
-    cwd: repoRoot,
-    stdout: 'inherit',
-    stderr: 'inherit',
-  })
-
-  return await child.exited
-}
