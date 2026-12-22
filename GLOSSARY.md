@@ -196,6 +196,18 @@ What one agent session holds after the `adr` skill ran in it, which lets that se
 The `adr-gate` Hook keeps a Grant as a file named by the session id in the user's state folder, and the Plugin keeps it in memory.
 _Avoid_: permission, approval, unlock
 
+### Herdr
+
+**Herdr Plugin**:
+Operator's plugin for the Herdr terminal workspace manager: a manifest that ships with each Release, whose one event hook runs `operator herdr event` when Herdr creates a worktree, and which `operator herdr link` links.
+_Avoid_: Plugin (the OpenCode adapter), Hook (a Claude Code hook), integration
+
+**Worktree Preparation**:
+Readying a linked git worktree from the checkout that controls it, the main worktree of the same repo: it copies each env file git ignores there (`.env*`) that the worktree lacks, then runs `bun install --frozen-lockfile` when the worktree has a `bun.lock`.
+It fails open: a failure is logged and never fatal to Herdr.
+A linked worktree here is the developer's own, not a Workflow's Worktree.
+_Avoid_: setup, bootstrap
+
 ### Agent review
 
 **Review**:

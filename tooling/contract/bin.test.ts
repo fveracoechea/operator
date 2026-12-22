@@ -9,6 +9,7 @@ import {manifest, operator} from './operator.ts'
 const COMMANDS = [
   'claude-hooks',
   'code-style',
+  'herdr',
   'lint-drift',
   'lint-rule-changes',
   'mutate',

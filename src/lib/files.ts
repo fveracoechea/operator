@@ -1,5 +1,7 @@
 import {Effect, Option, Schema} from 'effect'
+import {constants} from 'node:fs'
 import {
+  copyFile,
   lstat,
   mkdir,
   mkdtemp,
@@ -161,6 +163,27 @@ const canonical = Effect.fnUntraced(function* (input: ResolveInput) {
   return tail === '' ? '/' : tail
 })
 
+function isCode(error: unknown, code: string) {
+  return error instanceof Error && 'code' in error && error.code === code
+}
+
+/**
+ * Copies with its mode into folders it creates, and gives false when `to`
+ * exists, even as a dangling link, since the exclusive copy never replaces it.
+ */
+const copyNew = Effect.fnUntraced(function* (input: CopyInput) {
+  const {from, to} = input
+  yield* Effect.promise(() => mkdir(dirname(to), {recursive: true}))
+  return yield* Effect.promise(() =>
+    copyFile(from, to, constants.COPYFILE_EXCL)
+      .then(() => true)
+      .catch((error: unknown) => {
+        if (isCode(error, 'EEXIST')) return false
+        throw error
+      })
+  )
+})
+
 /** Text that is not JSON with comments, with what Bun's parser said. */
 export class JsoncUnparsable extends Schema.TaggedError<JsoncUnparsable>()(
   'Files.JsoncUnparsable',
@@ -208,6 +231,7 @@ export const Files = {
     )
     yield* Effect.promise(() => writeFile(path, text, {mode: 0o600}))
   }),
+  copyNew,
   copy: Effect.fnUntraced(function* (input: CopyInput) {
     const {from, to} = input
     const source = Bun.file(from)
