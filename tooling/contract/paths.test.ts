@@ -12,21 +12,24 @@ function actionFile(path: string) {
 }
 
 /**
- * Each jarvis path that a GitHub workflow or action file names, as a repo path:
- * a jarvis GitHub workflow or action it uses, a path under the jarvis root that
- * an action resolves, a path beside the action itself, and a script that Bun
- * runs.
+ * Each operator path that a GitHub workflow or action file names, as a repo
+ * path: an operator GitHub workflow or action it uses, a path under the
+ * operator root that an action resolves, a path beside the action itself, and a
+ * script that Bun runs.
  */
 function namedPaths(file: string, text: string) {
   const forms: [RegExp, (path: string) => string][] = [
-    [new RegExp(String.raw`uses:\s*terzo-ai/jarvis/${PATH}@`, 'g'), actionFile],
+    [
+      new RegExp(String.raw`uses:\s*fveracoechea/operator/${PATH}@`, 'g'),
+      actionFile,
+    ],
     [
       new RegExp(String.raw`uses:\s*\./(?:[\w.-]+/)*?(\.github/${PATH})`, 'g'),
       actionFile,
     ],
     [
       new RegExp(
-        String.raw`\$\{\{\s*steps\.jarvis\.outputs\.root\s*\}\}/${PATH}`,
+        String.raw`\$\{\{\s*steps\.operator\.outputs\.root\s*\}\}/${PATH}`,
         'g'
       ),
       path => path,
@@ -51,14 +54,14 @@ function namedPaths(file: string, text: string) {
   )
 }
 
-test('the path test reads each way a GitHub workflow or action names a jarvis path', () => {
+test('the path test reads each way a GitHub workflow or action names an operator path', () => {
   const text = [
-    'uses: terzo-ai/jarvis/.github/workflows/review.yml@main',
-    'uses: terzo-ai/jarvis/.github/actions/post@main',
+    'uses: fveracoechea/operator/.github/workflows/review.yml@main',
+    'uses: fveracoechea/operator/.github/actions/post@main',
     'uses: ./.github/actions/setup',
-    'uses: ./.jarvis/.github/actions/check',
+    'uses: ./.operator/.github/actions/check',
     // oxlint-disable-next-line no-template-curly-in-string -- a GitHub expression, not a JS template
-    'ENTRY: ${{ steps.jarvis.outputs.root }}/tooling/post.ts',
+    'ENTRY: ${{ steps.operator.outputs.root }}/tooling/post.ts',
     // oxlint-disable-next-line no-template-curly-in-string -- a GitHub expression, not a JS template
     'RULES: ${{ github.action_path }}/../../../skills/rules/SKILL.md',
     'run: bash "$ACTION_PATH/sync.sh"',
@@ -80,7 +83,7 @@ test('the path test reads each way a GitHub workflow or action names a jarvis pa
   ])
 })
 
-test('every jarvis path that a GitHub workflow or an action names exists', () => {
+test('every operator path that a GitHub workflow or an action names exists', () => {
   const files = githubFiles()
   const named = files.flatMap(file =>
     namedPaths(file, readFileSync(join(ROOT, file), 'utf8')).map(path => ({
@@ -88,7 +91,7 @@ test('every jarvis path that a GitHub workflow or an action names exists', () =>
       path,
     }))
   )
-  expect(files).toContain('.github/workflows/ci.yml')
+  expect(files).toContain('.github/workflows/quality.yml')
   expect(files).toContain('.github/actions/sync-skills/action.yml')
   expect(named.length).toBeGreaterThan(files.length)
   expect(named.filter(({path}) => !existsSync(join(ROOT, path)))).toEqual([])
@@ -108,7 +111,7 @@ function matchesAFile(filter: string) {
   return files.next().done !== true
 }
 
-test('every paths filter of a GitHub workflow trigger matches a file in jarvis', () => {
+test('every paths filter of a GitHub workflow trigger matches a file in operator', () => {
   const filters = githubFiles().flatMap(file =>
     triggerFilters(file).map(filter => ({file, filter}))
   )
