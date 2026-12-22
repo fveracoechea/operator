@@ -44,7 +44,7 @@ A unit whose tests run at least one test is mutated as usual, also when some of 
 The check reads Bun's test summary, so with a runner that prints another summary it cannot tell, and the unit is mutated as usual.
 
 The tests run in a new process for each mutant, so a `mock.module` call works as it does under `bun run test`.
-Operator uses Stryker's built-in `command` test runner for this (ADR-0017).
+Operator uses Stryker's built-in `command` test runner for this (ADR-0012).
 The Bun runner plugin, `@hughescr/stryker-bun-runner`, loads each mutated file before the tests, and then a suite's `mock.module` of a module that the unit imports has no effect (#183).
 
 ## Output

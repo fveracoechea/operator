@@ -6,7 +6,7 @@ import {LintRules} from './modules/lint-rules/main.ts'
  * The operator oxlint plugin, which oxlint loads from the default export, and
  * whose rule messages each end with the skill topic that explains the fix.
  *
- * @see docs/adr/0015-operator-ships-a-shared-oxlint-config.md
+ * @see docs/adr/0010-operator-ships-a-shared-oxlint-config.md
  */
 const plugin: Plugin = {meta: {name: 'operator'}, rules: LintRules.rules}
 

@@ -1,6 +1,6 @@
 # The Operator release as a Nix package.
 # It builds the same artifact as the JSR release job, from the same commit and with the same
-# release record, and lays it out like Bun's global folder. See ADR-0007.
+# release record, and lays it out like Bun's global folder. See ADR-0022.
 {
   lib,
   stdenv,

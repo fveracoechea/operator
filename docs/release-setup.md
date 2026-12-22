@@ -1,7 +1,7 @@
 # Release setup
 
 The one-time steps that live in GitHub settings rather than in this repo.
-Everything else about releasing is in `.github/workflows/ci.yml`, [ADR 0005](adr/0005-changesets-not-semantic-release.md), and [ADR 0011](adr/0011-one-version-for-operator.md).
+Everything else about releasing is in `.github/workflows/ci.yml`, [ADR-0005](adr/0005-changesets-not-semantic-release.md), and [ADR-0009](adr/0009-one-version-for-operator.md).
 
 Nothing here is done by an agent: each step changes repository or organisation settings, and each one needs a human who can see the consequence.
 Run them in order, after `v0.1` merges to `main`.
@@ -11,7 +11,7 @@ Run them in order, after `v0.1` merges to `main`.
 The skills lockfile in a consumer project stores the tag **name**, not the commit it points at.
 A moved tag silently changes every consumer on their next update, with no error and no diff to review.
 The ruleset is the only thing that upholds this; the ADR only states it.
-See [ADR 0004](adr/0004-tags-are-immutable.md).
+See [ADR-0004](adr/0004-tags-are-immutable.md).
 
 ```sh
 gh api --method POST repos/fveracoechea/operator/rulesets \

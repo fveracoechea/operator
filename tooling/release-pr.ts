@@ -10,7 +10,7 @@ const BODY = `This pull request was opened by the \`Version Packages\` job, and 
 
 Merging it publishes \`@fveracoechea/operator\` at the version below and cuts the matching \`v<semver>\` tag. Closing it holds the release; the changesets stay pending and the next push reopens it.
 
-Operator releases once, on one tag, so this covers the CLI and the skills together. The \`v<semver>\` it cuts is the ref a consumer project pins (ADR 0011).`
+Operator releases once, on one tag, so this covers the CLI and the skills together. The \`v<semver>\` it cuts is the ref a consumer project pins (ADR-0009).`
 
 /**
  * Commits the versioned tree onto the release branch and force-pushes it, with
@@ -92,7 +92,7 @@ export async function releasePullRequest(): Promise<number> {
   if (pending.length === 0) {
     console.log(
       'No pending changesets, so there is nothing to version. ' +
-        'A push that changes no CLI file is expected to reach here (ADR 0005).'
+        'A push that changes no CLI file is expected to reach here (ADR-0005).'
     )
     return 0
   }

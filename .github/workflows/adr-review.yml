@@ -1,6 +1,6 @@
 # A consumer's thin caller runs this as its `review` job and the shared
 # adr-review-poster.yml as a sibling `poster` job, so only the poster job
-# holds a write token (ADR 0013):
+# holds a write token (ADR-0018):
 #
 #   name: ADR Review
 #
@@ -66,7 +66,7 @@ jobs:
           persist-credentials: false
 
       # @main, not a ./ path: in a reusable workflow a local path resolves
-      # against the consumer's checkout, not operator (ADR 0013).
+      # against the consumer's checkout, not operator (ADR-0007).
       - name: Review ADR changes against the adr skill
         uses: fveracoechea/operator/.github/actions/adr-review@main
         with:

@@ -127,7 +127,7 @@ function scripted() {
  * Stands in for `effect/testing`'s `TestTerminal`, which Effect ships only from
  * 4.2, above the Effect version OpenCode pins.
  *
- * @see docs/adr/0019-effect-coordinates-and-bun-does-the-low-level-work.md
+ * @see docs/adr/0014-effect-coordinates-and-bun-does-the-low-level-work.md
  */
 export const TestTerminal = {
   layer: () => Layer.effect(Terminal.Terminal, make()),
