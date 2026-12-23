@@ -25,7 +25,6 @@ skills-lock.json
 
 # The copy of bun.lock that `prepack` writes for the package, since
 # `bun publish` leaves a root bun.lock out.
-release.lock
 
 # Nix build links.
 /result

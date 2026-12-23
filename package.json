@@ -95,8 +95,7 @@
     "!src/lib/git-test.ts",
     "!src/lib/opencode-test.ts",
     "skills/tooling/*/SKILL.md",
-    "skills/frontend/*/SKILL.md",
-    "release.lock"
+    "skills/frontend/*/SKILL.md"
   ],
   "lint-staged": {
     "*.{ts,tsx,js,jsx,mjs,cjs}": [
@@ -108,7 +107,6 @@
     ]
   },
   "scripts": {
-    "prepack": "cp bun.lock release.lock",
     "lint": "effect-tsgo oxlint --type-aware -c oxlint.config.ts --no-error-on-unmatched-pattern",
     "lint:fix": "effect-tsgo oxlint --type-aware -c oxlint.config.ts --fix --fix-suggestions --no-error-on-unmatched-pattern",
     "lint:drift": "bun run src/cli.ts lint-drift",

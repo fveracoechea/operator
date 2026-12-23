@@ -87,3 +87,13 @@ That package has no `bin`, so run the bin by its path.
 bun add --exact @fveracoechea/operator@npm:@jsr/fveracoechea__operator@<version>
 bun node_modules/@fveracoechea/operator/src/bin.ts --help
 ```
+
+## 6. Give vendor sync its App
+
+The `Vendor sync` workflow opens a pull request when an upstream skill changes, and a pull request that `GITHUB_TOKEN` opens runs no checks.
+So it mints a token from a GitHub App you own, installed on this repository with the repository permissions Contents read and write and Pull requests read and write.
+
+1. Set the repository variable `SYNC_APP_ID` to the App ID.
+2. Set the repository secret `SYNC_APP_PRIVATE_KEY` to a private key of the App.
+
+A run that fails at `Mint the repo token` means one of the two is missing.

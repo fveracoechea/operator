@@ -50,15 +50,14 @@ jobs:
           echo "::error::Vendor sync runs from main only, and this run is on ${REF}. Dispatch it from main."
           exit 1
 
-      # Not GITHUB_TOKEN: the org blocks Actions from creating pull requests,
-      # and one it did open would trigger no `pull_request` workflow, leaving it
-      # with none of the required checks to merge on.
+      # Not GITHUB_TOKEN: a pull request it opens triggers no `pull_request`
+      # workflow, leaving it with none of the required checks to merge on.
       - name: Mint the repo token
         id: app-token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
-          app-id: ${{ vars.CRON_APP_ID }}
-          private-key: ${{ secrets.CRON_APP_PRIVATE_KEY }}
+          app-id: ${{ vars.SYNC_APP_ID }}
+          private-key: ${{ secrets.SYNC_APP_PRIVATE_KEY }}
 
       # vendor-sync-pr.ts pushes with the credential checkout leaves in
       # .git/config, so the branch push and `gh` both run as the app. Full

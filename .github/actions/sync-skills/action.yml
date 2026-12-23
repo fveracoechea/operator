@@ -18,7 +18,7 @@ inputs:
     description: 'Skill names this run neither copies nor removes, comma separated. For a repo that owns its own copy of a skill operator also publishes.'
     default: ''
   token:
-    description: 'GitHub App installation token that pushes the branch and opens the pull request. Required, and deliberately not defaulted to github.token: the org blocks Actions from creating pull requests, so GITHUB_TOKEN fails at `gh pr create`, and a pull request it did open would trigger no `pull_request` workflow, leaving it with no checks to merge on. Mint it with actions/create-github-app-token.'
+    description: 'GitHub App installation token that pushes the branch and opens the pull request. Required, and deliberately not defaulted to github.token: a pull request that GITHUB_TOKEN opens triggers no `pull_request` workflow, leaving it with no checks to merge on. Mint it with actions/create-github-app-token.'
     required: true
 
 outputs:

@@ -1,6 +1,6 @@
 # Recommended OpenCode setup
 
-The setup that gives OpenCode the same guardrails as Claude Code, for operator and for a Consumer Project.
+The setup that gives OpenCode the same guardrails as Claude Code, on your device and in a Consumer Project.
 It has two parts: the operator Plugin for the Policies, and OpenCode's own `formatter` config for formatting.
 
 ## The whole `opencode.json`
@@ -8,7 +8,6 @@ It has two parts: the operator Plugin for the Policies, and OpenCode's own `form
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugins": ["@fveracoechea/operator@<released-version>"],
   "formatter": {
     "oxfmt": {
       "command": [
@@ -37,9 +36,7 @@ It has two parts: the operator Plugin for the Policies, and OpenCode's own `form
 }
 ```
 
-It needs operator 3.0.0 or later.
-On 2.x the Plugin still formats each written file itself, so with this `formatter` entry a file is formatted twice.
-
+Put it in `~/.config/opencode/opencode.json` for every project on your device, or in a project's own `opencode.json`.
 Quit and restart OpenCode after you change it.
 
 Operator itself commits the `formatter` part as its root `opencode.json`, and loads the Plugin from source through `.opencode/plugins/operator.ts` instead of a `plugins` entry.
@@ -47,10 +44,10 @@ Operator itself commits the `formatter` part as its root `opencode.json`, and lo
 ## 1. Install the Plugin
 
 The Plugin applies the Policies: `block-prettier`, `bun-only`, `bun-run-test`, `no-co-authored-by`, `adr-gate`, `structure` and `code-style`.
-Name it in the `plugins` array at an exact released version, so OpenCode does not install the newest release on its own.
-OpenCode installs the package into its own cache with the npm configuration of your machine, so it needs the registry access in `~/.npmrc` from the root README.
+On your device, it is one file, `~/.config/opencode/plugins/operator.ts`: link it from the Nix package's `share/opencode/plugins/operator.ts`, or, on a JSR install, write one line that loads the installed package, as the root README section [Install operator on your device](../README.md#install-operator-on-your-device) shows.
+A project that pins its own Operator uses a shim file in `.opencode/plugins/` instead.
 
-The README section [The OpenCode plugin](../README.md#the-opencode-plugin) has the supported OpenCode version, the `options.disable` list, and the shim file alternative.
+The README section [The OpenCode plugin](../README.md#the-opencode-plugin) has the supported OpenCode version, the shim file, and the `plugins` entry that takes the `options.disable` list.
 
 The Plugin does not format.
 Formatting is OpenCode's own job, through the `formatter` config below.
@@ -63,7 +60,7 @@ The entry above runs the project's own oxfmt on each file an edit tool wrote, wi
 The project needs oxfmt as a dev dependency and an oxfmt config, for example the shared one from the root README section [Use the formatter config](../README.md#use-the-formatter-config):
 
 ```sh
-bun add -d oxfmt @fveracoechea/operator
+bun add -d oxfmt "@fveracoechea/operator@npm:@jsr/fveracoechea__operator@<version>"
 ```
 
 ### Why `bun --bun`

@@ -1,7 +1,81 @@
 # Operator
 
-Operator is the Frontend team's shared repo for agent skills, scripts, and utilities.
-It publishes one curated set of skills that every project installs, so the prose is maintained once instead of once per repo.
+Operator is Francisco's personal agent tooling, for every project he writes code in.
+It ships one curated set of skills, the `operator` CLI with its Workflows and Domain-specific Agents, the Policies that Claude Code Hooks and an OpenCode Plugin apply, shared oxfmt and oxlint configs, and reusable review workflows for GitHub.
+The prose and the rules are maintained once, here, instead of once per repo.
+
+Coming from Operator 3.x? Read [Upgrading to Operator 4.0.0](docs/upgrading-to-4.md) first: 4.0.0 replaces the whole tool, and the old device setup has to be removed by hand.
+
+## Install operator on your device
+
+Operator ships one release two ways: the Nix flake and JSR.
+Bun 1.4.0 or later is required, except with Nix, which brings its own Bun.
+
+### Nix flake
+
+The flake supports `x86_64-linux` and `aarch64-darwin`, and pins Bun.
+It exports a package, not a Home Manager module.
+Pin a release tag in your `flake.nix`:
+
+```nix
+inputs.operator.url = "github:fveracoechea/operator/v<version>";
+```
+
+The package holds `bin/operator`, `share/skills/operator/<name>` for each skill, `share/opencode/agents/<name>.md` for each agent, and `share/opencode/plugins/operator.ts`, the OpenCode Plugin.
+`passthru.skills` lists the skill names.
+Link them from your Home Manager configuration, with `inputs` in its `extraSpecialArgs`:
+
+```nix
+{ inputs, lib, pkgs, ... }:
+
+let
+  operator = inputs.operator.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  skills = lib.genAttrs operator.skills (name: "${operator}/share/skills/operator/${name}");
+in
+{
+  home.packages = [ operator ];
+  programs.claude-code.skills = skills;
+  programs.opencode.skills = skills;
+  xdg.configFile."opencode/plugins/operator.ts".source = "${operator}/share/opencode/plugins/operator.ts";
+}
+```
+
+Run `nix flake update operator` and rebuild to move to a new release.
+
+### JSR with Bun
+
+Bun installs JSR packages from JSR's npm registry, under the `@jsr` scope.
+Add the scope to your global `bunfig.toml`, `$XDG_CONFIG_HOME/.bunfig.toml` when `XDG_CONFIG_HOME` is set, `~/.bunfig.toml` otherwise:
+
+```toml
+[install.scopes]
+"@jsr" = "https://npm.jsr.io"
+```
+
+```sh
+bun add -g --exact "@fveracoechea/operator@npm:@jsr/fveracoechea__operator@<version>"
+```
+
+JSR's package has no `bin`, so write the `operator` command yourself (ADR-0022):
+
+```sh
+OPERATOR_PACKAGE="$(dirname "$(bun pm bin -g)")/install/global/node_modules/@fveracoechea/operator"
+cat > "$(bun pm bin -g)/operator" <<EOF
+#!/bin/sh
+exec bun "$OPERATOR_PACKAGE/src/bin.ts" "\$@"
+EOF
+chmod 755 "$(bun pm bin -g)/operator"
+```
+
+Link the skills from `$OPERATOR_PACKAGE/skills/` and the Plugin as [the upgrade doc](docs/upgrading-to-4.md#6-replace-the-skills) shows.
+
+### Wire the agents
+
+- **Claude Code.** `operator claude-hooks list` prints each Hook with its `settings.json` fragment. Write `operator claude-hooks <hook>` as the command, in place of the fragment's `bunx @fveracoechea/operator@<version>` launcher, because `bunx` cannot resolve the package from JSR.
+- **OpenCode.** The Plugin file above loads the Policies, the agents and the Workflow tools. Add the `formatter` entry from [docs/opencode-setup.md](docs/opencode-setup.md), because the Plugin does not format.
+- **Herdr.** Run `operator herdr link` once. See [The Herdr plugin](#the-herdr-plugin).
+
+`bun`, and the `operator` command, must be on the `PATH` of your shells and of Herdr.
 
 ## Get the skills into your project
 
@@ -31,8 +105,8 @@ jobs:
       - id: app-token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
-          app-id: ${{ vars.CRON_APP_ID }}
-          private-key: ${{ secrets.CRON_APP_PRIVATE_KEY }}
+          app-id: ${{ vars.SYNC_APP_ID }}
+          private-key: ${{ secrets.SYNC_APP_PRIVATE_KEY }}
 
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
@@ -48,11 +122,9 @@ The action copies the skills into your repo, commits them on the `chore/operator
 It opens nothing on a week where no skill changed.
 
 The token comes from a GitHub App, not from `GITHUB_TOKEN`.
-The org blocks Actions from creating pull requests, so `GITHUB_TOKEN` fails outright, and a pull request it did open would trigger no `pull_request` workflow, leaving it with no checks to merge on.
-`CRON_APP_ID` and `CRON_APP_PRIVATE_KEY` are org-level, so there is nothing to create, but both are shared with selected repositories rather than all of them, so yours has to be added to their access lists before it can read either.
+A pull request that `GITHUB_TOKEN` opens triggers no `pull_request` workflow, so it would have no checks to merge on.
 
-You still need no token for operator itself.
-GitHub gives the runner a short-lived read token for operator by itself, because operator shares its actions with the organisation.
+You need no token for operator itself, because the repository is public.
 
 The `@main` at the end is correct, and not a mistake.
 Operator tags never move, so a pinned tag would copy the same bytes every week forever.
@@ -63,7 +135,7 @@ Third-party actions are pinned by commit SHA, because a tag is a name its owner 
 
 Three one-time steps in your repo:
 
-1. Ask an org **owner** for two things: install the automation app on your repo, and add your repo to the access lists for `CRON_APP_ID` and `CRON_APP_PRIVATE_KEY`. Both are needed, and org admin is not enough for the first. Nothing else grants the action a way to open its pull request; the **Allow GitHub Actions to create and approve pull requests** setting is blocked at the org level and will not help.
+1. Install a GitHub App that you own on your repo, with the repository permissions Contents read and write and Pull requests read and write. Set the repository variable `SYNC_APP_ID` to its App ID, and the repository secret `SYNC_APP_PRIVATE_KEY` to a private key of it.
 2. Tell your formatter and linter to skip `.claude/**` and `.agents/**`. A formatter that rewrites the copied prose fights the action on every run. The [shared oxfmt config](#use-the-formatter-config) does this for you.
 3. Commit the two skill directories. They are copies, so your repo owns them and a fresh clone works with no install step.
 
@@ -92,12 +164,11 @@ Without it the weekly run writes a copy of the last published release over the r
 For a one-off, or for a repo that does not want the workflow:
 
 ```sh
-bunx skills add fveracoechea/operator#v0.1.1 \
+bunx skills add fveracoechea/operator#v4.0.0 \
   --skill '*' --agent claude-code --agent opencode --copy -y
 ```
 
-Pick the newest `v*` tag from the [releases page](https://github.com/fveracoechea/operator/releases) in place of `v0.1.1`.
-`skills-v0.1.0` still resolves, and is the last of a retired tag stream (ADR-0009). Move any pin that names it.
+Pick the newest `v*` tag from the [releases page](https://github.com/fveracoechea/operator/releases) in place of `v4.0.0`.
 
 Three parts of that command are load bearing:
 
@@ -112,9 +183,9 @@ The subscription workflow above is the maintained path.
 
 ```
 skills/
-  vendor/mattpocock/   upstream skills, generated, never hand-edited
-  tooling/             team skills for the tools a repo is built with
-  frontend/            team skills for the libraries the apps are built on
+  vendor/              upstream skills, generated, never hand-edited
+  tooling/             Operator's skills for the tools a repo is built with
+  frontend/            Operator's skills for the libraries the apps are built on
 src/                   the `operator` binary (src/bin.ts, which runs a Hook alone and hands the rest to src/cli.ts) and its Commands, the oxfmt and oxlint configs and the oxlint plugin a consumer project imports, and in src/modules/ the policies Claude Code and OpenCode both apply
 opencode/agents/       the Domain-specific Agents, one agent file each
 tooling/               the scripts that keep skills/ correct
@@ -135,7 +206,7 @@ The prose is stored once, and a fresh clone has working agents with no setup ste
 
 ## Add or change a skill
 
-**A new team skill.**
+**A new Operator skill.**
 Create `skills/tooling/<name>/SKILL.md` or `skills/frontend/<name>/SKILL.md`.
 The frontmatter `name` must equal the directory name, because opencode requires it.
 Use only the five portable frontmatter fields: `name`, `description`, `license`, `compatibility`, and `metadata`.
@@ -154,10 +225,11 @@ Read the diff: the same ref plus the same allowlist always gives the same tree, 
 
 ## Use the formatter config
 
-Operator exports the Frontend team's oxfmt settings, so a project sets them once and gets the same output as every other repo.
+Operator exports its oxfmt settings, so a project sets them once and gets the same output as every other repo.
+Install Operator from JSR as a development dependency, with the `@jsr` scope in the project's `bunfig.toml` as [the JSR install](#jsr-with-bun) shows:
 
 ```sh
-bun add -d oxfmt @fveracoechea/operator
+bun add -d oxfmt "@fveracoechea/operator@npm:@jsr/fveracoechea__operator@<version>"
 ```
 
 ```ts
@@ -183,12 +255,12 @@ In OpenCode, the `formatter` entry in [docs/opencode-setup.md](docs/opencode-set
 
 ## Use the lint config
 
-Operator exports the Frontend team's oxlint rules too.
+Operator exports its oxlint rules too.
 A project spreads them into its own `oxlint.config.ts`, and its own rules win.
 The shared config holds only the `operator/*` rules, with no built-in or Effect rule, so the project picks those itself (ADR-0010).
 
 ```sh
-bun add -d oxlint @fveracoechea/operator
+bun add -d oxlint "@fveracoechea/operator@npm:@jsr/fveracoechea__operator@<version>"
 ```
 
 ```ts
@@ -208,7 +280,7 @@ export default defineConfig({
 })
 ```
 
-The three built-in rules above were in the shared config before 3.0.0, with these settings.
+The three built-in rules above are the ones every project of mine turns on, and Operator's own `oxlint.config.ts` uses the same settings.
 Keep `unicorn/no-abusive-eslint-disable` above all: a disable that names no rule turns off every rule, the `operator/*` rules too.
 
 Spread `rules` as well as the config, or the project's `rules` replace the shared ones.
@@ -442,18 +514,21 @@ It writes the report to `.operator/runs/<run>/adr-review.md`, exits 1 when the r
 
 ## The `operator` CLI
 
-Operator publishes `@fveracoechea/operator` to GitHub Packages, restricted to the organisation.
+Operator publishes `@fveracoechea/operator` to JSR, and the Nix flake builds the same release ([install it](#install-operator-on-your-device)).
 The binary is a set of Commands, one per first argument, and it never touches your skills.
 `operator --help` lists the Commands, and `operator <command> --help` prints that Command's arguments and flags, generated from the Command's own definition (ADR-0017).
 The output is plain ASCII, and a usage error names the flag on stderr and exits 1, because the reader is usually a coding agent.
 
 ```sh
-bunx @fveracoechea/operator --help
+operator --help
 ```
+
+A project that installs Operator from JSR runs the bin by its path, because JSR's package has no `bin`: `bun node_modules/@fveracoechea/operator/src/bin.ts --help`.
 
 Each Command documents itself in Markdown beside its code.
 
 - [`claude-hooks`](src/commands/claude-hooks.md) runs one Claude Code Hook per process, and lists the `settings.json` fragment that wires each one.
+- [`herdr`](src/commands/herdr.md) links the Herdr plugin and runs its event, as [The Herdr plugin](#the-herdr-plugin) says.
 - [`code-style`](src/commands/code-style.md) fails on a code style router over its line budget, a skill it names that is not installed, an operator skill it does not link, or an `Enforced by:` section whose rule is not on.
 - [`lint-drift`](src/commands/lint-drift.md) fails on an oxlint bump past the reviewed version, and warns when oxlint is falling behind.
 - [`lint-rule-changes`](src/commands/lint-rule-changes.md) lists the oxlint rule changes since the reviewed version, which the `oxlint-release-reader` reads from each release's notes.
@@ -461,9 +536,21 @@ Each Command documents itself in Markdown beside its code.
 - [`structure`](src/commands/structure.md) fails on a test with no unit beside it, a tool config that walks `.claude/`, a stylesheet class with no reason, and, over the `settings.operator` Layout, a module with no entry or no entry test, a misplaced file, a module cycle, or a module named by neither a glossary term nor a capability.
 - `workflow` runs a Workflow, `comment-cleanup`, `code-review` or `rule-changes`, and keeps its run folder under `.operator/runs/`. `operator workflow <name> --help` lists its flags.
 
-`bunx` reads no project configuration, so registry access is a per-machine step in `~/.npmrc` with a **classic** token carrying `read:packages`.
-GitHub Packages does not accept a fine-grained token.
-The steps are in [docs/release-setup.md](docs/release-setup.md).
+## The Herdr plugin
+
+Operator ships a [Herdr](https://herdr.dev/) plugin, id `operator`, that prepares each worktree Herdr creates.
+On `worktree.created`, Herdr runs `operator herdr event`, which copies into the worktree each env file git ignores (`.env*`) in the controlling checkout that the worktree lacks, then runs `bun install --frozen-lockfile` when the worktree has a `bun.lock`.
+It fails open: a failure is one line in `herdr plugin log list --plugin operator`, never a failed hook.
+
+Link it once per device, with the release you installed:
+
+```sh
+operator herdr link
+```
+
+The manifest runs the `operator` on Herdr's `PATH`, so a new release needs no new link unless its manifest changes.
+When Herdr already links the `operator` id from another folder, such as the 3.x plugin, `link` exits 1 and leaves it, and `operator herdr link --replace` replaces it.
+[`src/commands/herdr.md`](src/commands/herdr.md) has the details.
 
 ## The OpenCode plugin
 
@@ -506,37 +593,12 @@ The plugin supports **OpenCode 2** only, and is built against the 2.5.1 plugin A
 OpenCode 1 does not load it, so upgrade OpenCode to version 2 first.
 The plugin reads the `write`, `edit`, `patch` and `skill` tools of that release, and the `shell` and `edit` permission checks.
 
-Name the package in the `plugins` array of `opencode.json`, at an exact released version, then quit and restart OpenCode:
-
-```json
-{"plugins": ["@fveracoechea/operator@<released-version>"]}
-```
-
-OpenCode installs the package itself, into its own cache, with the npm configuration of your machine.
-So it uses the registry access above, from `~/.npmrc`.
-Name an exact version, because OpenCode checks a bare package name for updates and installs the newest release.
-
-To turn a policy off, use the object form and list the policy names from the table under `disable`:
-
-```json
-{
-  "plugins": [
-    {
-      "package": "@fveracoechea/operator@<released-version>",
-      "options": {"disable": ["block-prettier"]}
-    }
-  ]
-}
-```
-
-A disabled policy is not registered.
-An unknown name, or a `disable` that is not an array of names, keeps every policy on and logs one warning.
-`format-on-save`, the plugin's formatting before 3.0.0, is still accepted and does nothing but log one info line.
-
-The alternative is a shim file in OpenCode's own plugin directory, which loads the copy installed in your project:
+OpenCode loads every file in its plugin folders, so the plugin is one file there.
+On your device, that is `~/.config/opencode/plugins/operator.ts`, which [the device install](#install-operator-on-your-device) links from the Nix package or writes for the JSR package.
+A project that pins its own Operator loads the copy installed in the project with a shim file instead:
 
 ```sh
-bun add --dev --exact @fveracoechea/operator@<released-version>
+bun add --dev --exact "@fveracoechea/operator@npm:@jsr/fveracoechea__operator@<version>"
 ```
 
 ```ts
@@ -544,9 +606,29 @@ bun add --dev --exact @fveracoechea/operator@<released-version>
 export {default} from '@fveracoechea/operator/opencode'
 ```
 
-A shim file gets no options, so every policy is on.
+Quit and restart OpenCode after you add one.
+Use one or the other: with both a device file and a project shim, OpenCode loads the plugin twice.
 OpenCode 2 also reads `.opencode/plugin/`, so a file there from OpenCode 1 keeps working.
-Use one or the other: with both a shim file and a `plugins` entry, OpenCode loads the same plugin twice.
+
+A plugin file gets no options, so every policy is on.
+To turn a policy off, name the package in the `plugins` array of `opencode.json` instead, in the object form, and list the policy names from the table under `disable`.
+OpenCode installs that package itself, with the npm configuration of your machine, and JSR's registry serves it as `@jsr/fveracoechea__operator`:
+
+```json
+{
+  "plugins": [
+    {
+      "package": "@jsr/fveracoechea__operator@<version>",
+      "options": {"disable": ["block-prettier"]}
+    }
+  ]
+}
+```
+
+Name an exact version, because OpenCode checks a bare package name for updates and installs the newest release.
+A disabled policy is not registered.
+An unknown name, or a `disable` that is not an array of names, keeps every policy on and logs one warning.
+`format-on-save`, the plugin's formatting before 3.0.0, is still accepted and does nothing but log one info line.
 
 Two details are worth knowing before you file a bug.
 
@@ -581,18 +663,20 @@ bun install
 | `bun run check:discovery` | Runs the real skills CLI against a pushed ref, and checks a consumer finds every skill. Takes the ref as its argument.                    |
 | `bun run check:changeset` | Fails a pull request that changes a file `package.json` `files` ships, or one under `skills/`, and adds no changeset.                     |
 | `bun run changeset`       | Records a change for the next release.                                                                                                    |
+| `bun run release`         | Stages, checks and smokes the release artifact, and publishes it in CI. `bun run release --help` lists the steps.                         |
 
-A pull request must pass six checks: `Lint`, `Format`, `Typecheck`, `Test`, `Skills`, and `Changeset`.
+A pull request must pass eight checks: `Lint`, `Format`, `Typecheck`, `Test`, `Skills` and `Changeset` from `quality.yml`, and `Nix flake on Linux` and `JSR artifact` from `release-smoke.yml`.
 Husky runs the linter and the formatter on the files you commit.
 
-Operator releases once, on one tag. A merge to `main` opens a `Version Packages` pull request, and merging that one publishes `@fveracoechea/operator` and cuts `v<semver>`.
-That tag is both the version npm resolves and the ref a consumer project pins for skills (ADR-0009).
+Operator releases once, on one tag. A merge to `main` opens the `chore: version the Operator release` pull request. After it merges, the `Release` workflow, run by hand with **publish**, publishes `@fveracoechea/operator` to JSR and cuts `v<semver>`.
+That tag is the version JSR and the Nix flake resolve, and the ref a consumer project pins for skills (ADR-0009, ADR-0022).
+[docs/release-setup.md](docs/release-setup.md) has the steps.
 
 ## Where the decisions live
 
-- [`GLOSSARY.md`](GLOSSARY.md) fixes the words the team uses.
+- [`GLOSSARY.md`](GLOSSARY.md) fixes the words Operator uses.
 - [`docs/adr/`](docs/adr/) records why the repo is shaped this way, and what each choice cost.
-- [`docs/release-setup.md`](docs/release-setup.md) holds the one-time steps that live in GitHub settings.
+- [`docs/release-setup.md`](docs/release-setup.md) holds the one-time steps that live in GitHub and JSR settings, and the steps of one release.
 - [`AGENTS.md`](AGENTS.md) is for agents, and `CLAUDE.md` is a symlink to it. This file is for people.
 - [`CODE_STYLE.md`](CODE_STYLE.md) names the skill an agent reads for each coding task.
 - [`repos/effect`](repos/effect) is Effect's source at the pinned version, vendored with `git subtree` for agents to read.
