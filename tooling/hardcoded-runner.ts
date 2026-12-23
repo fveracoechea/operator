@@ -27,6 +27,12 @@ export interface RunnerExemption {
   reason: string
 }
 
+/**
+ * A skill whose subject is one runtime names it on every line, so the check
+ * would fail it for doing its job.
+ */
+const RUNNER_SUBJECT_SKILLS = new Set<string>()
+
 /** A line carrying this token is exempt. */
 export const EXEMPT_MARKER = 'runner-ok'
 
@@ -114,9 +120,14 @@ function scanCode(text: string): [number, string][] {
   return hits
 }
 
-/** Every hard-coded runner command across `files`, in file then line order. */
+/**
+ * Every hard-coded runner command across `files`, in file then line order,
+ * except in a skill about one runtime.
+ */
 export function findHardcodedRunners(files: SkillFile[]): RunnerHit[] {
   return files.flatMap(file => {
+    if (RUNNER_SUBJECT_SKILLS.has(file.skill)) return []
+
     const hits = file.path.endsWith('.md')
       ? scanMarkdown(file.text)
       : scanCode(file.text)
