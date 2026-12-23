@@ -12,6 +12,17 @@ const Diagnostic = Schema.Struct({
   code: Schema.String,
   message: Schema.String,
   filename: Schema.String,
+  severity: Schema.String,
+  labels: Schema.Array(
+    Schema.Struct({
+      span: Schema.Struct({
+        offset: Schema.Finite,
+        length: Schema.Finite,
+        line: Schema.Finite,
+        column: Schema.Finite,
+      }),
+    })
+  ),
 })
 export type Diagnostic = typeof Diagnostic.Type
 
