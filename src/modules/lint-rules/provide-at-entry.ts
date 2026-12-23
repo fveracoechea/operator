@@ -1,8 +1,9 @@
-import type {ESTree, Rule, SourceCode} from '@oxlint/plugins'
+import type {ESTree, Rule} from '@oxlint/plugins'
 
 import {join} from 'node:path'
 
-import {bindingOf, memberName, unwrapExpression} from './ast.ts'
+import {memberName} from './ast.ts'
+import {effectPath, importedEffectPath} from './effect-imports.ts'
 import {fileOf, isTestFile, layoutOf, within} from './module-layout.ts'
 
 type Node = ESTree.Node
@@ -12,55 +13,7 @@ const POINTER = 'See the `deep-modules` skill, topic `effect.md`.'
 /** The one library file that may provide a captured context. */
 const EFFECT_OPERATIONS = 'effect-operations.ts'
 
-const PACKAGE = 'effect'
-
 const LAYER_WIRING = ['provide', 'provideMerge']
-
-/** The path below the `effect` package that an import binding names. */
-function importedPath(node: Node): string[] | undefined {
-  if (
-    node.type !== 'ImportSpecifier' &&
-    node.type !== 'ImportNamespaceSpecifier'
-  )
-    return undefined
-  const declaration = node.parent
-  if (
-    declaration.type !== 'ImportDeclaration' ||
-    declaration.importKind === 'type'
-  )
-    return undefined
-  const from = declaration.source.value
-  if (from !== PACKAGE && !from.startsWith(`${PACKAGE}/`)) return undefined
-  const base = from === PACKAGE ? [] : [from.slice(PACKAGE.length + 1)]
-  if (node.type === 'ImportNamespaceSpecifier') return base
-  if (node.importKind === 'type') return undefined
-  return [
-    ...base,
-    node.imported.type === 'Identifier'
-      ? node.imported.name
-      : node.imported.value,
-  ]
-}
-
-/**
- * The path below a real `effect` import that an expression reaches through
- * members, such as `['Effect', 'provide']`, so a name alone never counts.
- */
-function effectPath(source: SourceCode, input: Node): string[] | undefined {
-  const node = unwrapExpression(input)
-  if (node.type === 'MemberExpression') {
-    const name = memberName(node)
-    const base = effectPath(source, node.object)
-    return name !== undefined && base !== undefined
-      ? [...base, name]
-      : undefined
-  }
-  for (const definition of bindingOf(source, node)?.defs ?? []) {
-    const path = importedPath(definition.node)
-    if (path !== undefined) return path
-  }
-  return undefined
-}
 
 function inClass(node: Node) {
   let current: Node | null = node.parent
@@ -146,7 +99,7 @@ export const provideAtEntry: Rule = {
         check(node, effectPath(context.sourceCode, node))
       },
       ImportSpecifier(node) {
-        check(node, importedPath(node))
+        check(node, importedEffectPath(node))
       },
       VariableDeclarator(node) {
         if (node.id.type !== 'ObjectPattern' || node.init === null) return

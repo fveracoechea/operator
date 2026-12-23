@@ -8,7 +8,17 @@ const REPO = import.meta.dir
 
 const Report = Schema.Struct({
   diagnostics: Schema.Array(
-    Schema.Struct({code: Schema.NullOr(Schema.String), filename: Schema.String})
+    Schema.Struct({
+      code: Schema.NullOr(Schema.String),
+      filename: Schema.String,
+      message: Schema.String,
+      severity: Schema.String,
+      labels: Schema.Array(
+        Schema.Struct({
+          span: Schema.Struct({line: Schema.Number, column: Schema.Number}),
+        })
+      ),
+    })
   ),
 })
 
@@ -65,6 +75,48 @@ const PROVIDE =
 const PROVIDE_CONTEXT =
   "import {Context, Effect} from 'effect'\n\nexport const run = Effect.succeed(1).pipe(Effect.provideContext(Context.empty()))\n"
 
+const MOCK_SERVICE = `
+interface ReaderShape {
+  read(): number
+}
+
+class Reader extends Context.Service<Reader, ReaderShape>()('Reader') {}
+`
+
+const ROOT_LAYER = "import {Context, Layer} from 'effect'\n"
+const PARTIAL_LAYER = `${ROOT_LAYER}${MOCK_SERVICE}\nexport const layerTest = Layer.mock(Reader, {})\n`
+const COMPLETE_LAYER = `${ROOT_LAYER}${MOCK_SERVICE}\nexport const layerTest = Layer.succeed(Reader, {read: () => 3})\n`
+const LAYER_MOCK_RULE = 'operator(no-production-layer-mock)'
+const LAYER_MOCK_PROBE = at.src('partial-layer.ts')
+const COMPLETE_LAYER_PROBE = at.src('make-test.ts')
+
+const MOCK_VIOLATIONS = {
+  [at.src('alias.ts')]:
+    `import {Context, Layer as L} from 'effect'\n${MOCK_SERVICE}\nexport const fake = L.mock(Reader, {})\n`,
+  [at.src('namespace.ts')]:
+    `import * as Fx from 'effect'\nconst {Context} = Fx\n${MOCK_SERVICE}\nexport const fake = Fx.Layer['mock'](Reader, {})\n`,
+  [at.src('subpath.ts')]:
+    `import {Context} from 'effect'\nimport * as L from 'effect/Layer'\n${MOCK_SERVICE}\nexport const fake = L.mock(Reader, {})\n`,
+  [at.src('named.ts')]:
+    `import {Context} from 'effect'\nimport {mock} from 'effect/Layer'\n${MOCK_SERVICE}\nexport const fake = mock(Reader, {})\n`,
+  [at.src('named-alias.mts')]:
+    `import {Context} from 'effect'\nimport {mock as makePartial} from 'effect/Layer'\n${MOCK_SERVICE}\nexport const fake = makePartial(Reader, {})\n`,
+  [at.src('adapter/make-test.ts')]: PARTIAL_LAYER,
+  [at.src('adapter.fixture.ts')]: PARTIAL_LAYER,
+}
+
+const MOCK_PERMITTED = {
+  [at.src('partial-layer.test.ts')]: PARTIAL_LAYER,
+  [at.src('partial-layer.spec.mts')]: PARTIAL_LAYER,
+  [at.src('fixtures/partial-layer.ts')]: PARTIAL_LAYER,
+  [at.src('unrelated-layer.ts')]:
+    'const Layer = {mock: () => 3}\nexport const result = Layer.mock()\n',
+  [at.src('shadowed-layer.ts')]:
+    "import {Layer} from 'effect'\nexport const empty = Layer.empty\nexport function call(Layer: {mock(): number}) {return Layer.mock()}\n",
+  [at.src('shadowed-mock.ts')]:
+    "import {mock as makePartial} from 'effect/Layer'\nexport const reference = makePartial\nexport function call(makePartial: () => number) {return makePartial()}\n",
+}
+
 const files: Record<string, string> = {
   ...Object.fromEntries(
     Object.entries(IMPORTS).map(([name, text]) => [at.src(name), text])
@@ -80,6 +132,10 @@ const files: Record<string, string> = {
     "import {Config} from 'effect'\n\nexport const sha = Config.String('GITHUB_SHA')\n",
   [at.src('runner.test.ts')]:
     "import {test} from 'bun:test'\nimport {Effect} from 'effect'\n\ntest('stock', async () => Effect.runPromise(Effect.succeed(3)))\n",
+  [LAYER_MOCK_PROBE]: PARTIAL_LAYER,
+  [COMPLETE_LAYER_PROBE]: COMPLETE_LAYER,
+  ...MOCK_VIOLATIONS,
+  ...MOCK_PERMITTED,
   [at.src('async.ts')]: 'export async function stock() {\n  return 3\n}\n',
   [at.old]: 'export async function stock() {\n  return 3\n}\n',
   [at.src('arrow.ts')]:
@@ -92,6 +148,7 @@ const files: Record<string, string> = {
 }
 
 let codes = new Map<string, string[]>()
+let localDiagnostics: (typeof Report.Type)['diagnostics'] = []
 
 async function lint(paths: string[]) {
   const child = Bun.spawn(
@@ -163,11 +220,11 @@ beforeAll(async () => {
       Bun.write(join(root, path), text)
     )
   )
-  const diagnostics = await lint(Object.keys(files))
+  localDiagnostics = await lint(Object.keys(files))
   codes = new Map(
     Object.keys(files).map(path => [
       path,
-      diagnostics
+      localDiagnostics
         .filter(diagnostic => diagnostic.filename === path)
         .map(diagnostic => diagnostic.code ?? 'unknown'),
     ])
@@ -223,6 +280,38 @@ describe("operator's own oxlint config", () => {
     expect(codesFor(at.src('runner.test.ts'))).toContain(
       'operator(effect-test-runner)'
     )
+  })
+
+  test('a partial Layer fails at the production call and points to the fix', async () => {
+    const diagnostic = localDiagnostics.find(
+      item =>
+        item.filename === LAYER_MOCK_PROBE && item.code === LAYER_MOCK_RULE
+    )
+    expect(diagnostic).toMatchObject({
+      severity: 'error',
+      labels: [{span: {line: 9, column: 26}}],
+    })
+    expect(diagnostic?.message).toContain('`Layer.mock`')
+    expect(diagnostic?.message).toContain('`deep-modules`')
+    expect(diagnostic?.message).toContain('`effect.md`')
+    const guidance = await Bun.file(
+      join(REPO, '.agents/skills/deep-modules/effect.md')
+    ).text()
+    expect(guidance).toContain('## Fake an edge with `Layer.mock`')
+    expect(codesFor(COMPLETE_LAYER_PROBE)).toEqual([])
+  })
+
+  test.each(Object.keys(MOCK_VIOLATIONS))(
+    '%s fails for a partial Layer call',
+    path => {
+      expect(codesFor(path).filter(code => code === LAYER_MOCK_RULE)).toEqual([
+        LAYER_MOCK_RULE,
+      ])
+    }
+  )
+
+  test.each(Object.keys(MOCK_PERMITTED))('%s may call mock', path => {
+    expect(codesFor(path)).not.toContain(LAYER_MOCK_RULE)
   })
 
   test('a named arrow fails func-style', () => {
