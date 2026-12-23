@@ -2,6 +2,17 @@ import type {Context, ESTree, SourceCode, Variable} from '@oxlint/plugins'
 
 type Node = ESTree.Node
 
+export function referencedBinding(source: SourceCode, node: Node) {
+  if (node.type !== 'Identifier') return undefined
+  let scope: ReturnType<SourceCode['getScope']> | null = source.getScope(node)
+  while (scope !== null) {
+    const reference = scope.references.find(item => item.identifier === node)
+    if (reference !== undefined) return reference.resolved ?? undefined
+    scope = scope.upper
+  }
+  return undefined
+}
+
 /** The variable an identifier reads, from the nearest scope that declares it. */
 export function bindingOf(
   source: SourceCode,

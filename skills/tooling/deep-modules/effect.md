@@ -407,9 +407,10 @@ test('a blocker requests changes', () =>
 - A test never calls `Effect.provide`, an `Effect.run*` function or `ManagedRuntime`, because a raw run drops `TestClock` and the scope.
 - For retries, interruption and concurrent tests, see [effect-retries.md](effect-retries.md).
 
-## Fake an edge with `Layer.mock` for one test, and ship `layerTest` once two test files fake it
+## Use `Layer.mock` only in tests and dedicated test fixtures
 
-- A fake that only one test needs is `Layer.mock(X, {...})` in that test, with only the methods it calls.
-- A method left out of `Layer.mock` dies with an `UnimplementedError` defect when called, so assert on it as a defect, not a typed failure.
-- Once a second test file fakes the module, the fake moves to `make-test.ts` and ships as `layerTest`, with any state in a `Ref`.
-- The module's own files run real, and no Effect code uses a module mock.
+A fake that only one test needs is `Layer.mock(X, {...})` in that test, with only the methods it calls.
+A method left out of `Layer.mock` dies with an `UnimplementedError` defect when called, so assert on it as a defect rather than a typed failure.
+Build a complete adapter with `Layer.succeed` or `Layer.effect` when the Layer ships with the application, including a shipped `layerTest`.
+Once a second test file fakes the module, build that adapter in `make-test.ts`, with any state in a `Ref`, and expose it as `layerTest`.
+The module's own files run real, and no Effect code uses a module mock.

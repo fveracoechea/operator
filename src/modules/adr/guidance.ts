@@ -1,5 +1,6 @@
-import {Effect, Schema} from 'effect'
+import {Effect, Option, Schema} from 'effect'
 
+import {Files} from '../../lib/files.ts'
 import {PackageRoot} from '../../lib/package-root.ts'
 
 export const ADR_SKILL = 'domain-modeling'
@@ -19,12 +20,11 @@ class GuidanceUnavailable extends Schema.TaggedError<GuidanceUnavailable>()(
 const readTrusted = Effect.fnUntraced(function* (relative: string) {
   const path = `${PackageRoot.path}/${relative}`
   const missing = new GuidanceUnavailable({path})
-  const text = yield* Effect.tryPromise({
-    try: () => Bun.file(path).text(),
-    catch: () => missing,
-  })
-  if (text.trim() === '') return yield* missing
-  return text
+  const text = yield* Files.readText(path).pipe(
+    Effect.catchDefect(() => Effect.fail(missing))
+  )
+  if (Option.isNone(text) || text.value.trim() === '') return yield* missing
+  return text.value
 })
 
 export const reviewGuidance = Effect.gen(function* () {

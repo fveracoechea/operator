@@ -1,28 +1,20 @@
 import type {ESTree, Rule, SourceCode} from '@oxlint/plugins'
 
-import {memberName, staticName, unwrapExpression} from './ast.ts'
+import {
+  memberName,
+  referencedBinding,
+  staticName,
+  unwrapExpression,
+} from './ast.ts'
 
 function reactImport(source: SourceCode, input: ESTree.Node) {
-  const node = unwrapExpression(input)
-  if (node.type !== 'Identifier') return undefined
-  let scope: ReturnType<SourceCode['getScope']> | null = source.getScope(node)
-  while (scope !== null) {
-    const reference = scope.references.find(item => item.identifier === node)
-    if (reference !== undefined) {
-      const definition = reference.resolved?.defs[0]
-      if (definition === undefined) return undefined
-      const declaration = definition.parent
-      if (
-        declaration?.type === 'ImportDeclaration' &&
-        declaration.source.value === 'react' &&
-        declaration.importKind !== 'type'
-      )
-        return definition.node
-      return undefined
-    }
-    scope = scope.upper
-  }
-  return undefined
+  const definition = referencedBinding(source, unwrapExpression(input))?.defs[0]
+  const declaration = definition?.parent
+  return declaration?.type === 'ImportDeclaration' &&
+    declaration.source.value === 'react' &&
+    declaration.importKind !== 'type'
+    ? definition?.node
+    : undefined
 }
 
 function isReactEffect(source: SourceCode, input: ESTree.Node) {

@@ -8,6 +8,16 @@ import {PackageRoot} from '../lib/package-root.ts'
 /** The checkout under test, whichever folder `bun test` runs from. */
 const repo = PackageRoot.path
 
+export async function guidanceTopic(message: string | undefined) {
+  const [, skill, topic] =
+    /`([\w-]+)` skill, topic `([\w-]+\.md)`\.$/u.exec(message ?? '') ?? []
+  if (skill === undefined || topic === undefined) return undefined
+  const path = `${skill}/${topic}`
+  return (await Bun.file(join(repo, '.agents/skills', path)).exists())
+    ? path
+    : undefined
+}
+
 const Diagnostic = Schema.Struct({
   code: Schema.String,
   message: Schema.String,

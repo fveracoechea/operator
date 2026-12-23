@@ -30,19 +30,19 @@ const grantFile = Effect.fnUntraced(function* (session: string) {
   return Option.some(`${folder}/${session}`)
 })
 
-const CURRENT_GRANT = 'domain-modeling\n'
+const GRANT_FORMAT_V2 = 'adr-gate:v2\n'
 
 export const Grants = {
   grant: Effect.fn('Hook.grant')(function* (session: string) {
     const file = yield* grantFile(session)
     if (Option.isSome(file))
-      yield* Files.writePrivate({path: file.value, text: CURRENT_GRANT})
+      yield* Files.writePrivate({path: file.value, text: GRANT_FORMAT_V2})
   }),
   granted: Effect.fn('Hook.granted')(function* (session: string) {
     const file = yield* grantFile(session)
     if (Option.isNone(file)) return false
     const grant = yield* Files.readText(file.value)
-    return Option.contains(grant, CURRENT_GRANT)
+    return Option.contains(grant, GRANT_FORMAT_V2)
   }),
   revoke: Effect.fn('Hook.revoke')(function* (session: string) {
     const file = yield* grantFile(session)

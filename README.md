@@ -314,6 +314,7 @@ Each rule comes from the operator oxlint plugin, `@fveracoechea/operator/oxlint-
 | `operator/disable-reason`             | A comment that turns off a `operator/*` rule gives its reason after `--`. A disable of this rule that covers its own line, a block or a `disable-line`, is not reported (#202).    |
 | `operator/env-through-schema`         | Configuration is read through the app's env schema. `import.meta.env.DEV` and `.SSR` stay direct.                                                                                  |
 | `operator/named-select`               | A `select` takes a named selector, not an inline function.                                                                                                                         |
+| `operator/named-effect`               | An inline callback to React's `useEffect` is a named function expression.                                                                                                          |
 | `operator/suspending-query`           | `useQuery` and `useInfiniteQuery` need an inline disable that gives the reason.                                                                                                    |
 | `operator/query-client-methods`       | `ensureQueryData` and the `prefetch*` methods become `queryClient.query` and `infiniteQuery`.                                                                                      |
 | `operator/no-dom-expect-in-wait-for`  | No `expect` inside `waitFor` receives a DOM node.                                                                                                                                  |
@@ -323,12 +324,13 @@ Each rule comes from the operator oxlint plugin, `@fveracoechea/operator/oxlint-
 
 A project that has not moved a folder to the comment rules yet turns `operator/jsdoc-only` and `operator/one-sentence-jsdoc` off there with an override, and turns them back on one folder at a time.
 
-The plugin also has two rules that the config does not turn on, because they belong to a project built on Effect.
+The plugin also has opt-in rules for Effect and CI.
 
-| Rule                          | What it holds                                                                                        |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `operator/effect-test-runner` | A test file runs no `Effect.run*` and builds no `ManagedRuntime`, and goes through `EffectTest.run`. |
-| `operator/no-ci-env`          | A `GITHUB_*` variable is read only in the files that `allowFiles` lists.                             |
+| Rule                                | What it holds                                                                                        |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `operator/effect-test-runner`       | A test file runs no `Effect.run*` and builds no `ManagedRuntime`, and goes through `EffectTest.run`. |
+| `operator/no-production-layer-mock` | Keep partial `Layer.mock` adapters in tests and dedicated test fixtures.                             |
+| `operator/no-ci-env`                | A `GITHUB_*` variable is read only in the files that `allowFiles` lists.                             |
 
 `unicorn/no-abusive-eslint-disable` runs only with oxlint's `unicorn` plugin, which is on by default.
 A project that sets `plugins` keeps `unicorn` in the list, or the rule does not run, and oxlint gives no warning.

@@ -5,6 +5,7 @@ import {beforeAll, describe, expect, test} from 'bun:test'
 import {
   codesFor,
   consumerProject,
+  guidanceTopic,
   lint,
   messagesFor,
   spreadConfig,
@@ -71,9 +72,8 @@ describe('operator/no-dom-expect-in-wait-for', () => {
     expect(codesFor(diagnostics, file, RULE)).toEqual([])
   })
 
-  test('the message ends with its pointer', () => {
-    expect(
-      messagesFor(diagnostics, 'src/bound-node.test.tsx', RULE).at(0)
-    ).toEndWith('See the `deep-modules` skill, topic `module-tests.md`.')
+  test('the message points to the installed test guidance', async () => {
+    const [message] = messagesFor(diagnostics, 'src/bound-node.test.tsx', RULE)
+    expect(await guidanceTopic(message)).toBe('deep-modules/module-tests.md')
   })
 })

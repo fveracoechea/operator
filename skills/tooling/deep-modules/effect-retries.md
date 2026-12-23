@@ -6,17 +6,31 @@ Use Effect to coordinate and Bun for real I/O at the adapter boundary (ADR-0014)
 
 ## Retry only replay-safe work on transient failures, within the owning module
 
-Keep the classification, delay and budget with the operation that owns the policy. Here `Publisher` retries unavailability and a lost response, but returns a permanent rejection immediately. `times: 2` allows two retries after the first attempt, for at most three attempts. This bounds the attempt count; it does not put a deadline on an individual send.
+Keep the classification, delay and budget with the operation that owns the policy.
+Here `Publisher` retries unavailability and a lost response, but returns a permanent rejection immediately.
+`times: 2` allows two retries after the first attempt, for at most three attempts.
+This bounds the attempt count; it does not put a deadline on an individual send.
 
-A lost response is ambiguous: the receiver may already have committed the write. Replay is safe here because each attempt sends the same key for the same logical publication, and the receiver atomically checks and records that key with the write. In a real receiver, verify that this guarantee holds across concurrent requests and for the entire replay window. A timeout alone gives no such guarantee.
+A lost response is ambiguous: the receiver may already have committed the write.
+Replay is safe here because each attempt sends the same key for the same logical publication, and the receiver atomically checks and records that key with the write.
+In a real receiver, verify that this guarantee holds across concurrent requests and for the entire replay window.
+A timeout alone gives no such guarantee.
 
 ## Acquire and release each resource in the scope that owns it
 
-Register the finalizer with `Effect.acquireRelease` at acquisition. The Layer owns the shared connection. Each call to `publish` opens an upload in its own `Effect.scoped` operation, outside the retry loop, so retries reuse that upload. Interrupting the caller stops its send and closes its upload, while another upload can finish on the same connection. Use an interruptible adapter for in-flight I/O (for example, forward Effect's abort signal to `fetch`); interruption cannot undo an already committed remote write.
+Register the finalizer with `Effect.acquireRelease` at acquisition.
+The Layer owns the shared connection.
+Each call to `publish` opens an upload in its own `Effect.scoped` operation, outside the retry loop, so retries reuse that upload.
+Interrupting the caller stops its send and closes its upload, while another upload can finish on the same connection.
+Use an interruptible adapter for in-flight I/O (for example, forward Effect's abort signal to `fetch`); interruption cannot undo an already committed remote write.
 
 ## Fork before moving virtual time, signal progress, and wait for the outcome
 
-Fork the operation so the test can advance its `TestClock` while the retry waits. Use a causal signal from the behavior under test: here each send enqueues its key before waiting on a `Deferred` that the test releases. The queue proves the send started; the `Ref` records attempts for assertions and never controls progress. Join or interrupt the relevant fibers before final assertions on the result, writes and cleanup. Reserve `EffectTest.runLive` for real process or wall-clock behavior.
+Fork the operation so the test can advance its `TestClock` while the retry waits.
+Use a causal signal from the behavior under test: here each send enqueues its key before waiting on a `Deferred` that the test releases.
+The queue proves the send started; the `Ref` records attempts for assertions and never controls progress.
+Join or interrupt the relevant fibers before final assertions on the result, writes and cleanup.
+Reserve `EffectTest.runLive` for real process or wall-clock behavior.
 
 ## Run the complete example and verify the assertions catch a break
 
