@@ -9,12 +9,9 @@ Evidence: the diff adds a `useEffect` that sets state from props or other state,
 Not a finding: an effect that syncs with a system outside React, such as a third-party widget or a subscription that `useSyncExternalStore` cannot express.
 Strength: opinion
 
-## Name each needed effect as a function declaration
+## Name inline React effects (Enforced by: `operator/named-effect`)
 
-A needed effect is a named function declaration.
-Evidence: the diff adds a `useEffect` with an anonymous arrow function.
-Not a finding: an effect that passes a named function declaration.
-Strength: opinion
+Use a named function expression for an inline `useEffect` callback.
 
 ## Compose parts instead of adding a mode
 

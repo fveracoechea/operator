@@ -123,7 +123,7 @@ useEffect(() => analytics.start(), [])
 analytics.start()
 ```
 
-## 6. A real effect takes a named function declaration
+## 6. A real effect takes a named function expression
 
 An effect that reaches this line synchronises with something outside React, so give it a name that says with what.
 Two benefits, and only two: the stack frame is labelled when the body throws synchronously, and the React DevTools Components panel shows the name.

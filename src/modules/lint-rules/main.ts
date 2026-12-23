@@ -17,6 +17,7 @@ import {moduleEntryImports} from './module-entry-imports.ts'
 import {moduleInterface} from './module-interface.ts'
 import {projectLayout, resolveImport} from './module-layout.ts'
 import {moduleQualifiedNames} from './module-qualified-names.ts'
+import {namedEffect} from './named-effect.ts'
 import {noInlineObjectType} from './no-inline-object-type.ts'
 import {noParameterDestructuring} from './no-parameter-destructuring.ts'
 import {noServiceMake} from './no-service-make.ts'
@@ -52,6 +53,7 @@ const rules = {
   'no-service-make': noServiceMake,
   'disable-reason': disableReason,
   'env-through-schema': envThroughSchema,
+  'named-effect': namedEffect,
   'named-select': namedSelect,
   'suspending-query': suspendingQuery,
   'query-client-methods': queryClientMethods,

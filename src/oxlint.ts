@@ -28,6 +28,7 @@ export const oxlintConfig = {
     'operator/no-service-make': 'error',
     'operator/disable-reason': 'error',
     'operator/env-through-schema': 'error',
+    'operator/named-effect': 'error',
     'operator/named-select': 'error',
     'operator/suspending-query': 'error',
     'operator/query-client-methods': 'error',
