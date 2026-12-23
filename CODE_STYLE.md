@@ -24,7 +24,8 @@ Operator uses Domain-Driven Design for its strategic half.
 - Writing or changing an oxlint rule in the `operator` plugin: `/lint-fixing`, and the Oxc docs below.
 - Recording, amending or superseding a decision: `/domain-modeling`, then the [ADR guide](docs/adr-guide.md) before writing.
 - Reviewing code, citing an opinion, making a design or architecture decision, or choosing a tool: `/my-opinions`.
-- Reviewing a pull request by number or URL: `/pr-review`.
+- Reviewing a pull request by number or URL: run `operator workflow code-review --pr <number>` from the pull request's repository.
+  For a URL, use the number after `/pull/`. Show the draft in `review.md` and wait for the developer's approval before posting.
 - Changing what a Reviewer reports in its findings: `/review-rules`.
 
 ## Read the current upstream docs
