@@ -58,7 +58,7 @@ function edit(path: string, session = 's1'): HookEvent {
 
 function skill(name: string, session = 's1'): HookEvent {
   return {
-    hook_event_name: 'PreToolUse',
+    hook_event_name: 'PostToolUse',
     session_id: session,
     tool_name: 'Skill',
     tool_input: {skill: name},
@@ -106,7 +106,7 @@ describe('adr-gate', () => {
         skill('tdd'),
         edit('docs/adr/0002-new.md'),
         {
-          hook_event_name: 'PreToolUse',
+          hook_event_name: 'PostToolUse',
           session_id: 's1',
           tool_name: 'Skill',
           tool_input: {name: 'adr'},
@@ -119,7 +119,7 @@ describe('adr-gate', () => {
   test('a Skill call with no input grants nothing', async () => {
     expect(
       await answers([
-        {hook_event_name: 'PreToolUse', session_id: 's1', tool_name: 'Skill'},
+        {hook_event_name: 'PostToolUse', session_id: 's1', tool_name: 'Skill'},
         edit('docs/adr/0002-new.md'),
       ])
     ).toEqual(['allow', 'deny'])
