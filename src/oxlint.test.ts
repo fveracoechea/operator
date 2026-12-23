@@ -31,7 +31,7 @@ export default defineConfig({
   ...oxlintConfig,
   rules: {
     ...oxlintConfig.rules,
-    complexity: ['error', {max: 30}],
+    complexity: ['error', {max: 14}],
     'func-style': ['error', 'declaration', {allowArrowFunctions: false}],
     'unicorn/no-abusive-eslint-disable': 'error',
   },
@@ -39,8 +39,8 @@ export default defineConfig({
 `
 
 const FILES = {
-  'src/at-limit.ts': withComplexity('atLimit', 30),
-  'src/over-limit.ts': withComplexity('overLimit', 31),
+  'src/at-limit.ts': withComplexity('atLimit', 14),
+  'src/over-limit.ts': withComplexity('overLimit', 15),
   'src/arrow-const.ts':
     '/** Doubles a count. */\nexport const double = (n: number) => n * 2\n',
   'src/callback.ts':
@@ -120,7 +120,7 @@ describe('a Consumer Project that pastes the 3.0.0 block', () => {
     )
   })
 
-  test('keeps complexity at 30', () => {
+  test('keeps complexity at 14', () => {
     expect(codesFor(diagnostics, 'src/at-limit.ts')).toEqual([])
     expect(codesFor(diagnostics, 'src/over-limit.ts')).toEqual([
       'eslint(complexity)',

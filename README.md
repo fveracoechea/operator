@@ -201,7 +201,7 @@ export default defineConfig({
   ignorePatterns: ['.agents', '.claude', 'dist'],
   rules: {
     ...oxlintConfig.rules,
-    complexity: ['error', {max: 30}],
+    complexity: ['error', {max: 14}],
     'func-style': ['error', 'declaration', {allowArrowFunctions: false}],
     'unicorn/no-abusive-eslint-disable': 'error',
   },

@@ -13,7 +13,7 @@ type Rules = NonNullable<OxlintConfig['rules']>
 const rules: Record<string, RuleSetting> = {
   ...oxlintConfig.rules,
 
-  complexity: ['error', {max: 15}],
+  complexity: ['error', {max: 14}],
   'func-style': ['error', 'declaration', {allowArrowFunctions: false}],
   'unicorn/no-abusive-eslint-disable': 'error',
 
