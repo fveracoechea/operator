@@ -46,70 +46,7 @@ A unit with no test beside it shows as `untested`, and none of its mutants can b
 Write `<unit>.test.ts` beside it, then run the Command again.
 A file with no logic of its own needs no test: add it to `ignore` in `operator.mutate`.
 
-## Look for a test that passes and cannot fail
-
-A survivor on a line that a test runs often comes from one of the shapes below.
-Each one passes and cannot fail.
-
-### Drive a negative assertion to where the call would happen
-
-A negative assertion passes on a path that never gets far enough to fail it.
-Drive the path to the point where the call would happen, and assert the outcome there.
-
-Incorrect.
-The test never submits the form, so `login` is never called, whatever the form checks.
-
-```tsx
-render(<LoginForm onLogin={login} />)
-await user.type(screen.getByLabelText('Email'), 'not-an-email')
-expect(login).not.toHaveBeenCalled()
-```
-
-Correct.
-The test submits, so a broken check calls `login` and the test goes red.
-
-```tsx
-render(<LoginForm onLogin={login} />)
-await user.type(screen.getByLabelText('Email'), 'not-an-email')
-await user.click(screen.getByRole('button', {name: 'Sign in'}))
-await screen.findByText('Enter a valid email')
-expect(login).not.toHaveBeenCalled()
-```
-
-### Assert that the results showed up before you check each one
-
-A check over each result passes when the results are empty.
-A broken unit often returns an empty list, so the check passes with nothing to check.
-
-Incorrect.
-
-```ts
-const rows = overdue(invoices, today)
-for (const row of rows) expect(row.dueAt < today).toBe(true)
-```
-
-Correct.
-The length check goes red when the unit returns nothing.
-
-```ts
-const rows = overdue(invoices, today)
-expect(rows).toHaveLength(2)
-for (const row of rows) expect(row.dueAt < today).toBe(true)
-```
-
-### Delete a negation of a value that an earlier assertion pinned
-
-When an assertion pins a value, a negation of the same value right after it adds nothing.
-Nothing between the two can change the value, so the negation passes whenever the first assertion does.
-
-Incorrect.
-
-```ts
-expect(owner.name).toBe('Grace Hopper')
-expect(owner.name).not.toBe('Unknown owner')
-```
-
-Delete the second line.
+If a test already looks like it should catch the replacement, check for a [vacuous assertion](writing-tests.md#drive-a-negative-assertion-to-the-decision-it-checks).
 
 ## Tell an equivalent mutant from a real gap
 
@@ -120,10 +57,9 @@ To tell one from a real gap, look for one input for which the original and the r
 If you find one, the survivor is a gap: write the test.
 If no such input exists, the mutant is equivalent.
 
-## Remove an equivalent mutant from the code, or name it, and keep the tests and `break` as they are
+## Explain an equivalent mutant without weakening the tests or the threshold
 
 First look for a simpler form of the code that has no such mutant, such as `Math.max(a, b)` in place of the conditional.
-If there is none, keep the code, and name the mutant and why it is equivalent in your report or your PR.
+If the code should stay and the equivalent mutant blocks the review, use `// Stryker disable next-line <Mutator>: <reason>` immediately above the line, naming the reported mutator and explaining why the replacement preserves the behavior.
 
-The tests stay on behavior: a test that asserts how the code is written, to kill an equivalent mutant, breaks on the next refactor.
-`break` in `operator.mutate` stays where it is, because one equivalent mutant is a reason to explain, not a reason to lower the bar for each unit.
+Keep tests focused on behavior and leave the project's `operator.mutate.break` threshold in place.

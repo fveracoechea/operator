@@ -74,6 +74,6 @@ describe('operator/no-dom-expect-in-wait-for', () => {
   test('the message ends with its pointer', () => {
     expect(
       messagesFor(diagnostics, 'src/bound-node.test.tsx', RULE).at(0)
-    ).toEndWith('See the `bun` skill, section `Test with bun test`.')
+    ).toEndWith('See the `deep-modules` skill, topic `module-tests.md`.')
   })
 })

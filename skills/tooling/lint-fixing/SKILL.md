@@ -1,12 +1,11 @@
 ---
 name: lint-fixing
-description: 'Use when a lint error or warning has a gotcha the obvious fix misses: complexity, max-lines, import/no-namespace, promise-function-async, switch-exhaustiveness-check, no-unsafe-type-assertion, unbound-method, no-abusive-eslint-disable, or a React Compiler bailout.'
+description: 'Troubleshoot built-in diagnostics: complexity, max-lines, import/no-namespace, promise-function-async, switch-exhaustiveness-check, no-unsafe-type-assertion, unbound-method, no-abusive-eslint-disable, and React Compiler bailouts (react/todo, react/unsupported-syntax).'
 ---
 
 # Lint fixing
 
-When one of these rules fires, read its file before you fix the code.
-A rule that is absent here has no known gotcha, so fix it normally.
+Match the diagnostic to its Topic File. For `operator/*` rules, follow the pointer in the diagnostic.
 
 - `eslint/complexity`: [complexity.md](complexity.md)
 - `eslint/max-lines`: [max-lines.md](max-lines.md)

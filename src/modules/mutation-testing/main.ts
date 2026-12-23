@@ -40,6 +40,7 @@ export class MutationTesting extends Context.Service<
   )
   static readonly layerTest = (project: TestProject) =>
     Layer.effect(this, makeTest(project))
+  static readonly survivorHelp = Report.survivorHelp
   static readonly survivorLine = Report.survivorLine
   static readonly untestedLine = Report.untestedLine
   static readonly notTestedLine = Report.notTestedLine

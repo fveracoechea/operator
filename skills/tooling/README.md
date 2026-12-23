@@ -13,9 +13,9 @@ The `add-screenshots` skill also sets `disable-model-invocation: true`, because 
 - **[add-screenshots](./add-screenshots/SKILL.md)** - Capture before and after screenshots of a PR's UI changes from two URLs and embed them in the PR body.
 - **[adr](./adr/SKILL.md)** - Use when recording an architectural decision, when an existing ADR in docs/adr looks stale against the code, or when a change contradicts an ADR.
 - **[collections-and-iteration](./collections-and-iteration/SKILL.md)** - Use when code sorts, filters or looks up in an array, `Set` or `Map`, or loops over a collection or an object.
-- **[deep-modules](./deep-modules/SKILL.md)** - Use when adding or changing a feature in a TypeScript app: a screen and its data, where new or shared code goes, a sub-module, an Effect service or its Layers, error handling in a module, or a module test.
-- **[lint-fixing](./lint-fixing/SKILL.md)** - Use when a lint error or warning has a gotcha the obvious fix misses: `complexity`, `max-lines`, `import/no-namespace`, `promise-function-async`, `switch-exhaustiveness-check`, `no-unsafe-type-assertion`, `unbound-method`, `no-abusive-eslint-disable`, or a React Compiler bailout.
+- **[deep-modules](./deep-modules/SKILL.md)** - Module boundaries, test seams and adapters, and Effect services, retries and interruption.
+- **[lint-fixing](./lint-fixing/SKILL.md)** - Non-obvious fixes for built-in diagnostics.
 - **[my-opinions](./my-opinions/SKILL.md)** - Use when making a design or architecture decision, reviewing code or a PR, choosing a tool, or writing a spec, PR body, or review comment.
 - **[no-comments](./no-comments/SKILL.md)** - Use before writing or editing a comment in any code, when the user wants comments cut, or when auditing a Comment Sicko report.
 - **[review-rules](./review-rules/SKILL.md)** - Use when you are an operator Reviewer that reports findings on a change, or when you change how a Reviewer reports its findings.
-- **[unit-testing](./unit-testing/SKILL.md)** - Use when you write, change or review a unit test, decide whether a file needs one, or when a review reports a mutation testing survivor.
+- **[unit-testing](./unit-testing/SKILL.md)** - Test value, deliberate breaks, vacuous assertions and mutation testing survivors.

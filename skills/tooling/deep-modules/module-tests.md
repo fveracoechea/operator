@@ -13,7 +13,9 @@ Otherwise, exercise private logic through that use case or a focused beside-test
 A module whose interface is `$functions.ts` is tested through its server functions.
 Its own test uses a `createServerFn` stand-in that runs the validator and then the handler, so the test reaches the server code the RPC would run.
 
-## Use function-level injection or fake a public collaborator
+## Run the module for real and substitute only at collaborator boundaries
+
+Keep a collaborator real when it is cheap, deterministic and part of the behavior being checked. Substitute at its public contract when it crosses a boundary you need to control, such as network I/O or a failure you need to arrange.
 
 When an operation accepts a function dependency, pass a fake directly.
 For the `InvoiceReminders.preview` example in [module-shape.md](module-shape.md):
@@ -38,7 +40,6 @@ await mock.module('@/env.server', () => ({ServerEnv: env}))
 ```
 
 That is Bun's `mock.module`, and Vitest writes the same fake with `vi.mock`.
-The module's own files run real in its tests.
 When one of them wraps an outside dependency, fake that dependency's module, not the file that wraps it.
 Mock no private implementation files.
 Such mocks couple tests to file layout and break on refactors that change no behaviour.
@@ -46,7 +47,10 @@ Such mocks couple tests to file layout and break on refactors that change no beh
 For `InvoiceReminders.send`, fake the public `InvoiceStore` and `Mailer` entries, then assert both the returned result and the mail.
 Cover policy refusals too, such as a settled invoice that sends no mail.
 Use the test runner's mock setup and import ordering, and restore fakes or isolate globals so tests cannot leak replacements.
-Code whose operations return Effects fakes a collaborator with a Layer and never with a module mock, as [effect.md](effect.md) describes.
+
+## Assemble Effect test adapters as Layers
+
+For `EffectTest` and fake Layers, see [effect.md](effect.md#run-every-test-through-effecttestrun-with-layers). For synchronization, follow the worked example in [effect-retries.md](effect-retries.md): it exercises retry and interruption at the service boundary.
 
 ## Stand in for `$functions` modules in a caller's test
 
@@ -66,9 +70,15 @@ This applies to an SPA or a full-stack module that has a UI.
 A route's behaviour is the composition, so a test of `<Invoices.UI.OverdueList />` in its place mounts the real route tree and provider stack.
 A full mount is slow, so a route test asserts what only the composition can break, and the module's own tests cover the rest.
 
+## Wait on a scalar, not a DOM node, in a polled assertion
+
+Under Bun, a failed assertion that receives a DOM node can format the entire document on each poll. `operator/no-dom-expect-in-wait-for` points to that assertion. For removal, pass a callback that queries the present node to `waitForElementToBeRemoved`; otherwise assert on the scalar that decides the wait, such as `expect(screen.queryByText('Saved') !== null).toBe(true)` inside `waitFor`.
+
 ## Drive a server module's routes through the real server
 
 This applies to a server-only app.
 A module test calls the operation on the interface object.
 A route test starts the server on a free port, or calls its `fetch` handler with a real `Request`, and asserts the status and the body.
 The route is a caller, so a route test fakes the module at its entry file and never reaches past it.
+
+Use `unit-testing`, topic `writing-tests.md`, to check that the finished test catches a deliberate break.

@@ -23,7 +23,7 @@ Fork the operation so the test can advance its `TestClock` while the retry waits
 In Operator, copy this block into `src/modules/retry-example/main.test.ts` and run `bun run test src/modules/retry-example/main.test.ts`. <!-- runner-ok: runnable example pinned to Operator's Bun test harness -->
 It uses Bun, the pinned `effect` package, and `src/lib/effect-test.ts`; the receiver and all of its test data are included below.
 
-To check the tests, temporarily change `times: 2` to `times: 3`: the exhausted case reaches the fourth reply and unexpectedly writes `report`. Move the receive-side commit above `Queue.offer` to see the recovery and interruption tests catch an early write. Restore both changes. See `unit-testing` for more on checking that a test can fail.
+For the deliberate-break procedure in `unit-testing`, topic `writing-tests.md`, try these breaks independently: `times: 3` lets the exhausted case reach the fourth reply and unexpectedly write `report`; moving the receive-side commit above `Queue.offer` lets recovery and interruption observe an early write.
 
 ```ts
 import {expect, test} from 'bun:test'

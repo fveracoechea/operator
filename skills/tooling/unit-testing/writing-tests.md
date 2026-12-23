@@ -27,16 +27,20 @@ test('labels an unknown status as Unknown', () => {
 })
 ```
 
-## Make every test able to fail
+## Prove the finished test catches a deliberate break
 
-Before you keep a test, break the code that it covers on purpose.
-Flip a condition, return early, or delete the line that the test is about.
-Run that test file alone, and watch the test go red.
-Then undo the break.
+Name the behavior the finished test would catch and confirm the test starts green. Use `operator mutate` when it produces that break; see [mutation-testing.md](mutation-testing.md). Otherwise temporarily change the production code to introduce the specific break (for example, bypass a validation branch). Run the focused test and check that the intended assertion fails, then restore the production code and rerun for green.
 
-Rewrite or delete a test that stays green under the break.
-Some test shapes pass and cannot fail. [mutation-testing.md](mutation-testing.md#look-for-a-test-that-passes-and-cannot-fail) lists them, so look for them while you write a test.
-When you review a test, do the same break.
-A test written first went red before the code existed, but that red does not show that it catches a break in the finished code.
+A `tdd` red observes missing behavior before implementation. The deliberate break checks that a finished test notices a specific regression. If the test stays green under the break, strengthen it or remove it.
 
-When a review reports a mutation testing survivor, read [mutation-testing.md](mutation-testing.md).
+## Drive a negative assertion to the decision it checks
+
+A test that types an invalid email and asserts that `login` was never called will pass if it never submits the form. Submit the form, observe the validation message and check that `login` wasn't called. Bypassing validation should now make the test fail.
+
+## Assert that results exist before checking each one
+
+A loop asserting that each returned invoice is overdue passes on an empty result. Start with input known to yield two overdue invoices and assert the two expected IDs or the count before checking individual rows.
+
+## Delete assertions already implied by an earlier assertion
+
+After asserting `owner.name` equals `'Grace Hopper'`, checking that the same unchanged value isn't `'Unknown owner'` adds no evidence.

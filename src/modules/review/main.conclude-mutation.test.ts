@@ -29,8 +29,6 @@ const UNTESTED =
   'src/b.ts: untested: No test sits beside this unit, so no mutant can be killed. Write `b.test.ts` beside it.'
 const NOT_TESTED =
   "src/c.ts: not tested: The tests beside this unit ran no test (1 skipped), so no mutant ran. Run `bun run test 'src/c.test.ts'` to see why."
-const HELP =
-  'Write a test beside the unit that fails on each survivor. When no test can tell a mutant apart, add `// Stryker disable next-line <Mutator>: <reason>` above its line.'
 
 function mutation(change: Partial<Mutation>): Mutation {
   return {
@@ -81,7 +79,7 @@ describe('Review.conclude, the Mutation Testing Row', () => {
             UNTESTED,
             '```',
             '',
-            HELP,
+            MutationTesting.survivorHelp,
             '',
             '</details>',
           ].join('\n')

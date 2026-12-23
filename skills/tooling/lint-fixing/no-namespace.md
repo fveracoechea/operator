@@ -1,6 +1,5 @@
 # `import/no-namespace`
 
-- Confirm whether the package gives named exports.
-  When it does not, the namespace API is required: disable the rule with a comment that says why.
-- Destructure every value and type you use.
-  When a name is generic, or collides with an existing value, alias the import to a name that reads better.
+## Check what the package exports before replacing the namespace
+
+Use named imports and alias collisions at the import. If the package exposes only a namespace-style API and no equivalent import, see `no-comments`, section `Directives`, for a justified suppression.
