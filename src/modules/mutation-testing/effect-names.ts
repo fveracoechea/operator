@@ -1,4 +1,5 @@
 import type {Ignorer, NodePath} from '@stryker-mutator/api/ignore'
+import type {ValuePlugin} from '@stryker-mutator/api/plugin'
 
 import {PluginKind, declareValuePlugin} from '@stryker-mutator/api/plugin'
 
@@ -82,6 +83,6 @@ export const effectNames: Ignorer = {
   },
 }
 
-export const strykerPlugins = [
+export const strykerPlugins: ValuePlugin<PluginKind.Ignore>[] = [
   declareValuePlugin(PluginKind.Ignore, 'effect-names', effectNames),
 ]

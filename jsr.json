@@ -7,7 +7,10 @@
     "./opencode": "./src/opencode-server.ts",
     "./oxfmt": "./src/oxfmt.ts",
     "./oxlint": "./src/oxlint.ts",
-    "./oxlint-plugin": "./src/oxlint-plugin.ts"
+    "./oxlint-plugin": "./src/oxlint-plugin.ts",
+    "./bin": "./src/bin.ts",
+    "./mutation-testing/stryker-child": "./src/modules/mutation-testing/stryker-child.ts",
+    "./mutation-testing/effect-names": "./src/modules/mutation-testing/effect-names.ts"
   },
   "publish": {
     "include": ["package.json", "src/**", "opencode/agents/**", "skills/**"],
