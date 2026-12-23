@@ -3,6 +3,7 @@
 ## Status
 
 Accepted - 2026-12-18, in the work tooling before the fork (ADR-0021).
+Amended 2026-12-23: Direct OpenCode agents inherit OpenCode's default model.
 
 ## Context
 
@@ -20,14 +21,15 @@ A host that sets none runs on the API key, so a new entry or a test that forgets
 
 On a subscription, an Anthropic model runs as its Claude family alias through Claude Agent, with the variant kept as the effort.
 The embedded host connects Claude Agent to the Claude Code login itself, since its own empty home holds no OpenCode login, and waits until the model is listed before a session starts.
-The agents that the Operator Plugin registers in a developer's own OpenCode also run on the subscription unless the developer names the API key.
+Direct use in the developer's own OpenCode follows its resolved default model, because OpenCode already owns model selection and provider sign-in there.
+The developer can explicitly choose the subscription or the API key instead.
 
-The Model Source is the one seam where a run's provider is chosen, so another provider, such as OpenAI or OpenRouter, is added there and nowhere else.
+The Model Source is the seam where a Workflow chooses its provider.
 
 ## Consequences
 
 - A local run uses Claude Code's current model for the family, which can be newer than the model the agent file pins, so a local review can differ from a CI review of the same change until the pin moves.
-- A local run needs a recent Claude Code and its login.
+- A local Workflow run on the subscription needs a recent Claude Code and its login.
 - The Model Source is part of a Step Record's agent key, so a run never replays a record from the other source (ADR-0016).
 - A spent API key still stops CI, but a developer can review a pull request locally on the subscription.
 

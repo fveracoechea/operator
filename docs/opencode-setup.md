@@ -95,10 +95,12 @@ The Plugin logs one info line about it, and the name can be removed.
 
 A formatter does not stop an agent from running `npx prettier` in the shell, so keep `block-prettier` on.
 
-## Claude Agent
+## Model selection
 
-The operator agents you select in OpenCode run on your Claude subscription, through OpenCode's Claude Agent provider, which runs Claude Code on your login.
-Connect it once:
+The Operator agents you select in OpenCode use OpenCode's resolved default model and its existing provider connection.
+To select the model named in each agent file instead, start OpenCode with `OPERATOR_MODEL_SOURCE=api-key`.
+
+To opt into the Claude subscription for direct agent use, start OpenCode with `OPERATOR_MODEL_SOURCE=subscription` and connect Claude Agent once:
 
 ```sh
 claude auth login
@@ -106,6 +108,6 @@ opencode auth login claude-agent
 ```
 
 It needs Claude Code 2.1.248 or later.
-To run them on an Anthropic API key instead, start OpenCode with `OPERATOR_MODEL_SOURCE=api-key`.
 
-`operator workflow` and the operator Workflow tools need none of this: they connect Claude Agent in their own host and need only `claude auth login`.
+Local `operator workflow` runs and OpenCode Workflow tools use a separate host.
+They still default to Claude Agent and need only `claude auth login`; `OPERATOR_MODEL_SOURCE=api-key` selects the pinned models instead.

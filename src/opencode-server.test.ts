@@ -5,7 +5,7 @@ import {AbsolutePath} from '@opencode/sdk/effect'
 import {describe, expect, test} from 'bun:test'
 import {Effect, Schedule, Schema} from 'effect'
 
-import {scripted, write} from './fixtures/opencode-calls.ts'
+import {GPT, scripted, write} from './fixtures/opencode-calls.ts'
 import {
   JUDGED,
   MARKDOWN,
@@ -89,6 +89,7 @@ const commentSicko = Effect.fn('OpencodeServerTest.commentSicko')(function* (
     directory,
     respond: () => OpencodeTest.text('title', 'title'),
     environment,
+    model: GPT,
   })
   const listed = yield* opencode.agent
     .list({location: {directory: AbsolutePath.make(directory)}})
@@ -146,10 +147,41 @@ describe('the server part registers each Domain-specific Agent', () => {
       }),
     }))
 
-  test("registers each agent on the developer's subscription when OPERATOR_MODEL_SOURCE is unset", async () =>
+  test("registers agents on OpenCode's resolved default when OPERATOR_MODEL_SOURCE is unset", async () =>
     EffectTest.runLive({
       effect: Effect.gen(function* () {
-        const agent = yield* commentSicko({})
+        const directory = yield* project()
+        const {opencode} = yield* serve({
+          directory,
+          respond: () => OpencodeTest.text('title', 'title'),
+          environment: {},
+          model: GPT,
+        })
+        const location = {directory: AbsolutePath.make(directory)}
+        const listed = yield* opencode.agent.list({location}).pipe(
+          Effect.repeat({
+            until: list =>
+              list.data.some(
+                agent =>
+                  agent.id === 'comment-sicko' &&
+                  agent.model?.providerID === 'openai'
+              ),
+            schedule: Schedule.spaced('20 millis'),
+          }),
+          Effect.timeout('5 seconds')
+        )
+        expect(
+          listed.data.find(agent => agent.id === 'comment-sicko')?.model
+        ).toMatchObject({providerID: 'openai', id: 'gpt-5.5'})
+      }),
+    }))
+
+  test('keeps the Claude subscription as an explicit override', async () =>
+    EffectTest.runLive({
+      effect: Effect.gen(function* () {
+        const agent = yield* commentSicko({
+          OPERATOR_MODEL_SOURCE: 'subscription',
+        })
         expect(agent?.model).toMatchObject({
           providerID: 'claude-agent',
           id: 'opus',
@@ -224,6 +256,8 @@ describe('the server part registers each Domain-specific Agent', () => {
         const answer = sicko()
         const {opencode, requests} = yield* serve({
           directory,
+          environment: {},
+          model: GPT,
           respond: request =>
             untitled(request) ? OpencodeTest.text('title', 'title') : answer(),
         })
@@ -247,6 +281,7 @@ describe('the server part registers each Domain-specific Agent', () => {
           cwd: directory,
         })
         expect(reportOffered).toBe(true)
+        expect(first?.model).toMatchObject({id: 'gpt-5.5'})
         expect(firstText).toContain('# Comment Sicko')
         expect(firstText).toContain('You run under the local Profile.')
         expect(toolResults(context)).toEqual([
@@ -265,6 +300,8 @@ describe('the server part registers each Domain-specific Agent', () => {
         let parentTurn = 0
         const {opencode, requests} = yield* serve({
           directory,
+          environment: {},
+          model: GPT,
           respond: request => {
             if (untitled(request)) return OpencodeTest.text('title', 'title')
             if (isSicko(request)) return answer()
@@ -298,6 +335,9 @@ describe('the server part registers each Domain-specific Agent', () => {
           Effect.orDie
         )
         const seen = yield* requests
+        expect(seen.find(request => isSicko(request))?.model).toMatchObject({
+          id: 'gpt-5.5',
+        })
         const parent = seen.find(
           request => !untitled(request) && !isSicko(request)
         )
