@@ -24,7 +24,7 @@ Only `worktree.created` does anything, and only `data.worktree.path` is read.
 
 Worktree Preparation then:
 
-1. Finds the checkout that controls the worktree: the main worktree of the repo whose git common dir it shares. A bare repo, or the main checkout itself, is left alone.
+1. Finds the checkout that controls the worktree: the folder that holds the worktree's git common dir as its `.git`. A bare repo, a git dir kept apart from its checkout, or the main checkout itself, is left alone.
 2. Copies each env file git ignores in that checkout (`.env*`, outside `node_modules`) that the worktree lacks. A file the worktree already has is never replaced, and an env path that is not a regular file is refused.
 3. Runs `bun install --frozen-lockfile` in the worktree when it has a `bun.lock`, with the Bun that runs Operator.
 

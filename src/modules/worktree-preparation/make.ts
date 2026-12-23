@@ -26,60 +26,70 @@ interface CopyInput extends CheckoutsInput {
   readonly path: string
 }
 
-type Copied = 'copied' | 'kept' | 'refused'
+type CopyOutcome = 'copied' | 'kept' | 'refused'
 
 interface CopiedPath {
   readonly path: string
-  readonly outcome: Copied
+  readonly outcome: CopyOutcome
+}
+
+interface PathsInput {
+  readonly rows: readonly CopiedPath[]
+  readonly outcome: CopyOutcome
 }
 
 /** Every env file in the tree, never one inside an installed dependency. */
 const ENV_FILES = [':(glob)**/.env*', ':(exclude,glob)**/node_modules/**']
 
-/** An install of a large project on a cold cache still ends well within this. */
 const INSTALL_TIMEOUT = '10 minutes'
 
-function failed(worktree: string, reason: string) {
-  return new PreparationFailed({worktree, reason})
-}
+const RUNNING_BUN = process.execPath
 
 const git = Effect.fnUntraced(function* (input: GitInput) {
   const {cwd, args} = input
   const result = yield* Subprocess.run({cmd: ['git', ...args], cwd})
   if (result.exitCode !== 0)
-    return yield* failed(
-      cwd,
-      `git ${args.join(' ')} failed: ${result.stderr.trim()}`
-    )
+    return yield* new PreparationFailed({
+      worktree: cwd,
+      reason: `git ${args.join(' ')} failed: ${result.stderr.trim()}`,
+    })
   return result.stdout
 })
 
-const real = Effect.fnUntraced(function* (path: string) {
+const canonicalFolder = Effect.fnUntraced(function* (path: string) {
   if (!(yield* Files.isFolder(path)))
-    return yield* failed(path, 'the folder does not exist')
+    return yield* new PreparationFailed({
+      worktree: path,
+      reason: 'the folder does not exist',
+    })
   return yield* Files.canonical({root: path, path: '.'})
 })
 
-/**
- * The main worktree of the repo whose git common dir the worktree shares,
- * which `git worktree list` always lists first, and a bare repo has none.
- */
 const controllerOf = Effect.fnUntraced(function* (worktree: string) {
-  const listed = yield* git({
+  const commonDir = yield* git({
     cwd: worktree,
-    args: ['worktree', 'list', '--porcelain'],
+    args: ['rev-parse', '--path-format=absolute', '--git-common-dir'],
+  }).pipe(Effect.map(text => text.trim()))
+  const bare = yield* git({
+    cwd: worktree,
+    args: [`--git-dir=${commonDir}`, 'rev-parse', '--is-bare-repository'],
   })
-  const [main = ''] = listed.split('\n\n')
-  const lines = main.split('\n')
-  const path = lines.find(line => line.startsWith('worktree '))
-  if (path === undefined || lines.includes('bare'))
-    return yield* failed(worktree, 'its repo has no main checkout')
-  const controller = yield* real(path.slice('worktree '.length))
-  if (controller === worktree)
-    return yield* failed(
+  if (bare.trim() === 'true')
+    return yield* new PreparationFailed({
       worktree,
-      'it is the main checkout of its repo, not a linked worktree'
-    )
+      reason: 'its repo is bare, so it has no main checkout',
+    })
+  if (!commonDir.endsWith('/.git'))
+    return yield* new PreparationFailed({
+      worktree,
+      reason: 'its git common dir is not the .git folder of a checkout',
+    })
+  const controller = yield* canonicalFolder(commonDir.slice(0, -'/.git'.length))
+  if (controller === worktree)
+    return yield* new PreparationFailed({
+      worktree,
+      reason: 'it is the main checkout of its repo, not a linked worktree',
+    })
   return controller
 })
 
@@ -93,7 +103,8 @@ const copyOne = Effect.fnUntraced(function* (input: CopyInput) {
   return {path, outcome: copied ? 'copied' : 'kept'} satisfies CopiedPath
 })
 
-function pathsOf(rows: readonly CopiedPath[], outcome: Copied) {
+function pathsOf(input: PathsInput) {
+  const {rows, outcome} = input
   return rows.filter(row => row.outcome === outcome).map(row => row.path)
 }
 
@@ -121,30 +132,32 @@ const copyEnvFiles = Effect.fnUntraced(function* (input: CheckoutsInput) {
     {concurrency: 1}
   )
   return {
-    copied: pathsOf(rows, 'copied'),
-    kept: pathsOf(rows, 'kept'),
-    refused: pathsOf(rows, 'refused'),
+    copied: pathsOf({rows, outcome: 'copied'}),
+    kept: pathsOf({rows, outcome: 'kept'}),
+    refused: pathsOf({rows, outcome: 'refused'}),
   }
 })
 
-/** Runs the Bun that runs operator, so a plugin hook needs no Bun on PATH. */
 const install = Effect.fnUntraced(function* (worktree: string) {
   if (!(yield* Files.exists(`${worktree}/bun.lock`))) return false
   const result = yield* Subprocess.run({
-    cmd: [process.execPath, 'install', '--frozen-lockfile'],
+    cmd: [RUNNING_BUN, 'install', '--frozen-lockfile'],
     cwd: worktree,
   }).pipe(
     Effect.timeoutOrElse({
       duration: INSTALL_TIMEOUT,
       orElse: () =>
-        failed(worktree, `bun install ran longer than ${INSTALL_TIMEOUT}`),
+        new PreparationFailed({
+          worktree,
+          reason: `bun install ran longer than ${INSTALL_TIMEOUT}`,
+        }),
     })
   )
   if (result.exitCode !== 0)
-    return yield* failed(
+    return yield* new PreparationFailed({
       worktree,
-      `bun install --frozen-lockfile exited ${result.exitCode}: ${result.stderr.trim()}`
-    )
+      reason: `bun install --frozen-lockfile exited ${result.exitCode}: ${result.stderr.trim()}`,
+    })
   return true
 })
 
@@ -152,7 +165,7 @@ export const make = Effect.sync(() => {
   const prepare = Effect.fn('WorktreePreparation.prepare')(function* (
     input: PrepareInput
   ) {
-    const worktree = yield* real(input.worktree)
+    const worktree = yield* canonicalFolder(input.worktree)
     const controller = yield* controllerOf(worktree)
     const files = yield* copyEnvFiles({controller, worktree})
     const installed = yield* install(worktree)

@@ -64,11 +64,17 @@ describe('WorktreePreparation.prepare', () => {
         yield* Files.writeText({path: `${worktree}/.env`, text: 'MINE=1\n'})
         const preparation = yield* WorktreePreparation
         const prepared = yield* preparation.prepare({worktree})
+        const canonicalController = yield* Files.canonical({
+          root: controller,
+          path: '.',
+        })
         expect({
+          controller: prepared.controller,
           copied: prepared.copied,
           kept: prepared.kept,
           installed: prepared.installed,
         }).toEqual({
+          controller: canonicalController,
           copied: ['.env.local', 'apps/web/.env.development.local'],
           kept: ['.env'],
           installed: true,
@@ -106,6 +112,53 @@ describe('WorktreePreparation.prepare', () => {
           `${controller}/node_modules/local`
         )
         expect(installed).toBe(false)
+      }),
+    }))
+
+  test('leaves a worktree of a bare repo alone, and says the repo has no main checkout', async () =>
+    EffectTest.runLive({
+      layer,
+      effect: Effect.gen(function* () {
+        const folder = yield* Files.tempFolder
+        yield* shell({
+          cwd: folder,
+          script: [
+            'git init -q --bare -b main repo.git',
+            'git -C repo.git worktree add -q --orphan ../feature',
+          ].join('\n'),
+        })
+        const preparation = yield* WorktreePreparation
+        const error = yield* preparation
+          .prepare({worktree: `${folder}/feature`})
+          .pipe(Effect.flip)
+        expect(error.reason).toBe(
+          'its repo is bare, so it has no main checkout'
+        )
+      }),
+    }))
+
+  test('leaves a worktree alone when its git common dir is not the .git folder of a checkout', async () =>
+    EffectTest.runLive({
+      layer,
+      effect: Effect.gen(function* () {
+        const folder = yield* Files.tempFolder
+        yield* shell({
+          cwd: folder,
+          script: [
+            'git init -q -b main --separate-git-dir=store.git main',
+            "printf 'LOCAL=1\\n' > main/.env.local",
+            'git -C main -c user.name=Test -c user.email=test@example.com commit -q --allow-empty -m init',
+            'git -C main worktree add -q -b feature ../feature',
+          ].join('\n'),
+        })
+        const worktree = `${folder}/feature`
+        const preparation = yield* WorktreePreparation
+        const error = yield* preparation.prepare({worktree}).pipe(Effect.flip)
+        expect(error.reason).toBe(
+          'its git common dir is not the .git folder of a checkout'
+        )
+        const local = yield* read(`${worktree}/.env.local`)
+        expect(local).toBeUndefined()
       }),
     }))
 
