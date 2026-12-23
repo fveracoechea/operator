@@ -1,5 +1,11 @@
 # @fveracoechea/operator
 
+## 5.0.1
+
+### Patch Changes
+
+- d841507: Add pstack's `how` skill for codebase walkthroughs and `why` skill for tracing design decisions through project history.
+
 ## 5.0.0
 
 ### Major Changes
