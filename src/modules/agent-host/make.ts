@@ -6,34 +6,22 @@ import type {
 } from '../domain-specific-agents/main.ts'
 import type {AgentHostShape} from './main.ts'
 import type {SessionTools} from './plugin.ts'
-import type {StepIncompleteReason} from './schemas.ts'
 import type {Sdk} from './sdk.ts'
-import type {
-  AbsolutePath,
-  OpenCode,
-  Session,
-  SessionMessage,
-} from '@opencode/sdk/effect'
+import type {AbsolutePath, OpenCode} from '@opencode/sdk/effect'
 import type {Duration} from 'effect'
 
 import {Effect, Option, Schedule, Schema, Scope, Stream} from 'effect'
 
 import {Files} from '../../lib/files.ts'
-import {Redact} from '../../lib/redact.ts'
 import {DomainSpecificAgents} from '../domain-specific-agents/main.ts'
 import {Git} from '../git/main.ts'
 import {Environment} from './environment.ts'
-import {HostFailed, StepIncomplete} from './errors.ts'
+import {HostFailed, hostError, hostFailed} from './errors.ts'
 import {hostPlugin} from './plugin.ts'
 import {loadSdk} from './sdk.ts'
-import {
-  ClaudeAgentReady,
-  CreateHost,
-  Logs,
-  Skills,
-  Timeout,
-} from './settings.ts'
-import {StopTimeout} from './stop-timeout.ts'
+import {serviceSession} from './service-session.ts'
+import {converse} from './session.ts'
+import {ClaudeAgentReady, CreateHost, Skills} from './settings.ts'
 
 const CLAUDE_AGENT = DomainSpecificAgents.claudeAgent
 
@@ -54,16 +42,6 @@ export interface RunInput<S extends ReportSchema> {
 interface StartInput {
   readonly agents: DomainSpecificAgentsShape
   readonly sessions: SessionTools
-}
-
-interface SessionInput {
-  readonly opencode: OpenCode.Interface
-  readonly sessionID: Session.ID
-}
-
-interface ConverseInput<S extends ReportSchema> extends SessionInput {
-  readonly joined: JoinedAgent
-  readonly run: RunInput<S>
 }
 
 interface ReadyInput {
@@ -97,13 +75,6 @@ function readRules(folders: readonly string[]): PermissionRule[] {
     resource: `${folder}/*`,
     effect: 'allow',
   }))
-}
-
-function hostFailed(operation: string) {
-  return Effect.mapError(
-    (cause: unknown) =>
-      new HostFailed({operation, reason: String(cause), cause})
-  )
 }
 
 /**
@@ -240,61 +211,6 @@ const modelReady = Effect.fnUntraced(function* (input: ReadyInput) {
   )
 })
 
-/**
- * The input of the last completed call of the report tool, which OpenCode
- * already decoded once.
- */
-function reportCall(
-  context: readonly SessionMessage.Info[],
-  tool: string
-): Option.Option<unknown> {
-  const call = context
-    .flatMap(message => (message.type === 'assistant' ? message.content : []))
-    .findLast(
-      part =>
-        part.type === 'tool' &&
-        part.name === tool &&
-        part.state.status === 'completed'
-    )
-  if (call?.type !== 'tool' || call.state.status !== 'completed')
-    return Option.none()
-  return Option.some(call.state.input)
-}
-
-function missingReason(
-  context: readonly SessionMessage.Info[],
-  steps: number | undefined
-): StepIncompleteReason {
-  const used = context.filter(message => message.type === 'assistant').length
-  return steps !== undefined && used >= steps ? 'steps-exhausted' : 'no-report'
-}
-
-const writeLog = Effect.fnUntraced(
-  function* (input: SessionInput) {
-    const {opencode, sessionID} = input
-    const events = yield* Stream.runCollect(
-      opencode.experimental.session.log({sessionID})
-    )
-    const lines = yield* Effect.forEach(events, event => encodeJson(event), {
-      concurrency: 1,
-    })
-    const secrets = yield* Environment.secrets
-    const quoted = yield* Effect.forEach(
-      secrets,
-      secret => encodeJson(secret),
-      {concurrency: 1}
-    )
-    const text = Redact.text({
-      text: lines.map(line => `${line}\n`).join(''),
-      secrets: [...secrets, ...quoted.map(secret => secret.slice(1, -1))],
-    })
-    yield* Files.writeText({path: `${yield* Logs}/${sessionID}.jsonl`, text})
-  },
-  Effect.catchCause(cause =>
-    Effect.logWarning('Could not write the session event log', cause)
-  )
-)
-
 export const make = Effect.gen(function* () {
   const agents = yield* DomainSpecificAgents
   const git = yield* Git
@@ -304,52 +220,6 @@ export const make = Effect.gen(function* () {
     start({agents, sessions}).pipe(Scope.provide(scope))
   )
 
-  function treeOf(cwd: string | undefined) {
-    return cwd === undefined ? Effect.undefined : git.treeHash({cwd})
-  }
-
-  const converse = Effect.fnUntraced(function* <S extends ReportSchema>(
-    input: ConverseInput<S>
-  ) {
-    const {opencode, sessionID, joined, run} = input
-    function fail(reason: StepIncompleteReason) {
-      return new StepIncomplete({agent: joined.agent.id, sessionID, reason})
-    }
-    const before = yield* treeOf(run.cwd)
-    yield* opencode.sessions
-      .prompt({sessionID, text: `${joined.prompt}\n\n${run.prompt}`})
-      .pipe(hostFailed('prompt'))
-    const finished = yield* opencode.experimental.session
-      .wait({sessionID})
-      .pipe(
-        hostFailed('wait'),
-        Effect.timeoutOption(run.timeout ?? (yield* Timeout))
-      )
-    if (Option.isNone(finished)) {
-      const grace = yield* StopTimeout
-      yield* opencode.sessions
-        .interrupt({sessionID})
-        .pipe(
-          Effect.andThen(opencode.experimental.session.wait({sessionID})),
-          hostFailed('interrupt'),
-          Effect.timeoutOption(grace),
-          Effect.ignore
-        )
-      return yield* fail('timeout')
-    }
-    const context = yield* opencode.sessions
-      .context({sessionID})
-      .pipe(hostFailed('read the session'))
-    const after = yield* treeOf(run.cwd)
-    if (after !== before) return yield* fail('tree-changed')
-    const called = reportCall(context, joined.agent.report.name)
-    if (Option.isNone(called))
-      return yield* fail(missingReason(context, joined.agent.steps))
-    return yield* Schema.decodeUnknownEffect(run.report)(called.value).pipe(
-      Effect.mapError(() => fail('no-report'))
-    )
-  })
-
   const runSession: <S extends ReportSchema>(
     input: RunInput<S>
   ) => Effect.Effect<
@@ -357,11 +227,29 @@ export const make = Effect.gen(function* () {
     Effect.Error<ReturnType<AgentHostShape['run']>>,
     Scope.Scope
   > = Effect.fnUntraced(function* <S extends ReportSchema>(input: RunInput<S>) {
-    const joined = yield* agents.join({agent: input.agent})
-    const {opencode, sdk} = yield* host
-    const directory = sdk.AbsolutePath.make(
-      input.cwd ?? (yield* Files.tempFolder)
+    const joined = yield* agents.join({agent: input.agent}).pipe(
+      Effect.catchTag('OpenCodeService.Unavailable', error =>
+        Effect.fail(
+          new HostFailed({
+            operation: 'select the service model',
+            reason: error.reason,
+            cause: error.cause,
+          })
+        )
+      )
     )
+    const cwd = input.cwd ?? (yield* Files.tempFolder)
+    const permissions = [...joined.rules, ...readRules(input.reads ?? [])]
+    if ((yield* DomainSpecificAgents.ModelSource) === 'service') {
+      const session = yield* serviceSession({
+        directory: cwd,
+        joined,
+        permissions,
+      })
+      return yield* converse({git, session, joined, run: input, pinModel: true})
+    }
+    const {opencode, sdk} = yield* host
+    const directory = sdk.AbsolutePath.make(cwd)
     const readyInput = {opencode, sdk, directory, agent: joined.agent}
     yield* registered(readyInput)
     yield* modelReady(readyInput)
@@ -369,16 +257,37 @@ export const make = Effect.gen(function* () {
       .create({
         location: sdk.Location.Ref.make({directory}),
         agent: sdk.Agent.ID.make(input.agent),
-        permissions: [...joined.rules, ...readRules(input.reads ?? [])],
+        permissions,
         title: input.agent,
       })
       .pipe(hostFailed('create a session'))
     const sessionID = session.id
     sessions.set(sessionID, new Set(joined.tools))
-    return yield* converse({opencode, sessionID, joined, run: input}).pipe(
-      Effect.ensuring(writeLog({opencode, sessionID})),
-      Effect.ensuring(Effect.sync(() => sessions.delete(sessionID)))
-    )
+    const wait = opencode.experimental.session
+      .wait({sessionID})
+      .pipe(hostFailed('wait'))
+    return yield* converse({
+      git,
+      joined,
+      run: input,
+      session: {
+        id: sessionID,
+        prompt: text =>
+          opencode.sessions
+            .prompt({sessionID, text})
+            .pipe(hostFailed('prompt')),
+        wait,
+        stop: opencode.sessions
+          .interrupt({sessionID})
+          .pipe(hostFailed('interrupt'), Effect.andThen(wait)),
+        context: opencode.sessions
+          .context({sessionID})
+          .pipe(hostFailed('read the session')),
+        log: opencode.experimental.session
+          .log({sessionID})
+          .pipe(Stream.mapError(hostError('read the session log'))),
+      },
+    }).pipe(Effect.ensuring(Effect.sync(() => sessions.delete(sessionID))))
   })
 
   const run = Effect.fn('AgentHost.run')(function* <S extends ReportSchema>(

@@ -113,7 +113,7 @@ describe('the adr-review Workflow publishing', () => {
         expect(result.outcome).toEqual({
           _tag: 'NotRun',
           reason:
-            'The embedded OpenCode host failed to start: the server printed [redacted] and stopped',
+            'The OpenCode host failed to start: the server printed [redacted] and stopped',
         })
       }),
     })

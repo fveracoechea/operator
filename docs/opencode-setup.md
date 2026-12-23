@@ -109,5 +109,6 @@ opencode auth login claude-agent
 
 It needs Claude Code 2.1.248 or later.
 
-Local `operator workflow` runs and OpenCode Workflow tools use a separate host.
-They still default to Claude Agent and need only `claude auth login`; `OPERATOR_MODEL_SOURCE=api-key` selects the pinned models instead.
+Local `operator workflow` runs and OpenCode Workflow tools use the same running OpenCode service, its resolved default model, and its existing provider connection. Agent-backed Steps require a compatible Operator plugin loaded at the session location. Update Operator's CLI and plugin together. These sessions run with OpenCode's normal user and project configuration, so use the service on projects whose OpenCode configuration and plugins you trust.
+
+To keep running local Workflows on a separate host, pass `--model-source subscription` or set `OPERATOR_MODEL_SOURCE=subscription` before launching Operator or OpenCode. This path needs `claude auth login`. `--model-source api-key` uses the pinned models on the embedded host. `--profile ci` defaults to the API key and always uses the embedded host.

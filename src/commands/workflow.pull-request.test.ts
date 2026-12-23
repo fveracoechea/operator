@@ -59,7 +59,7 @@ const operator = Effect.fn('PullRequestCommandTest.operator')(function* (
       adrReview: adrReview(AdrReview),
     }),
     {version: 'test'}
-  )(argv).pipe(
+  )([...argv, '--model-source', 'api-key']).pipe(
     Effect.provideService(Workflow.Directory, cwd),
     Effect.provideService(Logger.LogToStderr, true)
   )

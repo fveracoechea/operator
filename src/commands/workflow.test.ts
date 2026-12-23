@@ -91,7 +91,7 @@ const operator = Effect.fn('WorkflowCommandTest.operator')(function* (
       adrReview: adrReview(AdrReview),
     }),
     {version: 'test'}
-  )(argv).pipe(
+  )([...argv, '--model-source', 'api-key']).pipe(
     Effect.provideService(Workflow.Directory, cwd),
     Effect.provideService(Logger.LogToStderr, true)
   )
@@ -339,6 +339,15 @@ describe('operator workflow --profile', () => {
     }))
 })
 
+const COMMENT_CLEANUP_CLI = [
+  'bun',
+  `${PackageRoot.path}/src/cli.ts`,
+  'workflow',
+  'comment-cleanup',
+  '--model-source',
+  'api-key',
+]
+
 describe('bun src/cli.ts workflow comment-cleanup', () => {
   test('replays Judge from its Step Record, runs Apply, Verify and Deliver, and prints the summary on stdout and its logs on stderr', async () =>
     EffectTest.run({
@@ -358,10 +367,7 @@ describe('bun src/cli.ts workflow comment-cleanup', () => {
         })
         const replayed = yield* Subprocess.run({
           cmd: [
-            'bun',
-            `${PackageRoot.path}/src/cli.ts`,
-            'workflow',
-            'comment-cleanup',
+            ...COMMENT_CLEANUP_CLI,
             '--paths',
             'a.ts',
             'b.ts',
@@ -405,14 +411,7 @@ describe('bun src/cli.ts workflow comment-cleanup', () => {
         const before = yield* GitTest.shell({cwd, script: status})
         yield* operator({cwd, argv: ['comment-cleanup', '--deliver', 'return']})
         const result = yield* Subprocess.run({
-          cmd: [
-            'bun',
-            `${PackageRoot.path}/src/cli.ts`,
-            'workflow',
-            'comment-cleanup',
-            '--steps',
-            'deliver',
-          ],
+          cmd: [...COMMENT_CLEANUP_CLI, '--steps', 'deliver'],
           cwd,
         })
         const after = yield* GitTest.shell({cwd, script: status})

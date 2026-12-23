@@ -536,6 +536,8 @@ Each Command documents itself in Markdown beside its code.
 - [`structure`](src/commands/structure.md) fails on a test with no unit beside it, a tool config that walks `.claude/`, a stylesheet class with no reason, and, over the `settings.operator` Layout, a module with no entry or no entry test, a misplaced file, a module cycle, or a module named by neither a glossary term nor a capability.
 - `workflow` runs a Workflow, `comment-cleanup`, `code-review` or `rule-changes`, and keeps its run folder under `.operator/runs/`. `operator workflow <name> --help` lists its flags.
 
+Local agent-backed Workflows use your running OpenCode service, its selected model, and its signed-in provider. The CLI and OpenCode Workflow tools use the same path. See [model selection and setup](docs/opencode-setup.md#model-selection) for service requirements and the embedded alternatives.
+
 ## The Herdr plugin
 
 Operator ships a [Herdr](https://herdr.dev/) plugin, id `operator`, that prepares each worktree Herdr creates.

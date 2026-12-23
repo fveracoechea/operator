@@ -1,3 +1,4 @@
+import type {OpenCodeServiceUnavailable} from '../lib/opencode-service.ts'
 import type {HostFailed, StepIncomplete} from '../modules/agent-host/main.ts'
 import type {
   StepRecordMissing,
@@ -124,7 +125,9 @@ const judge = Effect.fn('AdrReview.judge')(function* (judgeInput: JudgeInput) {
 })
 
 /** Not completing a judgment fails the check, as a missing report does. */
-function notRun(error: StepIncomplete | HostFailed) {
+function notRun(
+  error: StepIncomplete | HostFailed | OpenCodeServiceUnavailable
+) {
   return Effect.gen(function* () {
     const secrets = yield* AgentHost.secrets
     const reason = Adr.redactedReason({reason: error.message, secrets})
@@ -214,6 +217,7 @@ const next = Effect.fn('AdrReview.next')(function* (machine: NextInput) {
         Effect.catchTags({
           'AgentHost.StepIncomplete': notRun,
           'AgentHost.HostFailed': notRun,
+          'OpenCodeService.Unavailable': notRun,
           'Workflow.StepRecordMissing': unfinished,
         })
       ),

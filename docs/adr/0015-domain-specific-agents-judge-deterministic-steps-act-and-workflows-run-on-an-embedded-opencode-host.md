@@ -1,8 +1,9 @@
-# ADR-0015: Domain-specific Agents judge, deterministic Steps act, and Workflows run on an embedded OpenCode host
+# ADR-0015: Domain-specific Agents judge, deterministic Steps act, and Workflows run on OpenCode
 
 ## Status
 
 Accepted - 2026-11-25, in the work tooling before the fork (ADR-0021).
+Amended 2026-12-23: Local Workflows can run on the developer's signed-in OpenCode service.
 
 ## Context
 
@@ -19,7 +20,7 @@ It never changes the checkout and never posts, in any Profile.
 Deterministic Steps do every side effect: git, posts to a pull request, lint, tests, mutation testing and applying changes.
 The Workflow's code fixes the Step order and the fan-out, so a model never decides what runs next.
 
-Domain-specific Agents and Workflows run on OpenCode only, through its Effect SDK, in CI and locally.
+Domain-specific Agents run on OpenCode only, in CI and locally.
 Claude Code keeps what it has for local development, its Hooks and installed skills, and runs no Domain-specific Agent.
 
 A Workflow is one TypeScript program that runs unchanged in CI, locally and in any later host.
@@ -41,12 +42,13 @@ A local shell is a guardrail and not a boundary, so the Workflow runs local agen
 A `local` session runs with the developer's environment and may reach the web, so the `local` Profile keeps no secret in that environment from the model, and only `ci`, which allows neither a shell nor the web, does.
 The command line defaults to `local`, the code default stays `ci`, and Operator's own GitHub workflows pass `ci` explicitly, so a host that never sets a Profile fails safe.
 
-Every Workflow session runs on an embedded OpenCode host that the Workflow starts, never inside the developer's own OpenCode server.
-An agent mode that starts a Workflow spawns the same command a CI job runs.
-The host loads no project or user configuration, so a pull request cannot add MCP servers, plugins or permissions to the session.
-OpenCode also reads skills from a user directory that its SDK options cannot turn off, so the host points OpenCode's home at a folder it owns before it starts, in CI and locally alike.
-The process keeps the home it runs with, so `gh` and `git` still work in a local run.
-A plugin hook closes the tools that ignore deny rules.
+CI Workflow sessions run on an embedded OpenCode host that loads no project or user configuration, so a pull request cannot add tools, plugins or permissions to a Reviewer.
+Local Workflow sessions default to the developer's existing OpenCode service, because it owns provider sign-in and model selection (ADR-0020).
+The tool starts the same Workflow command a developer runs from a terminal.
+The Workflow creates its own sessions and uses an Operator plugin to scope their tools and report tools, including when they delegate.
+This requires the Operator plugin at the session's location before the first prompt.
+Local Workflows on the service share its user and project configuration and trust its loaded plugins; the Profile and its tool allowlist are not isolation from that environment.
+The embedded host remains available locally with an explicit Model Source.
 
 Each Domain-specific Agent is also an agent mode and a subagent in the developer's own OpenCode, with the `local` Profile.
 That direct use is not a Workflow run and writes nothing to disk.
@@ -61,8 +63,8 @@ A durable report comes from a Workflow run.
 
 ## Alternatives considered
 
-Workflow sessions as child sessions of the developer's OpenCode server.
-Rejected because that server loads the project's configuration and the user's global rules, which land after a plugin agent's own rules, so a pull request or a user rule could widen a Reviewer's rights.
+Always start a separate embedded host.
+This gives CI its isolation, but locally would require a separate provider connection or a tool-capable inference API that reuses the service's connection without hosting the session.
 
 A findings file that the agent writes, as the review bots did.
 Rejected because a file is checked only after the session ends, so a malformed finding is lost, where a report tool's decode error reaches the model while it can still fix it.

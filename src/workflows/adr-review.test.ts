@@ -253,7 +253,7 @@ describe('the adr-review Workflow', () => {
         })
         expect(result.outcome).toEqual({
           _tag: 'NotRun',
-          reason: 'The embedded OpenCode host failed to start: no provider',
+          reason: 'The OpenCode host failed to start: no provider',
         })
       })
     ))

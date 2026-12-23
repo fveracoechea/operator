@@ -116,12 +116,14 @@ const judgeAll = Effect.fn('CommentCleanup.judgeAll')(function* (
   input: JudgeAllInput
 ) {
   const {snapshot, worktrees, scope} = input
+  const batches = CommentSicko.batches(scope)
+  if (batches.length === 0) return merged([])
   const workflow = yield* Workflow
   const sicko = yield* CommentSicko
   const agents = yield* DomainSpecificAgents
   const {key} = yield* agents.join({agent: CommentSicko.agent.id})
   const reports = yield* Effect.forEach(
-    CommentSicko.batches(scope),
+    batches,
     batch =>
       workflow.step(
         {

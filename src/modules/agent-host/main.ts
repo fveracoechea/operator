@@ -33,10 +33,6 @@ export interface AgentHostShape {
   >
 }
 
-/**
- * Runs one Domain-specific Agent session per call on an embedded OpenCode host
- * that loads no project or user configuration, and returns its decoded report.
- */
 export class AgentHost extends Context.Service<AgentHost, AgentHostShape>()(
   'operator/modules/agent-host/AgentHost'
 ) {

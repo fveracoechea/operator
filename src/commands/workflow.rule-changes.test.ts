@@ -63,7 +63,7 @@ const operator = Effect.fn('WorkflowRuleChangesTest.operator')(function* (
       adrReview: adrReview(AdrReview),
     }),
     {version: 'test'}
-  )(input.argv)
+  )([...input.argv, '--model-source', 'api-key'])
   yield* command.pipe(
     Effect.provideService(Oxlint.ReleasesUrl, input.url),
     Effect.provideService(Logger.LogToStderr, true)

@@ -112,7 +112,7 @@ const operator = Effect.fn('CodeReviewCommandTest.operator')(function* (
       adrReview: adrReview(AdrReview),
     }),
     {version: 'test'}
-  )(argv).pipe(
+  )([...argv, '--model-source', 'api-key']).pipe(
     Effect.provideService(Workflow.Directory, cwd),
     Effect.provideService(Logger.LogToStderr, true)
   )
@@ -217,6 +217,8 @@ describe('bun src/cli.ts workflow code-review', () => {
             `${PackageRoot.path}/src/cli.ts`,
             'workflow',
             'code-review',
+            '--model-source',
+            'api-key',
             '--records',
             'strict',
           ],

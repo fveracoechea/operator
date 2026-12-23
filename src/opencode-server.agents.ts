@@ -4,6 +4,7 @@ import type {Plugin} from '@opencode/plugin'
 import {Model, Provider} from '@opencode/plugin'
 import {Config, Effect, Option} from 'effect'
 
+import {OpenCodeService} from './lib/opencode-service.ts'
 import {DomainSpecificAgents} from './modules/domain-specific-agents/main.ts'
 import {standard} from './opencode-server.workflows.ts'
 
@@ -12,6 +13,7 @@ export const localAgents = Effect.fn('OpencodeServer.localAgents')(
     const source = yield* Config.option(
       DomainSpecificAgents.modelSourceVariable
     )
+    const selected = Option.getOrElse(source, () => 'service' as const)
     const agents = yield* DomainSpecificAgents
     const joined = yield* Effect.gen(function* () {
       const definitions = yield* agents.list
@@ -23,10 +25,10 @@ export const localAgents = Effect.fn('OpencodeServer.localAgents')(
     }).pipe(
       Effect.provideService(
         DomainSpecificAgents.ModelSource,
-        Option.getOrElse(source, () => 'api-key' as const)
+        selected === 'service' ? 'api-key' : selected
       )
     )
-    return {joined, inheritModel: Option.isNone(source)}
+    return {joined, inheritModel: selected === 'service'}
   },
   Effect.provideService(DomainSpecificAgents.Profile, 'local')
 )
@@ -53,6 +55,72 @@ function pinnedModel(agent: JoinedAgent['agent']) {
     id: Model.ID.make(id),
     ...(variant === undefined ? {} : {variant: Model.VariantID.make(variant)}),
   }
+}
+
+type SessionID = Parameters<Plugin.Context['session']['get']>[0]['sessionID']
+
+interface WorkflowScope {
+  readonly agent: unknown
+  readonly root: boolean
+}
+
+async function workflowScope(
+  context: Plugin.Context,
+  sessionID: SessionID
+): Promise<WorkflowScope | undefined> {
+  const session = await context.session.get({sessionID})
+  const marker = session.metadata?.[OpenCodeService.workflowAgent]
+  if (marker !== undefined)
+    return {agent: marker, root: session.parentID === undefined}
+  if (session.parentID === undefined) return undefined
+  const parent = await workflowScope(context, session.parentID)
+  return parent === undefined ? undefined : {agent: parent.agent, root: false}
+}
+
+async function registerWorkflowScope(input: AgentsInput) {
+  const {context, joined} = input
+  const owners = new Map(
+    joined.map(({agent}) => [agent.report.name, agent.id] as const)
+  )
+  const allowed = new Map(
+    joined.map(({agent, tools}) => [agent.id, new Set(tools)] as const)
+  )
+  await context.session.hook('context', async event => {
+    const scope = await workflowScope(context, event.sessionID)
+    if (scope !== undefined) {
+      const tools =
+        typeof scope.agent === 'string' ? allowed.get(scope.agent) : undefined
+      event.messages = event.messages.filter(
+        message => message.metadata?.instruction === undefined
+      )
+      event.tools = Object.fromEntries(
+        Object.entries(event.tools).filter(
+          ([name]) =>
+            tools?.has(name) === true && (!owners.has(name) || scope.root)
+        )
+      )
+      return
+    }
+    event.tools = Object.fromEntries(
+      Object.entries(event.tools).filter(([name]) => {
+        const owner = owners.get(name)
+        return owner === undefined || owner === event.agent
+      })
+    )
+  })
+  await context.rpc.register(OpenCodeService.workflow, {
+    ready: async (_input, call) => {
+      const {data} = await context.agent.list()
+      const registered = new Set<string>(data.map(agent => agent.id))
+      if ([...allowed.keys()].some(agent => !registered.has(agent)))
+        return call.error(
+          'agents_pending',
+          'Operator Workflow agents are still loading',
+          {}
+        )
+      return {}
+    },
+  })
 }
 
 /**
@@ -87,17 +155,7 @@ export async function registerAgents(input: AgentsInput) {
         execute: async () => Promise.resolve({content: agent.report.received}),
       })
   })
-  const owners = new Map(
-    joined.map(({agent}) => [agent.report.name, agent.id] as const)
-  )
-  await context.session.hook('context', event => {
-    event.tools = Object.fromEntries(
-      Object.entries(event.tools).filter(([name]) => {
-        const owner = owners.get(name)
-        return owner === undefined || owner === event.agent
-      })
-    )
-  })
+  await registerWorkflowScope(input)
   return Effect.promise(async signal => {
     if (!inheritModel) return
     const events = context.event.subscribe({types: ['model.updated'], signal})

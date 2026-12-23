@@ -9,6 +9,7 @@ import type {
 import {Effect, Option, Schema} from 'effect'
 
 import {Files} from '../../lib/files.ts'
+import {OpenCodeService} from '../../lib/opencode-service.ts'
 import {AgentFileInvalid, AgentNotFound} from './errors.ts'
 import {AgentFrontMatter, Profile} from './schemas.ts'
 import {CurrentModelSource, CurrentProfile, Directory} from './settings.ts'
@@ -145,7 +146,8 @@ interface SessionModelInput {
  */
 function sessionModel(input: SessionModelInput): ModelRef | undefined {
   const {model, source} = input
-  if (source === 'api-key' || model.providerID !== 'anthropic') return model
+  if (source !== 'subscription' || model.providerID !== 'anthropic')
+    return model
   const family = CLAUDE_FAMILY.exec(model.id)?.[1]
   if (family === undefined) return undefined
   return {...model, providerID: CLAUDE_AGENT, id: family}
@@ -243,7 +245,14 @@ export function make(input: LayerInput) {
       const report = reports.get(joinInput.agent)
       if (report === undefined)
         return yield* new AgentNotFound({agent: joinInput.agent})
-      const agent = yield* read({agent: report, directory: yield* Directory})
+      const definition = yield* read({
+        agent: report,
+        directory: yield* Directory,
+      })
+      const onService = (yield* CurrentModelSource) === 'service'
+      const agent: AgentDefinition = onService
+        ? {...definition, model: (yield* yield* OpenCodeService.selected).model}
+        : definition
       const profile =
         (yield* CurrentProfile) === 'ci' ? Profile.ci : Profile.local
       const granted: PermissionRule[] = [
@@ -265,6 +274,7 @@ export function make(input: LayerInput) {
         model: {...agent.model, variant: agent.model.variant ?? null},
         profile: {name: profile.name, prompt: profile.prompt},
         rules,
+        ...(onService ? {host: 'service'} : {}),
       })
       return {
         agent,

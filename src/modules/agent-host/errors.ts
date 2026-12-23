@@ -1,4 +1,4 @@
-import {Schema} from 'effect'
+import {Effect, Schema} from 'effect'
 
 import {StepIncompleteReason} from './schemas.ts'
 
@@ -24,6 +24,15 @@ export class HostFailed extends Schema.TaggedError<HostFailed>()(
   }
 ) {
   override get message() {
-    return `The embedded OpenCode host failed to ${this.operation}: ${this.reason}`
+    return `The OpenCode host failed to ${this.operation}: ${this.reason}`
   }
+}
+
+export function hostError(operation: string) {
+  return (cause: unknown) =>
+    new HostFailed({operation, reason: String(cause), cause})
+}
+
+export function hostFailed(operation: string) {
+  return Effect.mapError(hostError(operation))
 }
