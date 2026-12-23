@@ -7,7 +7,6 @@ import {BASE, adrText, project} from '../../fixtures/adr-review.ts'
 import {EffectTest} from '../../lib/effect-test.ts'
 import {Files} from '../../lib/files.ts'
 import {GitTest} from '../../lib/git-test.ts'
-import {PackageRoot} from '../../lib/package-root.ts'
 import {Git, Sha} from '../git/main.ts'
 import {Adr, CriticReport} from './main.ts'
 
@@ -351,7 +350,7 @@ describe('Adr.workspace', () => {
 })
 
 describe('Adr.criticSession', () => {
-  test('runs the adr-critic in the workspace with the adr skill it may read, naming each changed file', () => {
+  test('names the isolated inputs and each changed file without granting reads outside the workspace', () => {
     const session = Adr.criticSession({
       workspace: '/tmp/workspace',
       changes: {
@@ -367,7 +366,7 @@ describe('Adr.criticSession', () => {
     expect(session.agent).toBe('adr-critic')
     expect(session.report).toBe(CriticReport)
     expect(session.cwd).toBe('/tmp/workspace')
-    expect(session.reads).toEqual([`${PackageRoot.path}/skills/tooling/adr`])
+    expect(session).not.toHaveProperty('reads')
     expect(session.prompt).toContain('inputs/changed-files.txt')
     expect(session.prompt).toContain('inputs/adr.diff')
     expect(session.prompt).toContain('- modified docs/adr/0001-one.md')

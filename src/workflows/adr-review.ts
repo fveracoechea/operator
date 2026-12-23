@@ -104,7 +104,9 @@ const judge = Effect.fn('AdrReview.judge')(function* (judgeInput: JudgeInput) {
   const host = yield* AgentHost
   const agents = yield* DomainSpecificAgents
   const cwd = yield* Workflow.Directory
-  const {key} = yield* agents.join({agent: Adr.critic.id})
+  const {key, agent} = yield* agents.join({agent: Adr.critic.id})
+  if (agent.guidanceError !== undefined)
+    return concluded(Outcome.cases.NotRun.make({reason: agent.guidanceError}))
   const secrets = yield* AgentHost.secrets
   const report = yield* workflow.step(
     {
@@ -249,7 +251,7 @@ const run = Effect.fn('AdrReview.run')(function* (input: Input) {
 export const AdrReview = {
   name: 'adr-review',
   summary:
-    'Review the ADRs the working tree or a pull request changes against the adr skill, with the adr-critic, and in CI publish the verdict',
+    'Review the ADRs the working tree or a pull request changes against trusted ADR guidance, with the adr-critic, and in CI publish the verdict',
   input: Input,
   result: Result,
   run,

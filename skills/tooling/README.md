@@ -11,7 +11,6 @@ A line that must name one, such as a demo of an npm-only package, carries `runne
 The `add-screenshots` skill also sets `disable-model-invocation: true`, because it edits a PR body and must run only when someone types its name. OpenCode drops that field, so the skill's first line repeats the rule.
 
 - **[add-screenshots](./add-screenshots/SKILL.md)** - Capture before and after screenshots of a PR's UI changes from two URLs and embed them in the PR body.
-- **[adr](./adr/SKILL.md)** - Use when recording an architectural decision, when an existing ADR in docs/adr looks stale against the code, or when a change contradicts an ADR.
 - **[collections-and-iteration](./collections-and-iteration/SKILL.md)** - Use when code sorts, filters or looks up in an array, `Set` or `Map`, or loops over a collection or an object.
 - **[deep-modules](./deep-modules/SKILL.md)** - Module boundaries, test seams and adapters, and Effect services, retries and interruption.
 - **[lint-fixing](./lint-fixing/SKILL.md)** - Non-obvious fixes for built-in diagnostics.
@@ -19,3 +18,5 @@ The `add-screenshots` skill also sets `disable-model-invocation: true`, because 
 - **[no-comments](./no-comments/SKILL.md)** - Use before writing or editing a comment in any code, when the user wants comments cut, or when auditing a Comment Sicko report.
 - **[review-rules](./review-rules/SKILL.md)** - Use when you are an operator Reviewer that reports findings on a change, or when you change how a Reviewer reports its findings.
 - **[unit-testing](./unit-testing/SKILL.md)** - Test value, deliberate breaks, vacuous assertions and mutation testing survivors.
+
+For glossary and ADR work, use the vendored [domain-modeling](../vendor/mattpocock/domain-modeling/SKILL.md) Skill. Read the [ADR guide](../../docs/adr-guide.md) before writing a record.

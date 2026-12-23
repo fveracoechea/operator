@@ -49,6 +49,8 @@ A project that pins its own Operator uses a shim file in `.opencode/plugins/` in
 
 The README section [The OpenCode plugin](../README.md#the-opencode-plugin) has the supported OpenCode version, the shim file, and the `plugins` entry that takes the `options.disable` list.
 
+For ADR authoring, invoke `domain-modeling` successfully and read the project's `docs/adr-guide.md`. The direct `adr-critic` mode is registered by the Plugin and uses the review guidance from that same Operator installation.
+
 The Plugin does not format.
 Formatting is OpenCode's own job, through the `formatter` config below.
 

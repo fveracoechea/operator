@@ -194,7 +194,7 @@ export const served = Effect.fn('OpencodeCallsTest.served')(function* (
   function operatorLogs(): readonly Logged[] {
     return logged.filter(entry => entry.message.startsWith('operator: '))
   }
-  return {directory, calls, operatorLogs}
+  return {directory, calls, operatorLogs, opencode}
 })
 
 export interface CommandLineInput {

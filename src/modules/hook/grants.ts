@@ -30,20 +30,19 @@ const grantFile = Effect.fnUntraced(function* (session: string) {
   return Option.some(`${folder}/${session}`)
 })
 
-/**
- * The `adr` skill's grant to one Claude Code session, kept as a file because
- * each Hook run is its own process, until `SessionEnd` revokes it.
- */
+const CURRENT_GRANT = 'domain-modeling\n'
+
 export const Grants = {
   grant: Effect.fn('Hook.grant')(function* (session: string) {
     const file = yield* grantFile(session)
     if (Option.isSome(file))
-      yield* Files.writePrivate({path: file.value, text: ''})
+      yield* Files.writePrivate({path: file.value, text: CURRENT_GRANT})
   }),
   granted: Effect.fn('Hook.granted')(function* (session: string) {
     const file = yield* grantFile(session)
     if (Option.isNone(file)) return false
-    return yield* Files.exists(file.value)
+    const grant = yield* Files.readText(file.value)
+    return Option.contains(grant, CURRENT_GRANT)
   }),
   revoke: Effect.fn('Hook.revoke')(function* (session: string) {
     const file = yield* grantFile(session)

@@ -191,7 +191,7 @@ An Architecture Decision Record: one numbered file in `docs/adr/` that records a
 _Avoid_: design doc, RFC, decision log
 
 **Grant**:
-What one agent session holds after the `adr` skill ran in it, which lets that session edit under `docs/adr/` until it ends.
+What one agent session holds after `domain-modeling` succeeds in it, including when invoked for glossary work. It lets that session edit under `docs/adr/` until it ends.
 The `adr-gate` Hook keeps a Grant as a file named by the session id in the user's state folder, and the Plugin keeps it in memory.
 _Avoid_: permission, approval, unlock
 

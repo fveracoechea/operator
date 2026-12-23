@@ -16,7 +16,7 @@ import {
 import {EffectTest} from './lib/effect-test.ts'
 import {Files} from './lib/files.ts'
 
-const ADR_DENIAL = 'written through the `adr` skill'
+const ADR_DENIAL = 'written through the `domain-modeling` skill'
 
 const NPM_DENIAL = '`npm` is not installed'
 
@@ -154,13 +154,13 @@ describe('the ADR gate, in permission evaluation', () => {
 })
 
 describe('the ADR grant', () => {
-  test('loading the adr skill grants its session only, and lifts no other Policy', async () =>
+  test('loading domain-modeling grants its session only, and lifts no other Policy', async () =>
     EffectTest.runLive({
       effect: Effect.gen(function* () {
-        const {calls} = yield* served({skills: ['adr']})
+        const {calls} = yield* served({skills: ['domain-modeling']})
         const granted = yield* calls([
           write('docs/adr/0098-before.md'),
-          skill('adr'),
+          skill('domain-modeling'),
           write('docs/adr/0099-new.md'),
           shell('npm install'),
         ])
@@ -174,17 +174,23 @@ describe('the ADR grant', () => {
         expect(reasons(granted.outcomes)).toContain(NPM_DENIAL)
         expect(verdicts(sibling.outcomes)).toEqual(['failed'])
         expect(reasons(sibling.outcomes)).toContain(ADR_DENIAL)
+        expect(reasons(sibling.outcomes)).toContain('docs/adr-guide.md')
       }),
     }))
 
-  test('another skill does not grant', async () =>
+  test('unrelated and retired Skills do not grant, even when they load', async () =>
     EffectTest.runLive({
       effect: Effect.gen(function* () {
         const got = yield* outcomes({
-          skills: ['bun'],
-          calls: [skill('bun'), write('docs/adr/0099-new.md')],
+          skills: ['bun', 'adr'],
+          calls: [
+            skill('bun'),
+            write('docs/adr/0099-new.md'),
+            skill('adr'),
+            write('docs/adr/0099-new.md'),
+          ],
         })
-        expect(verdicts(got)).toEqual(['ran', 'failed'])
+        expect(verdicts(got)).toEqual(['ran', 'failed', 'ran', 'failed'])
         expect(reasons(got)).toContain(ADR_DENIAL)
       }),
     }))
@@ -193,7 +199,7 @@ describe('the ADR grant', () => {
     EffectTest.runLive({
       effect: Effect.gen(function* () {
         const got = yield* outcomes({
-          calls: [skill('adr'), write('docs/adr/0099-new.md')],
+          calls: [skill('domain-modeling'), write('docs/adr/0099-new.md')],
         })
         expect(verdicts(got)).toEqual(['failed', 'failed'])
         expect(reasons(got)).toContain(ADR_DENIAL)

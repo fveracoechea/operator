@@ -4,11 +4,10 @@ import {Sha} from '../git/main.ts'
 
 export const Severity = Schema.Literals(['blocking', 'note']).annotate({
   description:
-    'blocking when the text breaks a rule of the adr skill, note when it is a judgment call the author may reasonably reject.',
+    'blocking when the text breaks the ADR guidance, note when it is a judgment call the author may reasonably reject.',
 })
 export type Severity = typeof Severity.Type
 
-/** The checks the adr-critic judges, each a section of the `adr` skill. */
 export const CriticCheck = Schema.Literals([
   'is-an-adr',
   'operation',
@@ -16,7 +15,7 @@ export const CriticCheck = Schema.Literals([
   'rename-test',
 ]).annotate({
   description:
-    'is-an-adr is section 1, operation section 2, house-shape section 3 and rename-test section 5 of the adr skill.',
+    'Check decision criteria (is-an-adr), how the record changed (operation), record structure (house-shape), or whether the decision survives implementation changes (rename-test).',
 })
 
 /**
@@ -35,7 +34,8 @@ const Quote = Schema.String.annotate({
 })
 
 const Requires = Schema.String.annotate({
-  description: 'What the adr skill requires instead, in one or two sentences.',
+  description:
+    'What the ADR guidance requires instead, in one or two sentences.',
 })
 
 const AdrPath = Schema.String.annotate({

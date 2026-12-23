@@ -26,12 +26,6 @@ export interface HookDefinition<E = never, R = never> {
   ) => Effect.Effect<Option.Option<Decision>, E, R>
 }
 
-/**
- * `run` answers for one Hook on stdout and stderr, `projectRoot` falls back
- * from Claude Code's folder to the git checkout, then the folder, `afterEdit`
- * answers an edit with the findings of the files it touched, and `grant`,
- * `granted` and `revoke` keep the `adr` skill's grant to one session.
- */
 export interface HookShape {
   readonly run: <E, R>(input: RunInput<E, R>) => Effect.Effect<void, never, R>
   readonly projectRoot: Effect.Effect<string>

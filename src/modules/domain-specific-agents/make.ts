@@ -27,6 +27,7 @@ export type ReportSchema = Schema.Codec<unknown, unknown>
 export interface AgentReport {
   readonly id: string
   readonly report: ReportSchema
+  readonly guidance?: Effect.Effect<string, Error>
 }
 
 export interface LayerInput {
@@ -61,6 +62,7 @@ export interface AgentDefinition {
   readonly permission: Permission
   readonly report: ReportTool
   readonly prompt: string
+  readonly guidanceError?: string
 }
 
 /** One OpenCode permission rule. */
@@ -203,6 +205,15 @@ const read = Effect.fnUntraced(function* (input: ReadInput) {
     return yield* invalid(
       `${front.model} is no Claude opus, sonnet, haiku or fable model, so a subscription cannot run it`
     )
+  const guidance = yield* (agent.guidance ?? Effect.succeed('')).pipe(
+    Effect.match({
+      onFailure: error => ({
+        text: `Review cannot proceed. If asked to review, report this error instead of giving a verdict: ${error.message}`,
+        error: error.message,
+      }),
+      onSuccess: content => ({text: content, error: undefined}),
+    })
+  )
   return {
     id: agent.id,
     description: front.description,
@@ -217,7 +228,8 @@ const read = Effect.fnUntraced(function* (input: ReadInput) {
       description: `Hands ${agent.id}'s whole report on. Call it once, then write the same report as Markdown.`,
       received: RECEIVED,
     },
-    prompt: body.trim(),
+    prompt: [body.trim(), guidance.text].filter(Boolean).join('\n\n'),
+    ...(guidance.error === undefined ? {} : {guidanceError: guidance.error}),
   } satisfies AgentDefinition
 })
 

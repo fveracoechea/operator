@@ -75,7 +75,7 @@ describe('the server part registers one tool per Workflow', () => {
     ],
     [
       'operator_adr_review',
-      'Review the ADRs the working tree or a pull request changes against the adr skill, with the adr-critic, and in CI publish the verdict',
+      'Review the ADRs the working tree or a pull request changes against trusted ADR guidance, with the adr-critic, and in CI publish the verdict',
     ],
   ])(
     'offers %s with its Workflow input Schema as the parameters, less what only CI or a terminal sets',

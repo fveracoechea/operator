@@ -23,6 +23,7 @@ import {Git} from '../git/main.ts'
 import {GitHub} from '../github/main.ts'
 import {ReviewTarget} from '../review-target/main.ts'
 import {CRITIC, criticSession, redacted, redactedReason} from './critic.ts'
+import {ADR_SKILL, reviewGuidance} from './guidance.ts'
 import {make} from './make.ts'
 import {conclude, failsCheck, markdown, summary} from './outcome.ts'
 import {CriticReport} from './schemas.ts'
@@ -51,10 +52,6 @@ export interface AdrShape {
   ) => Effect.Effect<Published, GitHubError>
 }
 
-/**
- * The ADRs of a project: an agent edits them only after the `adr` skill ran in
- * its session, and ADR review judges a change to them against that skill.
- */
 export class Adr extends Context.Service<Adr, AdrShape>()(
   'operator/modules/adr/Adr'
 ) {
@@ -62,8 +59,12 @@ export class Adr extends Context.Service<Adr, AdrShape>()(
   static readonly layer = this.layerNoDeps.pipe(
     Layer.provide([ReviewTarget.layer, Git.layer, GitHub.layer])
   )
-  static readonly skill = 'adr'
-  static readonly critic: AgentReport = {id: CRITIC, report: CriticReport}
+  static readonly skill = ADR_SKILL
+  static readonly critic: AgentReport = {
+    id: CRITIC,
+    report: CriticReport,
+    guidance: reviewGuidance,
+  }
   static readonly criticSession = criticSession
   static readonly redacted = redacted
   static readonly redactedReason = redactedReason

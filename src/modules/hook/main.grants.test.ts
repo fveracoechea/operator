@@ -25,6 +25,23 @@ const modes = Effect.fnUntraced(function* (folder: string) {
 })
 
 describe('the adr-gate grant file', () => {
+  test('an existing marker from the retired Skill does not grant access', async () =>
+    EffectTest.run({
+      layer: Hook.layer,
+      effect: Effect.gen(function* () {
+        const state = yield* Files.tempFolder
+        yield* Files.writePrivate({
+          path: `${state}/operator/adr-gate/s1`,
+          text: '',
+        })
+        const granted = yield* Effect.gen(function* () {
+          const hooks = yield* Hook
+          return yield* hooks.granted('s1')
+        }).pipe(withEnv({XDG_STATE_HOME: state}))
+        expect(granted).toBe(false)
+      }),
+    }))
+
   test('grants one session, until that session is revoked', async () =>
     EffectTest.run({
       layer: Hook.layer,
