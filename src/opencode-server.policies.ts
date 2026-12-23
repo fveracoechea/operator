@@ -20,6 +20,14 @@ const SHELL_POLICIES = [
 
 type ShellPolicy = (typeof SHELL_POLICIES)[number]
 
+/**
+ * OpenCode splits a command that writes a message file and then commits with
+ * it, so these Policies read the commands as one text.
+ */
+const WHOLE_TEXT_POLICIES: ReadonlySet<ShellPolicy> = new Set([
+  'no-co-authored-by',
+])
+
 const CHECK_POLICIES = ['structure', 'code-style'] as const
 
 type CheckPolicy = (typeof CHECK_POLICIES)[number]
@@ -75,11 +83,7 @@ interface ShellDenialInput {
   readonly policies: readonly ShellPolicy[]
 }
 
-/**
- * The first reason a shell Policy that is on denies one of the commands, where
- * `no-co-authored-by` reads them all as one text, since OpenCode splits a
- * command that writes a message file and then commits with it.
- */
+/** The first reason a shell Policy that is on denies one of the commands. */
 const shellDenial = Effect.fn('OpencodeServer.shellDenial')(function* (
   input: ShellDenialInput
 ) {
@@ -92,13 +96,16 @@ const shellDenial = Effect.fn('OpencodeServer.shellDenial')(function* (
     'no-co-authored-by': (command: string) =>
       shell.coAuthoredBy({command, root}),
   } satisfies Record<ShellPolicy, typeof shell.prettier>
-  for (const policy of policies) {
-    const texts =
-      policy === 'no-co-authored-by' ? [commands.join('\n')] : commands
-    for (const command of texts) {
+  const perCommand = policies.filter(name => !WHOLE_TEXT_POLICIES.has(name))
+  const wholeText = policies.filter(name => WHOLE_TEXT_POLICIES.has(name))
+  for (const command of commands)
+    for (const policy of perCommand) {
       const reason = yield* checks[policy](command)
       if (Option.isSome(reason)) return reason
     }
+  for (const policy of wholeText) {
+    const reason = yield* checks[policy](commands.join('\n'))
+    if (Option.isSome(reason)) return reason
   }
   return Option.none<string>()
 })

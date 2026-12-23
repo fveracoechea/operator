@@ -101,6 +101,19 @@ describe('the shell Policies, in permission evaluation', () => {
         expect(texts(got)[1]).toContain('tested')
       }),
     }))
+
+  test('the first command a Policy denies gives the reason, whichever Policy denies a later one', async () =>
+    EffectTest.runLive({
+      effect: Effect.gen(function* () {
+        const got = yield* outcomes({
+          files: {'package.json': '{"scripts": {"test": "echo tested"}}'},
+          calls: [shell('bun test src && prettier --version')],
+        })
+        expect(verdicts(got)).toEqual(['failed'])
+        expect(reasons(got)).toContain('Run `bun run test`')
+        expect(reasons(got)).not.toContain(PRETTIER_DENIAL)
+      }),
+    }))
 })
 
 describe('the ADR gate, in permission evaluation', () => {
