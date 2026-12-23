@@ -52,7 +52,7 @@ Every other module ships with its `npm:` specifiers, which Bun cannot resolve fr
 `export-graph.ts` walks the same graph: the smoke fails naming each module outside it that imports a package, and its `package.json` keeps only the dependencies the graph imports.
 That is why `jsr.json` exports `src/bin.ts` and the two mutation-testing modules Stryker runs by path.
 
-`publish` holds while a changeset is pending, since the version pull request has not merged.
+`publish` holds until the pending changesets have been applied.
 Otherwise it sends only what JSR and the remote lack: the JSR version first, then the `v<semver>` tag and its GitHub Release.
 The order is on purpose: a tag that points at a version nobody can install is worse than a published version with the tag one step behind, because the tag is immutable.
 Asking JSR and the remote for what they hold makes a retry safe with no record of earlier attempts.

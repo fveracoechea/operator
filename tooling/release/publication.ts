@@ -81,20 +81,14 @@ const cutTag = Effect.fnUntraced(function* (input: TagInput) {
     onNone: () => '',
     onSome: text => changelogSection(text, version),
   })
-  yield* runInCheckout(['git', 'config', 'user.name', 'github-actions[bot]'])
-  yield* runInCheckout([
-    'git',
-    'config',
-    'user.email',
-    '41898282+github-actions[bot]@users.noreply.github.com',
-  ])
-  yield* runInCheckout(['git', 'tag', '-a', tag, '-m', tag])
-  yield* runInCheckout(['git', 'push', 'origin', tag])
+  const commit = yield* runInCheckout(['git', 'rev-parse', 'HEAD'])
   yield* runInCheckout([
     'gh',
     'release',
     'create',
     tag,
+    '--target',
+    commit,
     '--title',
     tag,
     '--notes',

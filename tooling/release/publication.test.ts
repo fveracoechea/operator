@@ -3,7 +3,7 @@ import {describe, expect, test} from 'bun:test'
 import {Publication} from './publication.ts'
 
 describe('Publication.plan', () => {
-  test('holds while a changeset is pending, since the version pull request has not merged', () => {
+  test('holds while a changeset has not been applied', () => {
     expect(
       Publication.plan({pending: ['big-fork.md'], onJsr: false, tagged: false})
     ).toEqual({status: 'held', pending: ['big-fork.md']})

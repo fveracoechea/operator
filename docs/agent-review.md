@@ -238,7 +238,6 @@ A CI job passes `--profile ci`, so it always runs on the model key.
 ## Opinion fixtures
 
 The opinion fixtures are a smoke set in `tooling/opinion-fixtures/smoke-set`: one flag diff and one pass diff for each Reviewer, each pair about one opinion.
-On an operator pull request that changes a Reviewer agent file, a skill or the Reviewer Step code, the `opinion-fixtures` label runs the smoke set through the Reviewers on OpenCode, with up to 2 attempts for each fixture: a fixture passes on its first hit and fails when both attempts miss.
+Run the smoke set locally with `bun run tooling/opinion-fixtures/main.ts`. Each fixture passes on its first hit and fails when both attempts miss.
 The 80% bar applies only to `--samples`, where a fixture passes when it hits in at least 80% of its samples.
-`bun run tooling/opinion-fixtures/main.ts --fixtures <id> --samples 5` measures one fixture's hit rate locally, on `ANTHROPIC_API_KEY` as the job runs, or on your Claude subscription with `OPERATOR_MODEL_SOURCE=subscription`.
-"Re-run failed jobs" on that run replays every attempt that finished, a miss included, and reviews only what did not finish: remove the label and add it again for fresh attempts.
+`bun run tooling/opinion-fixtures/main.ts --fixtures <id> --samples 5` measures one fixture's hit rate, using `ANTHROPIC_API_KEY` or your Claude subscription with `OPERATOR_MODEL_SOURCE=subscription`.

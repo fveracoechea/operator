@@ -28,17 +28,10 @@ JSON
 Creation stays open, so the release job keeps working.
 Verify with `gh api repos/fveracoechea/operator/rulesets --jq '.[].name'`.
 
-## 2. Require the pull request checks
+## 2. Allow the release workflow to push to `main`
 
-Settings → Rules → the branch ruleset that protects `main` → **Require status checks to pass**.
-Add the job names of `quality.yml` and `release-smoke.yml`, exactly as their `name:` spells them:
-
-- `Lint`, `Format`, `Typecheck`, `Test`, `Skills`, `Changeset`
-- `Nix flake on Linux`, `JSR artifact`
-
-Never add a job of `release.yml`.
-None runs on a pull request, so requiring one hangs every pull request on "Expected, waiting for status to be reported".
-Renaming a job breaks this list silently, so change both in the same pull request.
+The `Release` workflow uses its `GITHUB_TOKEN` to push the version commit directly to `main`.
+The `main` ruleset allows fast-forward pushes without requiring a pull request or status checks.
 
 ## 3. Link the JSR package to this repository
 
@@ -52,18 +45,13 @@ A publish job that fails with an authorization error means the link is missing.
 
 ## 4. Release a version
 
-1. A pull request that changes what ships carries a changeset, which `bun run check:changeset` checks.
-2. Every push to `main` runs `release.yml`. Its `Prepare the version pull request` job opens or updates the pull request titled `chore: version the Operator release`, which bumps `package.json` and writes `CHANGELOG.md`.
-3. Merge that pull request.
-4. Run the `Release` workflow on `main` by hand, with **publish** checked:
+Run verification and quality reviews locally. Add a changeset with `bun run changeset` when a change ships to consumers.
 
-   ```sh
-   gh workflow run release.yml --ref main -f publish=true
-   ```
+Every push to `main` starts the `Release` workflow and cancels the previous run. The replacement checks out the latest `main`, applies all pending changesets, and builds and runs the JSR and Nix packages. A push with no pending changesets still runs the smoke checks.
 
-   The publish job runs only when the checks pass on that commit and no changeset is pending.
-   It publishes the version to JSR, then cuts the `v<version>` tag and its GitHub Release, and installs the version from JSR to run its bin.
-   A retry sends only what JSR and the remote do not hold yet.
+Once the checks pass, the workflow pushes the version commit to `main`, publishes to JSR, creates the `v<version>` tag and GitHub Release at that commit, and installs the published version to run its bin.
+
+If a run stops after pushing its version commit, the next run finishes that publication before applying any newer changesets. To retry without pushing another commit, run `gh workflow run release.yml --ref main`.
 
 ## 5. Verify a consumer
 
