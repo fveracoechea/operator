@@ -17,6 +17,20 @@ export function bindingOf(
   return undefined
 }
 
+export function bindingForReference(
+  source: SourceCode,
+  node: Node
+): Variable | undefined {
+  if (node.type !== 'Identifier') return undefined
+  let scope: ReturnType<SourceCode['getScope']> | null = source.getScope(node)
+  while (scope !== null) {
+    const reference = scope.references.find(item => item.identifier === node)
+    if (reference !== undefined) return reference.resolved ?? undefined
+    scope = scope.upper
+  }
+  return undefined
+}
+
 /** The expression that parentheses, type assertions and optional chains wrap. */
 export function unwrapExpression(input: Node): Node {
   let node = input

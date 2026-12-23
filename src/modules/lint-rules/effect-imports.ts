@@ -1,6 +1,6 @@
 import type {ESTree, SourceCode} from '@oxlint/plugins'
 
-import {bindingOf, memberName, unwrapExpression} from './ast.ts'
+import {bindingForReference, memberName, unwrapExpression} from './ast.ts'
 
 type Node = ESTree.Node
 
@@ -43,7 +43,7 @@ export function effectPath(
       ? [...base, name]
       : undefined
   }
-  for (const definition of bindingOf(source, node)?.defs ?? []) {
+  for (const definition of bindingForReference(source, node)?.defs ?? []) {
     const path = importedEffectPath(definition.node)
     if (path !== undefined) return path
   }

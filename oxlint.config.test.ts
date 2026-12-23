@@ -101,6 +101,8 @@ const MOCK_VIOLATIONS = {
     `import {Context} from 'effect'\nimport {mock} from 'effect/Layer'\n${MOCK_SERVICE}\nexport const fake = mock(Reader, {})\n`,
   [at.src('named-alias.mts')]:
     `import {Context} from 'effect'\nimport {mock as makePartial} from 'effect/Layer'\n${MOCK_SERVICE}\nexport const fake = makePartial(Reader, {})\n`,
+  [at.src('parameter-default.ts')]:
+    `${ROOT_LAYER}${MOCK_SERVICE}\nexport function make(partial = Layer.mock(Reader, {})) {\n  const Layer = {mock: () => 3}\n  return {partial, local: Layer.mock()}\n}\n`,
   [at.src('adapter/make-test.ts')]: PARTIAL_LAYER,
   [at.src('adapter.fixture.ts')]: PARTIAL_LAYER,
 }
