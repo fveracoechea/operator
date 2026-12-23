@@ -1,7 +1,12 @@
-import {OpenCode} from '@opencode/client'
-import {Service} from '@opencode/client/service'
+import type {OpenCodeClient} from '@opencode/client/effect'
+
+import {OpenCode} from '@opencode/client/effect'
+import {Service} from '@opencode/client/effect/service'
 import {Rpc} from '@opencode/plugin/rpc'
-import {Context, Effect, Schedule, Schema} from 'effect'
+import {Context, Effect, Layer, Schedule, Schema} from 'effect'
+import {HttpClient, HttpClientRequest} from 'effect/http'
+
+import {EffectOperations} from './effect-operations.ts'
 
 export class OpenCodeServiceUnavailable extends Schema.TaggedError<OpenCodeServiceUnavailable>()(
   'OpenCodeService.Unavailable',
@@ -12,17 +17,34 @@ export class OpenCodeServiceUnavailable extends Schema.TaggedError<OpenCodeServi
   }
 }
 
-const discover = Context.Reference('operator/lib/opencode-service/Discover', {
-  defaultValue: () =>
-    Effect.tryPromise({
-      try: () => Service.discover(),
-      catch: cause =>
-        new OpenCodeServiceUnavailable({
-          reason: 'Service discovery failed',
-          cause,
-        }),
-    }),
+const discover = Context.Reference<Effect.Effect<OpenCodeClient | undefined>>(
+  'operator/lib/opencode-service/Discover',
+  {defaultValue: () => Effect.undefined}
+)
+
+const connect = Effect.fnUntraced(function* () {
+  const endpoint = yield* Service.discover()
+  if (endpoint === undefined) return undefined
+  const {url, auth} = endpoint
+  const headers = Service.headers(auth === undefined ? {url} : {url, auth})
+  // oxlint-disable-next-line effecttsgo/unstable-api-usage -- OpenCode's Effect client requires the HttpClient from its exact Effect pin
+  const http = yield* HttpClient.HttpClient
+  // oxlint-disable-next-line effecttsgo/unstable-api-usage -- OpenCode's Effect client takes default headers on its supplied HttpClient
+  const setHeaders = HttpClientRequest.setHeaders(headers ?? {})
+  // oxlint-disable-next-line effecttsgo/unstable-api-usage -- OpenCode's Effect client takes default headers on its supplied HttpClient
+  const authenticated = HttpClient.mapRequest(http, setHeaders)
+  return yield* OpenCode.make({baseUrl: url}).pipe(
+    // oxlint-disable-next-line effecttsgo/unstable-api-usage -- OpenCode's Effect client requires the HttpClient from its exact Effect pin
+    Effect.provideService(HttpClient.HttpClient, authenticated)
+  )
 })
+
+const layer = Layer.effect(
+  discover,
+  EffectOperations.provide({connect}).pipe(
+    Effect.map(operations => operations.connect())
+  )
+)
 
 const emptyObject = {type: 'object', additionalProperties: false} as const
 const workflow = Rpc.define({
@@ -38,7 +60,7 @@ const workflow = Rpc.define({
 })
 
 interface ReadyInput {
-  readonly client: ReturnType<typeof OpenCode.make>
+  readonly client: OpenCodeClient
   readonly directory: string
 }
 
@@ -46,10 +68,8 @@ const ready = Effect.fnUntraced(function* (input: ReadyInput) {
   const {client, directory} = input
   const rpc = client.rpc(workflow)
   const reason = `A compatible Operator plugin did not become ready in ${directory}`
-  yield* Effect.tryPromise({
-    try: signal => rpc.ready({}, {location: {directory}, signal}),
-    catch: cause => new OpenCodeServiceUnavailable({reason, cause}),
-  }).pipe(
+  yield* rpc.ready({}, {location: {directory}}).pipe(
+    Effect.mapError(cause => new OpenCodeServiceUnavailable({reason, cause})),
     Effect.retry(Schedule.spaced('200 millis')),
     Effect.timeoutOrElse({
       duration: '10 seconds',
@@ -58,34 +78,31 @@ const ready = Effect.fnUntraced(function* (input: ReadyInput) {
   )
 })
 
-const select = Effect.fnUntraced(function* (directory: string) {
+interface Selection {
+  readonly client: OpenCodeClient
+  readonly model: {readonly providerID: string; readonly id: string}
+}
+
+const select = Effect.fnUntraced(function* (
+  directory: string
+): Effect.fn.Return<Selection, OpenCodeServiceUnavailable> {
   const discovery = yield* discover
-  const endpoint = yield* discovery
-  if (endpoint === undefined)
+  const client = yield* discovery
+  if (client === undefined)
     return yield* new OpenCodeServiceUnavailable({
       reason: 'No running OpenCode service was found',
     })
-  const client = OpenCode.make({
-    baseUrl: endpoint.url,
-    headers:
-      endpoint.auth === undefined
-        ? {}
-        : Service.headers({
-            url: endpoint.url,
-            auth: endpoint.auth,
-          }),
-  })
   yield* ready({client, directory})
-  const {data} = yield* Effect.tryPromise({
-    try: signal => client.model.default({location: {directory}}, {signal}),
-    catch: cause =>
-      new OpenCodeServiceUnavailable({
-        reason: 'Could not resolve the OpenCode service default model',
-        cause,
-      }),
-  }).pipe(
+  const {data} = yield* client.model.default({location: {directory}}).pipe(
+    Effect.mapError(
+      cause =>
+        new OpenCodeServiceUnavailable({
+          reason: 'Could not resolve the OpenCode service default model',
+          cause,
+        })
+    ),
     Effect.repeat({
-      until: response => response.data !== null,
+      until: response => response.data !== undefined,
       schedule: Schedule.spaced('200 millis'),
     }),
     Effect.timeoutOrElse({
@@ -99,7 +116,7 @@ const select = Effect.fnUntraced(function* (directory: string) {
         ),
     })
   )
-  if (data === null)
+  if (data === undefined)
     return yield* new OpenCodeServiceUnavailable({
       reason: 'The OpenCode service has no default model',
     })
@@ -112,6 +129,7 @@ const selected = Context.Reference('operator/lib/opencode-service/Selected', {
 
 export const OpenCodeService = {
   discover,
+  layer,
   ready,
   select,
   selected,

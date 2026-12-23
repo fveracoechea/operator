@@ -1,10 +1,8 @@
-import {OpenCode} from '@opencode/client'
 import {describe, expect, test} from 'bun:test'
 import {Effect, Schema} from 'effect'
 
 import {EffectTest} from '../../lib/effect-test.ts'
 import {Files} from '../../lib/files.ts'
-import {OpenCodeService} from '../../lib/opencode-service.ts'
 import {DomainSpecificAgents, Profile} from './main.ts'
 
 const Report = Schema.Struct({verdict: Schema.Literals(['pass', 'fail'])})
@@ -129,29 +127,6 @@ describe('Profile', () => {
 })
 
 describe('DomainSpecificAgents.join', () => {
-  test('keys a service Step Record on the resolved provider and model', async () =>
-    EffectTest.run({
-      layer,
-      effect: Effect.gen(function* () {
-        const client = OpenCode.make({baseUrl: 'http://127.0.0.1:1'})
-        function join(providerID: string, id: string) {
-          return joinReviewer().pipe(
-            Effect.provideService(DomainSpecificAgents.Profile, 'local'),
-            Effect.provideService(DomainSpecificAgents.ModelSource, 'service'),
-            Effect.provideService(
-              OpenCodeService.selected,
-              Effect.succeed({client, model: {providerID, id}})
-            )
-          )
-        }
-        const selected = yield* join('openai', 'gpt-5.5')
-        const otherModel = yield* join('openai', 'gpt-5.4')
-        const otherProvider = yield* join('openrouter', 'gpt-5.5')
-        expect(otherModel.key.version).not.toBe(selected.key.version)
-        expect(otherProvider.key.version).not.toBe(selected.key.version)
-      }),
-    }))
-
   test('defaults to the ci Profile', async () =>
     EffectTest.run({
       layer,

@@ -3,14 +3,19 @@ import type {
   PermissionRule,
 } from '../domain-specific-agents/main.ts'
 import type {AgentSession} from './session.ts'
-import type {OpenCode} from '@opencode/client'
+import type {OpenCodeClient, Session} from '@opencode/client/effect'
 
+import {
+  AbsolutePath,
+  Agent,
+  Location,
+  Model,
+  Provider,
+} from '@opencode/client/effect'
 import {Effect, Stream} from 'effect'
 
 import {OpenCodeService} from '../../lib/opencode-service.ts'
-import {HostFailed, hostError} from './errors.ts'
-
-type Client = ReturnType<typeof OpenCode.make>
+import {HostFailed, hostError, hostFailed} from './errors.ts'
 
 interface ServiceSessionInput {
   readonly directory: string
@@ -18,34 +23,35 @@ interface ServiceSessionInput {
   readonly permissions: readonly PermissionRule[]
 }
 
-function request<A>(
-  operation: string,
-  call: (signal: AbortSignal) => Promise<A>
-) {
-  return Effect.tryPromise({try: call, catch: hostError(operation)})
+interface StopTreeInput {
+  readonly client: OpenCodeClient
+  readonly sessionID: Session.ID
 }
 
 const stopTree = Effect.fnUntraced(function* (
-  client: Client,
-  sessionID: string
+  input: StopTreeInput
 ): Effect.fn.Return<void, HostFailed> {
-  yield* request('interrupt the session', signal =>
-    client.session.interrupt({sessionID, resume: false}, {signal})
-  )
-  yield* request('wait for the interrupted session', signal =>
-    client.experimental.session.wait({sessionID}, {signal})
-  )
-  let cursor: string | undefined
+  const {client, sessionID} = input
+  yield* client.session
+    .interrupt({sessionID, resume: false})
+    .pipe(hostFailed('interrupt the session'))
+  yield* client.experimental.session
+    .wait({sessionID})
+    .pipe(hostFailed('wait for the interrupted session'))
+  let cursor: Session.ListCursor | undefined
   do {
-    const query = {parentID: sessionID, cursor}
-    const page = yield* request('list child sessions', signal =>
-      client.session.list(query, {signal})
+    const page = yield* client.session
+      .list({parentID: sessionID, cursor})
+      .pipe(hostFailed('list child sessions'))
+    yield* Effect.forEach(
+      page.data,
+      child => stopTree({client, sessionID: child.id}),
+      {
+        concurrency: 4,
+        discard: true,
+      }
     )
-    yield* Effect.forEach(page.data, child => stopTree(client, child.id), {
-      concurrency: 4,
-      discard: true,
-    })
-    cursor = page.cursor.next ?? undefined
+    cursor = page.cursor.next
   } while (cursor !== undefined)
 })
 
@@ -64,7 +70,9 @@ export const serviceSession = Effect.fnUntraced(function* (
     )
   )
   const {agent} = input.joined
-  const location = {directory: input.directory}
+  const location = Location.Ref.make({
+    directory: AbsolutePath.make(input.directory),
+  })
   yield* OpenCodeService.ready({client, directory: input.directory}).pipe(
     Effect.mapError(
       error =>
@@ -75,43 +83,53 @@ export const serviceSession = Effect.fnUntraced(function* (
         })
     )
   )
-  const {id: sessionID} = yield* request('create a session', signal =>
-    client.session.create(
-      {
-        location,
-        agent: agent.id,
-        model: agent.model,
-        permissions: input.permissions,
-        title: agent.id,
-        metadata: {[OpenCodeService.workflowAgent]: agent.id},
+  const {providerID, id, variant} = agent.model
+  const {id: sessionID} = yield* client.session
+    .create({
+      location,
+      agent: Agent.ID.make(agent.id),
+      model: {
+        providerID: Provider.ID.make(providerID),
+        id: Model.ID.make(id),
+        ...(variant === undefined
+          ? {}
+          : {variant: Model.VariantID.make(variant)}),
       },
-      {signal}
-    )
-  )
+      permissions: input.permissions,
+      title: agent.id,
+      metadata: {[OpenCodeService.workflowAgent]: agent.id},
+    })
+    .pipe(hostFailed('create a session'))
   const session = {sessionID}
   return {
     id: sessionID,
     prompt: text =>
-      request('prompt', () =>
-        client.session.prompt(
-          {...session, text},
-          {signal: AbortSignal.timeout(10_000)}
-        )
-      ).pipe(Effect.uninterruptible),
-    wait: request('wait', signal =>
-      client.experimental.session.wait(session, {signal})
-    ),
-    stop: stopTree(client, sessionID),
-    context: request('read the session', signal =>
-      client.session.context(session, {signal})
-    ),
-    log: Stream.suspend(() =>
-      Stream.fromAsyncIterable(
-        client.experimental.session.log(
-          {...session, follow: false},
-          {signal: AbortSignal.timeout(10_000)}
+      client.session
+        .prompt({...session, text})
+        .pipe(
+          Effect.interruptible,
+          Effect.timeout('10 seconds'),
+          hostFailed('prompt'),
+          Effect.uninterruptible
         ),
-        hostError('read the session log')
+    wait: client.experimental.session.wait(session).pipe(hostFailed('wait')),
+    stop: stopTree({client, sessionID}),
+    context: client.session
+      .context(session)
+      .pipe(hostFailed('read the session')),
+    log: client.experimental.session.log({...session, follow: false}).pipe(
+      Stream.mapError(hostError('read the session log')),
+      Stream.interruptWhen(
+        Effect.sleep('10 seconds').pipe(
+          Effect.andThen(
+            Effect.fail(
+              new HostFailed({
+                operation: 'read the session log',
+                reason: 'Timed out reading the session log',
+              })
+            )
+          )
+        )
       )
     ),
   } satisfies AgentSession

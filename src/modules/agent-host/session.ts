@@ -2,8 +2,7 @@ import type {JoinedAgent, ReportSchema} from '../domain-specific-agents/main.ts'
 import type {GitShape} from '../git/main.ts'
 import type {RunInput} from './make.ts'
 import type {StepIncompleteReason} from './schemas.ts'
-import type {SessionMessageInfo} from '@opencode/client'
-import type {SessionMessage} from '@opencode/sdk/effect'
+import type {SessionMessage} from '@opencode/client/effect'
 
 import {Effect, Option, Schema, Stream} from 'effect'
 
@@ -14,7 +13,7 @@ import {HostFailed, StepIncomplete} from './errors.ts'
 import {Logs, Timeout} from './settings.ts'
 import {StopTimeout} from './stop-timeout.ts'
 
-type Messages = readonly (SessionMessage.Info | SessionMessageInfo)[]
+type Messages = readonly SessionMessage.Info[]
 type AssistantContent = Extract<
   Messages[number],
   {type: 'assistant'}
