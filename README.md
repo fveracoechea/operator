@@ -77,6 +77,13 @@ Link the skills from `$OPERATOR_PACKAGE/skills/` and the Plugin as [the upgrade 
 
 `bun`, and the `operator` command, must be on the `PATH` of your shells and of Herdr.
 
+## Initialize a TypeScript project
+
+With Bun 1.5 or newer and Operator's CLI and skills on your device, open a scaffolded or existing project in OpenCode and type `@operator-init`.
+The [skill](skills/tooling/operator-init/SKILL.md) proposes local checks, OpenCode settings and agent instructions.
+Review the proposed migrations, then confirm once to apply and verify them.
+Run it again to check for missing setup without rewriting working configuration.
+
 ## Get the skills into your project
 
 ### The normal path: subscribe, and let operator open a pull request
@@ -209,8 +216,8 @@ The prose is stored once, and a fresh clone has working agents with no setup ste
 **A new Operator skill.**
 Create `skills/tooling/<name>/SKILL.md` or `skills/frontend/<name>/SKILL.md`.
 The frontmatter `name` must equal the directory name, because opencode requires it.
-Use only the five portable frontmatter fields: `name`, `description`, `license`, `compatibility`, and `metadata`.
-Any other field works in claude-code and is dropped by opencode without a word, so a skill that leans on one behaves differently in the two agents and looks correct in both.
+Prefer the five portable frontmatter fields: `name`, `description`, `license`, `compatibility`, and `metadata`.
+For a manual skill, also set `disable-model-invocation: true` and repeat the invocation condition in the body.
 Then run `bun run link:skills`, add a line to the category `README.md`, and add a changeset.
 
 **A change to an upstream skill.**

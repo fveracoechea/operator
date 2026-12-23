@@ -1,0 +1,7 @@
+import {oxfmtConfig} from '@fveracoechea/operator/oxfmt'
+
+export default {
+  ...oxfmtConfig,
+  ignorePatterns: [...(oxfmtConfig.ignorePatterns ?? []), 'dist', 'coverage'],
+  sortTailwindcss: false,
+}

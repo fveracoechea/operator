@@ -49,6 +49,7 @@
       "ignore": [
         "add-screenshots",
         "chief-of-staff",
+        "operator-init",
         "react-best-practices",
         "react-composition",
         "tanstack-tools"
