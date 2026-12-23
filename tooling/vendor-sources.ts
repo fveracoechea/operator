@@ -155,6 +155,6 @@ export const vendorSources: VendorSource[] = [
     licensePath: 'pstack/LICENSE',
     // `typescript-best-practices` is deliberately absent: it opens by pointing
     // at two pstack principle skills we do not vendor.
-    skills: ['unslop'],
+    skills: ['how', 'unslop', 'why'],
   },
 ]

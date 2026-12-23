@@ -58,8 +58,10 @@ Licence: [`mattpocock/LICENSE`](mattpocock/LICENSE).
 Source: [`cursor/plugins`](https://github.com/cursor/plugins) at `main`.
 Licence: [`pstack/LICENSE`](pstack/LICENSE).
 
-1 skill:
+3 skills:
 
+- `how`
 - `unslop`
+- `why`
 
 <!-- sync:skills end -->
