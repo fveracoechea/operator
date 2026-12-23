@@ -163,13 +163,10 @@ const canonical = Effect.fnUntraced(function* (input: ResolveInput) {
   return tail === '' ? '/' : tail
 })
 
-function isCode(error: unknown, code: string) {
-  return error instanceof Error && 'code' in error && error.code === code
-}
-
 /**
- * Copies with its mode into folders it creates, and gives false when `to`
- * exists, even as a dangling link, since the exclusive copy never replaces it.
+ * Copies with its mode into folders it creates through Node's exclusive
+ * `copyFile`, since no Bun API refuses to replace a file, and gives false when
+ * `to` exists, even as a dangling link.
  */
 const copyNew = Effect.fnUntraced(function* (input: CopyInput) {
   const {from, to} = input
@@ -178,7 +175,12 @@ const copyNew = Effect.fnUntraced(function* (input: CopyInput) {
     copyFile(from, to, constants.COPYFILE_EXCL)
       .then(() => true)
       .catch((error: unknown) => {
-        if (isCode(error, 'EEXIST')) return false
+        if (
+          error instanceof Error &&
+          'code' in error &&
+          error.code === 'EEXIST'
+        )
+          return false
         throw error
       })
   )
