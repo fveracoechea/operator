@@ -24,7 +24,10 @@ const brokenArtifact = Effect.fnUntraced(function* () {
       bin: {operator: './src/bin.ts'},
       dependencies: {},
     }),
-    'jsr.json': JSON.stringify({exports: {'./server': './src/bin.ts'}}),
+    'jsr.json': JSON.stringify({
+      exports: {'./server': './src/bin.ts'},
+      publish: {include: ['src/**'], exclude: []},
+    }),
     'src/bin.ts': [
       "if (Bun.argv[2] === '--version') console.log('4.0.0')",
       "else { console.error('no such command'); process.exit(1) }",

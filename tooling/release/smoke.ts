@@ -1,8 +1,8 @@
-import {Effect, Option, Schema} from 'effect'
-import {join} from 'node:path'
+import {Effect, Schema} from 'effect'
 
 import {Files} from '../../src/lib/files.ts'
 import {Subprocess} from '../../src/lib/subprocess.ts'
+import {JsrConfig, PackageManifest, readJson} from './manifests.ts'
 
 /** The command lines a smoke runs, in order, each of which must exit 0. */
 const ARGS: readonly (readonly string[])[] = [
@@ -13,17 +13,6 @@ const ARGS: readonly (readonly string[])[] = [
 
 /** JSR's npm registry, which serves every JSR package under the `@jsr` scope. */
 const JSR_NPM_REGISTRY = 'https://npm.jsr.io'
-
-const ArtifactManifest = Schema.Struct({
-  name: Schema.String,
-  version: Schema.String,
-  bin: Schema.Struct({operator: Schema.String}),
-  dependencies: Schema.Record(Schema.String, Schema.String),
-})
-
-const JsrConfig = Schema.Struct({
-  exports: Schema.Record(Schema.String, Schema.String),
-})
 
 /** An installed bin that exited non-zero, or printed another version. */
 export class SmokeFailed extends Schema.TaggedError<SmokeFailed>()(
@@ -85,27 +74,24 @@ function npmName(name: string) {
   return `@jsr/${name.replace(/^@/u, '').replace('/', '__')}`
 }
 
-const readJson = Effect.fnUntraced(function* <S extends Schema.Top>(
-  path: string,
-  schema: S
-) {
-  const read = yield* Files.readJson({path, schema}).pipe(Effect.orDie)
-  if (Option.isNone(read)) return yield* Effect.die(`${path} is missing`)
-  return read.value
-})
-
 /** A new, empty Consumer Project, whose `bunfig.toml` holds `bunfig`. */
 const consumer = Effect.fnUntraced(function* (bunfig: string) {
   const root = yield* Files.tempFolder
   yield* Files.writeText({
-    path: join(root, 'package.json'),
+    path: `${root}/package.json`,
     text: '{"name":"consumer","type":"module","private":true}\n',
   })
-  yield* Files.writeText({path: join(root, 'bunfig.toml'), text: bunfig})
+  yield* Files.writeText({path: `${root}/bunfig.toml`, text: bunfig})
   return root
 })
 
-const install = Effect.fnUntraced(function* (root: string, spec: string) {
+interface InstallInput {
+  readonly root: string
+  readonly spec: string
+}
+
+const install = Effect.fnUntraced(function* (input: InstallInput) {
+  const {root, spec} = input
   const added = yield* Subprocess.run({
     cmd: ['bun', 'add', '--exact', '--ignore-scripts', spec],
     cwd: root,
@@ -141,17 +127,23 @@ const runBin = Effect.fnUntraced(function* (input: BinInput) {
  */
 const artifact = Effect.fnUntraced(function* (input: ArtifactInput) {
   const {out} = input
-  const manifest = yield* readJson(join(out, 'package.json'), ArtifactManifest)
-  const {exports} = yield* readJson(join(out, 'jsr.json'), JsrConfig)
+  const manifest = yield* readJson({
+    path: `${out}/package.json`,
+    schema: PackageManifest,
+  })
+  const {exports} = yield* readJson({
+    path: `${out}/jsr.json`,
+    schema: JsrConfig,
+  })
   const work = yield* Files.tempFolder
-  const pkg = join(work, 'package')
+  const pkg = `${work}/package`
   const paths = yield* Files.glob({cwd: out, pattern: '**'})
   yield* Effect.forEach(paths, path =>
-    Files.copy({from: join(out, path), to: join(pkg, path)})
+    Files.copy({from: `${out}/${path}`, to: `${pkg}/${path}`})
   )
   const name = npmName(manifest.name)
   yield* Files.writeText({
-    path: join(pkg, 'package.json'),
+    path: `${pkg}/package.json`,
     text: `${JSON.stringify({
       name,
       version: manifest.version,
@@ -168,10 +160,10 @@ const artifact = Effect.fnUntraced(function* (input: ArtifactInput) {
   if (packed.exitCode !== 0 || tarball === undefined)
     return yield* Effect.die(`bun pm pack failed:\n${packed.stderr}`)
   const root = yield* consumer('')
-  yield* install(root, join(work, tarball))
+  yield* install({root, spec: `${work}/${tarball}`})
   return yield* runBin({
     root,
-    bin: join(root, 'node_modules', name, manifest.bin.operator),
+    bin: `${root}/node_modules/${name}/${manifest.bin.operator}`,
     version: manifest.version,
   })
 })
@@ -182,10 +174,10 @@ const published = Effect.fnUntraced(function* (input: PublishedInput) {
   const root = yield* consumer(
     `[install.scopes]\n"@jsr" = "${JSR_NPM_REGISTRY}"\n`
   )
-  yield* install(root, `${name}@npm:${npmName(name)}@${version}`)
+  yield* install({root, spec: `${name}@npm:${npmName(name)}@${version}`})
   return yield* runBin({
     root,
-    bin: join(root, 'node_modules', name, bin),
+    bin: `${root}/node_modules/${name}/${bin}`,
     version,
   })
 })

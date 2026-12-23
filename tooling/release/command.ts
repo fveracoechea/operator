@@ -1,23 +1,17 @@
-import {Console, Effect, Schedule, Schema} from 'effect'
+import {Console, Effect, Schedule} from 'effect'
 import {Command, Flag} from 'effect/cli'
-import {join} from 'node:path'
 
 import {Files} from '../../src/lib/files.ts'
 import {repoRoot} from '../skill-tree.ts'
 import {Artifact} from './artifact.ts'
 import {JsrClient} from './jsr-client.ts'
+import {PackageManifest, readJson} from './manifests.ts'
 import {Publication} from './publication.ts'
 import {Smoke} from './smoke.ts'
 
-const Manifest = Schema.Struct({
-  name: Schema.String,
-  version: Schema.String,
-  bin: Schema.Struct({operator: Schema.String}),
-})
-
 /**
- * JSR builds the npm tarball after a publication, so the first installs can
- * miss it, and twenty tries 30 seconds apart bound the wait.
+ * JSR builds a version's npm tarball only after its publication, so the first
+ * installs can miss it.
  */
 const REGISTRY_RETRY = {schedule: Schedule.spaced('30 seconds'), times: 19}
 
@@ -30,12 +24,13 @@ function outPath(path: string) {
   return Files.resolve({root: process.cwd(), path})
 }
 
+function stageAt(folder: string) {
+  return Artifact.stage({root: repoRoot, out: outPath(folder)})
+}
+
 const stage = Command.make('stage', {out}, config =>
   Effect.gen(function* () {
-    const staged = yield* Artifact.stage({
-      root: repoRoot,
-      out: outPath(config.out),
-    })
+    const staged = yield* stageAt(config.out)
     yield* Console.log(
       `Staged ${staged.name}@${staged.version} in ${staged.out}`
     )
@@ -48,10 +43,7 @@ const stage = Command.make('stage', {out}, config =>
 
 const check = Command.make('check', {out}, config =>
   Effect.gen(function* () {
-    const staged = yield* Artifact.stage({
-      root: repoRoot,
-      out: outPath(config.out),
-    })
+    const staged = yield* stageAt(config.out)
     yield* JsrClient.dryRun(staged.out)
     yield* Console.log(`JSR accepts ${staged.name}@${staged.version}`)
   })
@@ -63,10 +55,7 @@ const check = Command.make('check', {out}, config =>
 
 const smoke = Command.make('smoke', {out}, config =>
   Effect.gen(function* () {
-    const staged = yield* Artifact.stage({
-      root: repoRoot,
-      out: outPath(config.out),
-    })
+    const staged = yield* stageAt(config.out)
     const smoked = yield* Smoke.artifact({out: staged.out})
     yield* Console.log(
       smoked.runs.map(run => `operator ${run.args.join(' ')}: ok`).join('\n')
@@ -97,10 +86,10 @@ const publish = Command.make('publish', {out}, config =>
 
 const verify = Command.make('verify', {}, () =>
   Effect.gen(function* () {
-    const manifest = yield* Files.readJson({
-      path: join(repoRoot, 'package.json'),
-      schema: Manifest,
-    }).pipe(Effect.flatMap(Effect.fromOption), Effect.orDie)
+    const manifest = yield* readJson({
+      path: `${repoRoot}/package.json`,
+      schema: PackageManifest,
+    })
     const smoked = yield* Smoke.published({
       name: manifest.name,
       version: manifest.version,

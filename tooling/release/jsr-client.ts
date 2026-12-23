@@ -1,5 +1,4 @@
 import {Effect, Schema} from 'effect'
-import {join} from 'node:path'
 
 import {repoRoot} from '../skill-tree.ts'
 
@@ -7,7 +6,7 @@ import {repoRoot} from '../skill-tree.ts'
  * The official client at the version the development dependencies pin, so a
  * release never runs a client this machine happens to have.
  */
-const CLIENT = join(repoRoot, 'node_modules/.bin/jsr')
+const CLIENT = `${repoRoot}/node_modules/.bin/jsr`
 
 const Meta = Schema.Struct({
   versions: Schema.Record(Schema.String, Schema.Unknown),
@@ -29,11 +28,14 @@ export class JsrFailed extends Schema.TaggedError<JsrFailed>()('JsrFailed', {
   }
 }
 
+interface ClientInput {
+  readonly out: string
+  readonly args: readonly string[]
+}
+
 /** Runs the client in the artifact, streaming its report through. */
-const client = Effect.fnUntraced(function* (
-  out: string,
-  args: readonly string[]
-) {
+const client = Effect.fnUntraced(function* (input: ClientInput) {
+  const {out, args} = input
   const exitCode = yield* Effect.promise(
     async () =>
       Bun.spawn(['bun', CLIENT, ...args], {
@@ -68,7 +70,7 @@ const hasVersion = Effect.fnUntraced(function* (input: PackageVersion) {
  * @see tooling/README.md, section `release/`
  */
 export const JsrClient = {
-  dryRun: (out: string) => client(out, ['publish', '--dry-run']),
-  publish: (out: string) => client(out, ['publish']),
+  dryRun: (out: string) => client({out, args: ['publish', '--dry-run']}),
+  publish: (out: string) => client({out, args: ['publish']}),
   hasVersion,
 }

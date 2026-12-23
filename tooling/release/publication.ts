@@ -1,5 +1,4 @@
 import {Effect, Option} from 'effect'
-import {join} from 'node:path'
 
 import {Files} from '../../src/lib/files.ts'
 import {Subprocess} from '../../src/lib/subprocess.ts'
@@ -50,7 +49,7 @@ function plan(state: PublicationState): Plan {
 }
 
 /** Runs a command in the checkout and dies with its stderr when it fails. */
-const must = Effect.fnUntraced(function* (cmd: readonly string[]) {
+const runInCheckout = Effect.fnUntraced(function* (cmd: readonly string[]) {
   const ran = yield* Subprocess.run({cmd, cwd: repoRoot})
   if (ran.exitCode !== 0)
     return yield* Effect.die(
@@ -60,7 +59,13 @@ const must = Effect.fnUntraced(function* (cmd: readonly string[]) {
 })
 
 const isTagged = Effect.fnUntraced(function* (tag: string) {
-  const remote = yield* must(['git', 'ls-remote', '--tags', 'origin', tag])
+  const remote = yield* runInCheckout([
+    'git',
+    'ls-remote',
+    '--tags',
+    'origin',
+    tag,
+  ])
   return remote !== ''
 })
 
@@ -71,21 +76,21 @@ const isTagged = Effect.fnUntraced(function* (tag: string) {
 const cutTag = Effect.fnUntraced(function* (input: TagInput) {
   const {name, version} = input
   const tag = `v${version}`
-  const changelog = yield* Files.readText(join(repoRoot, 'CHANGELOG.md'))
+  const changelog = yield* Files.readText(`${repoRoot}/CHANGELOG.md`)
   const notes = Option.match(changelog, {
     onNone: () => '',
     onSome: text => changelogSection(text, version),
   })
-  yield* must(['git', 'config', 'user.name', 'github-actions[bot]'])
-  yield* must([
+  yield* runInCheckout(['git', 'config', 'user.name', 'github-actions[bot]'])
+  yield* runInCheckout([
     'git',
     'config',
     'user.email',
     '41898282+github-actions[bot]@users.noreply.github.com',
   ])
-  yield* must(['git', 'tag', '-a', tag, '-m', tag])
-  yield* must(['git', 'push', 'origin', tag])
-  yield* must([
+  yield* runInCheckout(['git', 'tag', '-a', tag, '-m', tag])
+  yield* runInCheckout(['git', 'push', 'origin', tag])
+  yield* runInCheckout([
     'gh',
     'release',
     'create',

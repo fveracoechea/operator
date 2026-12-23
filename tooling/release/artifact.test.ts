@@ -24,7 +24,12 @@ const checkout = Effect.fnUntraced(function* () {
   const root = yield* Files.tempFolder
   const files: Record<string, string> = {
     'jsr.json': JSON.stringify(JSR),
-    'package.json': '{"name":"@fveracoechea/operator","version":"4.0.0"}',
+    'package.json': JSON.stringify({
+      name: '@fveracoechea/operator',
+      version: '4.0.0',
+      bin: {operator: './src/bin.ts'},
+      dependencies: {},
+    }),
     'README.md': '# Operator\n',
     'src/server.ts': 'export {}\n',
     'src/server.test.ts': 'export {}\n',
