@@ -22,7 +22,7 @@ The package publishes first and the tag is cut second, so a tag never names a ve
 
 - JSR's npm compatibility layer drops a package's binary declaration, so a global install from JSR needs a launcher for the `operator` command.
 - The Nix dependency lock is generated from Bun's lockfile, and a dependency change regenerates both in one pull request.
-- A failed publish after the version merged is retried for the missing channel only, because a published version and a pushed tag are never replaced.
+- An interrupted publication is retried for the missing channel only, because a published version and a pushed tag are never replaced.
 
 ## Alternatives considered
 

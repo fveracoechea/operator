@@ -260,7 +260,7 @@ One diff that one Reviewer must flag or pass by one opinion's heading: a flag di
 _Avoid_: eval, test case, golden diff
 
 **Smoke Set**:
-The Opinion Fixtures that operator CI runs under the `opinion-fixtures` label: one flag diff and one pass diff for each opinion-based Reviewer.
+The Opinion Fixtures run as a quick local check: one flag diff and one pass diff for each opinion-based Reviewer.
 _Avoid_: suite, benchmark
 
 **Scratch Repo**:

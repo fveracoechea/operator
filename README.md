@@ -657,21 +657,21 @@ bun install
 | Script                    | What it does                                                                                                                              |
 | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `bun run lint`            | oxlint over the repo. `lint:fix` writes the fixes.                                                                                        |
-| `bun run fmt`             | oxfmt over the repo. `fmt:check` is the CI gate.                                                                                          |
+| `bun run fmt`             | oxfmt over the repo. `fmt:check` checks formatting without writing changes.                                                               |
 | `bun run typecheck`       | `tsc --noEmit`.                                                                                                                           |
 | `bun run test`            | `bun test`.                                                                                                                               |
 | `bun run lint:skills`     | Asserts the `skills/` tree: one home per name, name matches directory, vendor path depth, vendor allowlist, no hard-coded package runner. |
 | `bun run link:skills`     | Rebuilds the dogfood symlinks. Run it after adding or removing a skill.                                                                   |
 | `bun run sync:skills`     | Regenerates `skills/vendor/**` from `tooling/vendor-sources.ts`.                                                                          |
 | `bun run check:discovery` | Runs the real skills CLI against a pushed ref, and checks a consumer finds every skill. Takes the ref as its argument.                    |
-| `bun run check:changeset` | Fails a pull request that changes a file `package.json` `files` ships, or one under `skills/`, and adds no changeset.                     |
+| `bun run check:changeset` | Checks that a change to a shipped file includes a changeset.                                                                              |
 | `bun run changeset`       | Records a change for the next release.                                                                                                    |
 | `bun run release`         | Stages, checks and smokes the release artifact, and publishes it in CI. `bun run release --help` lists the steps.                         |
 
-A pull request must pass eight checks: `Lint`, `Format`, `Typecheck`, `Test`, `Skills` and `Changeset` from `quality.yml`, and `Nix flake on Linux` and `JSR artifact` from `release-smoke.yml`.
+Run verification and quality reviews locally. CI smoke-tests the JSR and Nix packages on `main`.
 Husky runs the linter and the formatter on the files you commit.
 
-Operator releases once, on one tag. A merge to `main` opens the `chore: version the Operator release` pull request. After it merges, the `Release` workflow, run by hand with **publish**, publishes `@fveracoechea/operator` to JSR and cuts `v<semver>`.
+Operator releases once, on one tag. A push to `main` with pending changesets starts the release automatically. After the smoke checks pass, the workflow commits the version bump, publishes `@fveracoechea/operator` to JSR, and cuts `v<semver>`.
 That tag is the version JSR and the Nix flake resolve, and the ref a consumer project pins for skills (ADR-0009, ADR-0022).
 [docs/release-setup.md](docs/release-setup.md) has the steps.
 

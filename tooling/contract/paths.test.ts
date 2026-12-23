@@ -91,7 +91,7 @@ test('every operator path that a GitHub workflow or an action names exists', () 
       path,
     }))
   )
-  expect(files).toContain('.github/workflows/quality.yml')
+  expect(files).toContain('.github/workflows/release.yml')
   expect(files).toContain('.github/actions/sync-skills/action.yml')
   expect(named.length).toBeGreaterThan(files.length)
   expect(named.filter(({path}) => !existsSync(join(ROOT, path)))).toEqual([])
@@ -115,6 +115,5 @@ test('every paths filter of a GitHub workflow trigger matches a file in operator
   const filters = githubFiles().flatMap(file =>
     triggerFilters(file).map(filter => ({file, filter}))
   )
-  expect(filters.length).toBeGreaterThan(0)
   expect(filters.filter(({filter}) => !matchesAFile(filter))).toEqual([])
 })

@@ -95,31 +95,6 @@ test('only the post job mints an App token, and it always mints', () => {
   expect(mint?.if).toBeUndefined()
 })
 
-test('the opinion fixtures workflow runs each action from this pull request or from a pinned commit', () => {
-  const Pinned = Schema.Struct({
-    jobs: Schema.Record(
-      Schema.String,
-      Schema.Struct({
-        uses: Text,
-        steps: Schema.optionalKey(Schema.Array(Schema.Struct({uses: Text}))),
-      })
-    ),
-  })
-  const unpinned = Object.values(
-    Schema.decodeUnknownSync(Pinned)(
-      yaml('.github/workflows/opinion-fixtures.yml')
-    ).jobs
-  )
-    .flatMap(job => [job.uses, ...(job.steps ?? []).map(step => step.uses)])
-    .filter(
-      (uses): uses is string =>
-        uses !== undefined &&
-        !uses.startsWith('./') &&
-        !/@[0-9a-f]{40}$/.test(uses)
-    )
-  expect(unpinned).toEqual([])
-})
-
 test('a caller can pass the App key as a secret, and the post job reads the same name from its environment', () => {
   expect(post.on.workflow_call.secrets).toMatchObject({
     AGENT_REVIEW_APP_PRIVATE_KEY: {required: false},

@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted - 2026-08-26, in the work tooling before the fork (ADR-0021).
+Accepted - 2026-08-26, in the work tooling before the fork (ADR-0021). Amended 2026-12-23: changeset verification runs locally.
 
 ## Context
 
@@ -17,7 +17,7 @@ The author, not the commit history, decides what a change does to a consumer.
 
 ## Consequences
 
-- Release is opt-in, so a real change publishes nothing if its changeset is forgotten. A required pull request check fails a change to what a consumer receives that ships without one.
+- Release is opt-in, so a real change publishes nothing if its changeset is forgotten. Authors verify locally that consumer-facing changes have a changeset.
 
 ## Alternatives considered
 

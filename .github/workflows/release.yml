@@ -4,76 +4,83 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      publish:
-        description: Authorize publication of this main commit
-        type: boolean
-        required: true
-        default: false
 
 permissions:
   contents: read
 
 jobs:
-  # The checks run inside this workflow, on this commit, so the publish job can depend on them.
-  quality:
-    name: Quality
-    uses: ./.github/workflows/quality.yml
-
-  smoke:
-    name: Release smoke
-    uses: ./.github/workflows/release-smoke.yml
-
-  prepare:
-    name: Prepare the version pull request
+  release:
+    name: Smoke and release
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
-    outputs:
-      hasChangesets: ${{ steps.changesets.outputs.has-changesets }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/setup
-      # Main pushes prepare the version PR but never authorize publication.
-      # A separate manual dispatch must authorize the main commit after its version PR merges.
-      # GitHub starts no pull_request workflow for a PR that GITHUB_TOKEN opens, so the version PR
-      # gets no Quality or Release smoke checks. Publication stays safe, because the publish job
-      # needs quality and smoke on the merged commit.
-      - id: changesets
-        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
-        with:
-          version-script: bun run release:version
-          commit-message: 'chore: version the Operator release'
-          pr-title: 'chore: version the Operator release'
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  publish:
-    name: Publish the release
-    needs: [quality, smoke, prepare]
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish == true && needs.prepare.outputs.hasChangesets == 'false'
-    runs-on: ubuntu-latest
-    # Two dispatches never publish at once, and a publication in progress is never cancelled.
+    timeout-minutes: 65
     concurrency:
-      group: release-publish
-      cancel-in-progress: false
+      group: release-main
+      cancel-in-progress: true
     permissions:
-      # The tag and the GitHub Release.
       contents: write
-      # The JSR credential is short lived and issued to this job. No token is stored.
       id-token: write
+    env:
+      HUSKY: '0'
+      RELEASE_COMMIT_SUBJECT: 'chore: version Operator on main'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
       - uses: ./.github/actions/setup
-      # JSR first, then the tag and its GitHub Release. A retry of this job sends only what JSR and
-      # the remote do not hold yet, so a version is never published twice.
-      - name: Publish what this release has not delivered
+
+      - name: Finish an interrupted publication before versioning again
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash tooling/release/resume.sh
+
+      - name: Apply pending changesets
+        id: version
+        run: |
+          pending=$(find .changeset -maxdepth 1 -type f -name '*.md' ! -name README.md -print -quit)
+          if [[ -z "$pending" ]]; then
+            exit 0
+          fi
+          previous=$(jq -er .version package.json)
+          bun run release:version
+          version=$(jq -er .version package.json)
+          git add -- .changeset package.json CHANGELOG.md
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          subject='chore: consume empty changesets on main'
+          if [[ "$version" != "$previous" ]]; then
+            subject=$RELEASE_COMMIT_SUBJECT
+            echo 'publish=true' >> "$GITHUB_OUTPUT"
+          fi
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "$subject"
+          echo 'commit=true' >> "$GITHUB_OUTPUT"
+
+      - name: Install and run the staged JSR artifact
+        run: bun run release smoke --out dist
+      - name: Dry-run the JSR publication
+        if: steps.version.outputs.publish == 'true'
+        run: bun run release check --out dist
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+      - name: Build and run the Nix package
+        run: |
+          nix build --print-build-logs
+          ./result/bin/operator --version
+          ./result/bin/operator --help
+          ./result/bin/operator workflow --help
+
+      - name: Push the checked changeset commit to main
+        if: steps.version.outputs.commit == 'true'
+        run: git push origin HEAD:refs/heads/main
+      - name: Publish to JSR and create the GitHub Release
+        if: steps.version.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bun run release publish --out dist
-      # Only a version JSR holds can be installed from it, so the live install runs right after
-      # the publication. It retries while JSR builds the npm tarball, 20 times 30 seconds apart.
       - name: Install the published version from JSR and run its bin
+        if: steps.version.outputs.publish == 'true'
         timeout-minutes: 15
         run: bun run release verify
