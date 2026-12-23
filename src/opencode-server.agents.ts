@@ -2,44 +2,57 @@ import type {JoinedAgent} from './modules/domain-specific-agents/main.ts'
 import type {Plugin} from '@opencode/plugin'
 
 import {Model, Provider} from '@opencode/plugin'
-import {Config, Effect} from 'effect'
+import {Config, Effect, Option} from 'effect'
 
 import {DomainSpecificAgents} from './modules/domain-specific-agents/main.ts'
 import {standard} from './opencode-server.workflows.ts'
 
-/**
- * The model source of a direct use, the developer's Claude subscription unless
- * `OPERATOR_MODEL_SOURCE` says `api-key`.
- */
-const LocalModelSource = DomainSpecificAgents.modelSourceVariable.pipe(
-  Config.withDefault('subscription' as const)
-)
-
-/**
- * Every Domain-specific Agent joined with the `local` Profile, the rights a
- * direct use runs with in the developer's own OpenCode, on the developer's
- * subscription by default.
- */
 export const localAgents = Effect.fn('OpencodeServer.localAgents')(
   function* () {
-    const agents = yield* DomainSpecificAgents
-    const definitions = yield* agents.list
-    return yield* Effect.forEach(
-      definitions,
-      definition => agents.join({agent: definition.id}),
-      {concurrency: 'unbounded'}
+    const source = yield* Config.option(
+      DomainSpecificAgents.modelSourceVariable
     )
+    const agents = yield* DomainSpecificAgents
+    const joined = yield* Effect.gen(function* () {
+      const definitions = yield* agents.list
+      return yield* Effect.forEach(
+        definitions,
+        definition => agents.join({agent: definition.id}),
+        {concurrency: 'unbounded'}
+      )
+    }).pipe(
+      Effect.provideService(
+        DomainSpecificAgents.ModelSource,
+        Option.getOrElse(source, () => 'api-key' as const)
+      )
+    )
+    return {joined, inheritModel: Option.isNone(source)}
   },
-  Effect.provideService(DomainSpecificAgents.Profile, 'local'),
-  Effect.provideServiceEffect(
-    DomainSpecificAgents.ModelSource,
-    LocalModelSource
-  )
+  Effect.provideService(DomainSpecificAgents.Profile, 'local')
 )
 
 interface AgentsInput {
   readonly context: Plugin.Context
   readonly joined: readonly JoinedAgent[]
+  readonly inheritModel: boolean
+}
+
+async function defaultModel(context: Plugin.Context) {
+  const {data} = await context.model.default()
+  if (data === null) return undefined
+  return {
+    providerID: Provider.ID.make(data.providerID),
+    id: Model.ID.make(data.id),
+  }
+}
+
+function pinnedModel(agent: JoinedAgent['agent']) {
+  const {providerID, id, variant} = agent.model
+  return {
+    providerID: Provider.ID.make(providerID),
+    id: Model.ID.make(id),
+    ...(variant === undefined ? {} : {variant: Model.VariantID.make(variant)}),
+  }
 }
 
 /**
@@ -47,25 +60,21 @@ interface AgentsInput {
  * which only its own agent's requests carry.
  */
 export async function registerAgents(input: AgentsInput) {
-  const {context, joined} = input
+  const {context, joined, inheritModel} = input
+  let inherited = inheritModel ? await defaultModel(context) : undefined
   await context.agent.transform(editor => {
-    for (const {agent, prompt, rules} of joined)
+    for (const {agent, prompt, rules} of joined) {
+      const model = inheritModel ? inherited : pinnedModel(agent)
       editor.update(agent.id, registered => {
-        const {providerID, id, variant} = agent.model
         registered.description = agent.description
         registered.mode = agent.mode
         registered.hidden = false
         registered.system = `${agent.prompt}\n\n${prompt}`
-        registered.model = {
-          providerID: Provider.ID.make(providerID),
-          id: Model.ID.make(id),
-          ...(variant === undefined
-            ? {}
-            : {variant: Model.VariantID.make(variant)}),
-        }
+        registered.model = model
         registered.permissions = rules.map(rule => ({...rule}))
         if (agent.steps !== undefined) registered.steps = agent.steps
       })
+    }
   })
   await context.tool.transform(editor => {
     for (const {agent} of joined)
@@ -88,5 +97,20 @@ export async function registerAgents(input: AgentsInput) {
         return owner === undefined || owner === event.agent
       })
     )
+  })
+  return Effect.promise(async signal => {
+    if (!inheritModel) return
+    const events = context.event.subscribe({types: ['model.updated'], signal})
+    for await (const event of events) {
+      if (event.location?.directory !== context.location.directory) continue
+      const next = await defaultModel(context)
+      if (
+        next?.providerID === inherited?.providerID &&
+        next?.id === inherited?.id
+      )
+        continue
+      inherited = next
+      await context.agent.reload()
+    }
   })
 }

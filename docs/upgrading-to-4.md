@@ -170,7 +170,7 @@ It does not format, so add OpenCode's own `formatter` entry to `~/.config/openco
 ```
 
 [`docs/opencode-setup.md`](opencode-setup.md) lists the `extensions` to set, and says why the entry runs oxfmt under Bun.
-The Domain-specific Agents run on your Claude subscription through OpenCode's Claude Agent provider, so connect it once, as [Claude Agent](opencode-setup.md#claude-agent) says.
+See [Model selection](opencode-setup.md#model-selection) for the current defaults and how to connect Claude Agent when using the subscription.
 
 The old release also asked for an OpenCode primary agent named `worker`.
 4.0.0 starts no WorkerAgent, so remove that agent if nothing else uses it.

@@ -128,7 +128,8 @@ _Avoid_: mode, environment, sandbox
 
 **Model Source**:
 Who pays for a Domain-specific Agent's model: `api-key`, the model its agent file names on `ANTHROPIC_API_KEY`, or `subscription`, the same Claude family through OpenCode's Claude Agent provider on the developer's Claude Code login.
-It follows the Profile unless the run chooses: `local` runs on the subscription and `ci` on the API key.
+For a Workflow, it follows the Profile unless the run chooses: `local` runs on the subscription and `ci` on the API key.
+Direct use in OpenCode inherits its resolved default model unless the developer explicitly chooses a Model Source.
 _Avoid_: billing mode, auth mode
 
 **Sweep**:

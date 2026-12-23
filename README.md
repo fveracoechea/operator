@@ -576,7 +576,8 @@ The plugin also adds operator's Domain-specific Agents and one tool per Workflow
   The agent calls its report tool, then writes the same report as Markdown, which a parent session gets as its background result.
   A direct use writes nothing to disk.
   It registers under its own id, so it takes over an agent of yours with the same id, its prompt, model and permissions, and its report tool, such as `comment_sicko_report`, has no `operator_` prefix.
-  It runs on your Claude subscription through OpenCode's Claude Agent provider, as the model's Claude family, so connect Claude Agent in OpenCode first ([`docs/opencode-setup.md`](docs/opencode-setup.md#claude-agent)).
+  It uses OpenCode's resolved default model and the provider already connected in OpenCode.
+  Set `OPERATOR_MODEL_SOURCE=subscription` to opt into [Claude Agent](docs/opencode-setup.md#model-selection) instead.
   With `OPERATOR_MODEL_SOURCE=api-key` it runs on the model its agent file names, `anthropic/claude-opus-5-5#medium`, through your Anthropic provider.
 - `operator_comment_cleanup` runs `operator workflow comment-cleanup --profile local` in its own process, always with `deliver: "return"`, so it never changes the working tree.
   The call returns only when the run ends, and shows nothing of the run before then.

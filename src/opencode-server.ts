@@ -1,5 +1,5 @@
 import {Plugin} from '@opencode/plugin'
-import {Effect, Layer, ManagedRuntime} from 'effect'
+import {Effect, Fiber, Layer, ManagedRuntime} from 'effect'
 
 import {Adr} from './modules/adr/main.ts'
 import {CodeStyle} from './modules/code-style/main.ts'
@@ -84,10 +84,10 @@ export function operatorPlugin(input: OperatorPluginInput = {}): Plugin.Plugin {
       stops.push(async () => runtime.dispose())
       const stopPolicies = await applyPolicies({context, runtime})
       stops.push(stopPolicies)
-      await runtime.runPromise(
+      const watchModels = await runtime.runPromise(
         localAgents().pipe(
-          Effect.flatMap(joined =>
-            Effect.promise(async () => registerAgents({context, joined}))
+          Effect.flatMap(agents =>
+            Effect.promise(async () => registerAgents({context, ...agents}))
           ),
           Effect.catchCause(cause =>
             Effect.logWarning(
@@ -97,6 +97,24 @@ export function operatorPlugin(input: OperatorPluginInput = {}): Plugin.Plugin {
           )
         )
       )
+      const watcher =
+        watchModels === undefined
+          ? undefined
+          : runtime.runFork(
+              watchModels.pipe(
+                Effect.catchCause(cause =>
+                  Effect.logWarning(
+                    'operator: could not track OpenCode models',
+                    cause
+                  )
+                )
+              )
+            )
+      async function stopWatching() {
+        if (watcher !== undefined)
+          await runtime.runPromise(Fiber.interrupt(watcher))
+      }
+      stops.push(stopWatching)
       const {directory} = context.location
       await context.tool.transform(editor => {
         editor.add(toolOf({tool: CODE_REVIEW, directory, runtime}))
@@ -113,6 +131,7 @@ export function operatorPlugin(input: OperatorPluginInput = {}): Plugin.Plugin {
         event.message = 'Posts this Review to the pull request as you.'
       })
       return async () => {
+        await stopWatching()
         stopPolicies()
         await runtime.dispose()
       }
