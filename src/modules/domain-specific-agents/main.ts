@@ -1,3 +1,4 @@
+import type {OpenCodeServiceUnavailable} from '../../lib/opencode-service.ts'
 import type {AgentFileInvalid, AgentNotFound} from './errors.ts'
 import type {
   AgentDefinition,
@@ -21,7 +22,10 @@ export interface DomainSpecificAgentsShape {
   readonly list: Effect.Effect<readonly AgentDefinition[], AgentFileInvalid>
   readonly join: (
     input: JoinInput
-  ) => Effect.Effect<JoinedAgent, AgentNotFound | AgentFileInvalid>
+  ) => Effect.Effect<
+    JoinedAgent,
+    AgentNotFound | AgentFileInvalid | OpenCodeServiceUnavailable
+  >
 }
 
 /**

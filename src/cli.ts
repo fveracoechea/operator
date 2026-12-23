@@ -12,6 +12,7 @@ import {
   Runtime,
 } from 'effect'
 import {CliConfig, CliOutput, Command, GlobalFlag} from 'effect/cli'
+import {FetchHttpClient} from 'effect/http'
 
 import {adrReview} from './commands/adr-review.ts'
 import {claudeHooks} from './commands/claude-hooks.ts'
@@ -26,6 +27,7 @@ import {mutate} from './commands/mutate.ts'
 import {structure} from './commands/structure.ts'
 import {workflow} from './commands/workflow.ts'
 import {hooks} from './hooks.ts'
+import {OpenCodeService} from './lib/opencode-service.ts'
 import {PackageRoot} from './lib/package-root.ts'
 import {Adr} from './modules/adr/main.ts'
 import {AgentHost} from './modules/agent-host/main.ts'
@@ -101,11 +103,13 @@ const AppLayer = Layer.mergeAll(
   CodeStyle.layer,
   MutationTesting.layer,
   Oxlint.layer,
+  OpenCodeService.layer,
   CliConfig.layer({builtIns: [GlobalFlag.Help, GlobalFlag.Version]}),
   CliOutput.layerPresenter(presenter),
-  Layer.succeed(Logger.LogToStderr, true),
-  BunServices.layer
+  Layer.succeed(Logger.LogToStderr, true)
 ).pipe(
+  // oxlint-disable-next-line effecttsgo/unstable-api-usage -- OpenCode's Effect client requires the HttpClient from its exact Effect pin
+  Layer.provideMerge([BunServices.layer, FetchHttpClient.layer]),
   Layer.provideMerge(
     DomainSpecificAgents.layer({
       agents: [

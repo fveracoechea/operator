@@ -27,7 +27,7 @@ const operator = Effect.fn('LintRuleChangesTest.operator')(function* (
 ) {
   const command = Command.runWith(lintRuleChanges(RuleChanges), {
     version: 'test',
-  })(input.argv)
+  })([...input.argv, '--model-source', 'api-key'])
   yield* command.pipe(
     Effect.provideService(Oxlint.ReleasesUrl, input.url),
     Effect.provideService(Logger.LogToStderr, true)

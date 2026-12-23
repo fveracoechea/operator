@@ -127,8 +127,8 @@ A Domain-specific Agent never changes the checkout or posts to a pull request, i
 _Avoid_: mode, environment, sandbox
 
 **Model Source**:
-Who pays for a Domain-specific Agent's model: `api-key`, the model its agent file names on `ANTHROPIC_API_KEY`, or `subscription`, the same Claude family through OpenCode's Claude Agent provider on the developer's Claude Code login.
-For a Workflow, it follows the Profile unless the run chooses: `local` runs on the subscription and `ci` on the API key.
+Where a Domain-specific Agent gets its model: `service` uses the running OpenCode service's resolved default, `api-key` uses the model its agent file names, and `subscription` uses the same Claude family on the developer's Claude Code login.
+For a Workflow, it follows the Profile unless the run chooses: `local` uses the OpenCode service and `ci` uses the API key.
 Direct use in OpenCode inherits its resolved default model unless the developer explicitly chooses a Model Source.
 _Avoid_: billing mode, auth mode
 

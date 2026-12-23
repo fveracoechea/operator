@@ -21,13 +21,11 @@ export type Permission = typeof Permission.Type
 export const ProfileName = Schema.Literals(['ci', 'local'])
 export type ProfileName = typeof ProfileName.Type
 
-/**
- * Who pays for an agent's model: `api-key` runs the model its agent file names
- * on `ANTHROPIC_API_KEY`, and `subscription` runs the same Claude family
- * through OpenCode's Claude Agent provider on the developer's Claude Code
- * login.
- */
-export const ModelSource = Schema.Literals(['api-key', 'subscription'])
+export const ModelSource = Schema.Literals([
+  'api-key',
+  'subscription',
+  'service',
+])
 export type ModelSource = typeof ModelSource.Type
 
 /**

@@ -2,7 +2,9 @@ import type {OpenCode} from '@opencode/sdk/effect'
 
 import {TestAI, TestLLM} from '@opencode/ai/testing'
 import {aiClient} from '@opencode/core/effect/app-node-platform'
+import {SdkPlugins} from '@opencode/core/plugin/sdk'
 import {OpenCode as Host} from '@opencode/sdk/effect'
+import {ServerFetch} from '@opencode/server/fetch'
 import {Context, Effect, Layer, Schema} from 'effect'
 
 export interface ModelInput {
@@ -87,6 +89,29 @@ export const OpencodeTest = {
             // oxlint-disable-next-line typescript/no-deprecated -- replacing the model service is the SDK's own test seam, and only tests reach it
             Host.create(withFake, {
               overrides: [aiClient.replace(TestAI.layer(llm))],
+            })
+          )
+        ),
+      server: (options: OpenCode.CreateOptions & {readonly password: string}) =>
+        withModels({options, claudeAgent: false}).pipe(
+          Effect.flatMap(withFake =>
+            Effect.gen(function* () {
+              const {handler, context} = yield* ServerFetch.makeWithContext(
+                {
+                  ...withFake,
+                  password: options.password,
+                },
+                {
+                  overrides: [aiClient.replace(TestAI.layer(llm))],
+                }
+              )
+              const plugins = Context.get(context, SdkPlugins.Service)
+              yield* Effect.forEach(
+                options.plugins ?? [],
+                plugin => plugins.register(plugin),
+                {concurrency: 1, discard: true}
+              )
+              return handler
             })
           )
         ),

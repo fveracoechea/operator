@@ -4,6 +4,7 @@ import {ConfigProvider, Effect, Option, Schema} from 'effect'
 import {Command} from 'effect/cli'
 
 import {EffectTest} from '../../lib/effect-test.ts'
+import {OpenCodeService} from '../../lib/opencode-service.ts'
 import {DomainSpecificAgents} from '../domain-specific-agents/main.ts'
 import {Workflow} from './main.ts'
 
@@ -52,12 +53,20 @@ interface RunInput {
  */
 async function runIn(input: RunInput) {
   const seen: Seen[] = []
+  let discoveries = 0
   const failed = await EffectTest.run({
     layer: BunServices.layer,
     effect: Command.runWith(probe(seen), {version: 'test'})(input.argv).pipe(
       Effect.provideService(
         ConfigProvider.ConfigProvider,
         ConfigProvider.fromUnknown(input.environment)
+      ),
+      Effect.provideService(
+        OpenCodeService.discover,
+        Effect.sync(() => {
+          discoveries += 1
+          return undefined
+        })
       ),
       Effect.as(''),
       Effect.catch(error =>
@@ -69,6 +78,7 @@ async function runIn(input: RunInput) {
       )
     ),
   })
+  expect(discoveries).toBe(0)
   return {seen, failed}
 }
 
@@ -93,19 +103,29 @@ describe('Workflow runner flags', () => {
         records: 'strict',
         steps: ['judge', 'apply'],
         shard: '2/3',
-        modelSource: 'subscription',
+        modelSource: 'service',
       },
     ])
   })
 
-  test('bill a local run to the subscription and a ci run to the API key', async () => {
+  test('choose the service locally and the API key in ci without discovering the service', async () => {
     const local = await run([])
     const ci = await run(['--profile', 'ci'])
 
-    expect(local.seen.map(({modelSource}) => modelSource)).toEqual([
-      'subscription',
-    ])
+    expect(local.seen.map(({modelSource}) => modelSource)).toEqual(['service'])
     expect(ci.seen.map(({modelSource}) => modelSource)).toEqual(['api-key'])
+  })
+
+  test('reject the shared service under the ci Profile', async () => {
+    const {seen, failed} = await run([
+      '--profile',
+      'ci',
+      '--model-source',
+      'service',
+    ])
+
+    expect(failed).toContain('ci uses an embedded host')
+    expect(seen).toEqual([])
   })
 
   test('take --model-source over the Profile, and OPERATOR_MODEL_SOURCE when it is left out', async () => {

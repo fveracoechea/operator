@@ -106,7 +106,7 @@ describe('operator workflow code-review, with mutation testing', () => {
             adrReview: adrReview(AdrReview),
           }),
           {version: 'test'}
-        )(['code-review', '--run-id', 'r1']).pipe(
+        )(['code-review', '--run-id', 'r1', '--model-source', 'api-key']).pipe(
           Effect.provideService(Workflow.Directory, cwd),
           Effect.provideService(Logger.LogToStderr, true)
         )

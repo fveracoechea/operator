@@ -20,8 +20,8 @@ The run folder, under the project's `.operator/runs/`, holds `rule-changes.md` a
 Each release is its own Step with its own Step Record, keyed on its tag and notes, so a run again after a failure only reads the releases that gave no report.
 The runner flags work as for every Workflow: `--records`, `--steps`, `--run-id`, `--continue` and `--input`.
 
-The sessions run on operator's embedded OpenCode host. Under the default `local` Profile they bill your Claude Code login through OpenCode's Claude Agent provider, and under `--profile ci`, or with `--model-source api-key`, they need `ANTHROPIC_API_KEY`.
-Each session runs in an empty folder of the host's own, so the project's `AGENTS.md`, plugins and MCP config never load.
+Under the default `local` Profile the sessions use the running OpenCode service's model and sign-in. With `--profile ci` or `--model-source api-key` they default to `ANTHROPIC_API_KEY` on an embedded host. Use `--model-source subscription` to run on that host with your Claude Code login instead.
+Each session runs in an empty folder. On the service it still uses OpenCode's user configuration.
 A release note is text somebody else wrote, so operator fetches the notes itself and the Workflow never asks the agent to fetch.
 Under `--profile ci` the agent may only read and call its report tool, with no shell, web fetch or `gh`.
 Under `--profile local`, the default, it gets the `local` Profile's tools, which include web fetch, read-only `gh` and reads outside its folder, so pass `--profile ci` wherever the run holds a token or the notes are not trusted.

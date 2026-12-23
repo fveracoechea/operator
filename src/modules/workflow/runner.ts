@@ -3,6 +3,7 @@ import type {Codec} from './make.ts'
 import {Effect, Option, Schema, SchemaTransformation} from 'effect'
 import {CliError, Flag} from 'effect/cli'
 
+import {OpenCodeService} from '../../lib/opencode-service.ts'
 import {
   DomainSpecificAgents,
   ModelSource,
@@ -10,7 +11,14 @@ import {
 } from '../domain-specific-agents/main.ts'
 import {StepRecordMissing} from './errors.ts'
 import {Admission, RecordsMode, RunId, Shard} from './schemas.ts'
-import {ChosenRunId, CurrentShard, HandOff, Records, Steps} from './settings.ts'
+import {
+  ChosenRunId,
+  CurrentShard,
+  Directory,
+  HandOff,
+  Records,
+  Steps,
+} from './settings.ts'
 
 /** `k/n`, shard `k` of `n`. */
 const ShardFromString = Schema.String.pipe(
@@ -66,7 +74,7 @@ export function runnerFlags<I extends Codec>(input: I) {
     ),
     modelSource: Flag.Literals('model-source', ModelSource.literals).pipe(
       Flag.withDescription(
-        'Who pays for the models: subscription, your Claude Code login, or api-key, ANTHROPIC_API_KEY; subscription under the local Profile and api-key under ci by default'
+        'Model source: service (the signed-in OpenCode default), subscription (Claude Code login), or api-key (ANTHROPIC_API_KEY); defaults to service locally and api-key in ci'
       ),
       Flag.withFallbackConfig(DomainSpecificAgents.modelSourceVariable),
       Flag.optional
@@ -136,6 +144,8 @@ export interface CheckRunnerInput {
 function conflictOf(input: CheckRunnerInput) {
   const {runner, workflowFlags} = input
   const hasInput = Option.isSome(runner.input)
+  if (runner.profile === 'ci' && modelSourceOf(runner) === 'service')
+    return 'The service model source requires --profile local; ci uses an embedded host.'
   if (runner.handOff && runner.steps.length === 0)
     return '--hand-off ends the run after the Steps --steps selects, so it needs --steps.'
   if (Option.isSome(runner.continue)) {
@@ -164,13 +174,9 @@ export const checkRunner = Effect.fn('Workflow.checkRunner')(function* (
   return undefined
 })
 
-/**
- * The chosen model source, else the developer's subscription on a local run and
- * the API key on a ci run, which is how CI runs.
- */
 function modelSourceOf(runner: RunnerConfig<unknown>): ModelSource {
   return Option.getOrElse(runner.modelSource, () =>
-    runner.profile === 'local' ? 'subscription' : 'api-key'
+    runner.profile === 'local' ? 'service' : 'api-key'
   )
 }
 
@@ -182,21 +188,26 @@ export function withRunner(runner: RunnerConfig<unknown>) {
     () => new Shard({index: 1, count: 1})
   )
   return <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-    effect.pipe(
-      Effect.provideService(Records, runner.records),
-      Effect.provideService(
-        Steps,
-        steps.length === 0 ? Option.none() : Option.some(steps)
-      ),
-      Effect.provideService(HandOff, runner.handOff),
-      Effect.provideService(CurrentShard, shard),
-      Effect.provideService(ChosenRunId, runner.runId),
-      Effect.provideService(DomainSpecificAgents.Profile, runner.profile),
-      Effect.provideService(
-        DomainSpecificAgents.ModelSource,
-        modelSourceOf(runner)
+    Effect.gen(function* () {
+      const directory = yield* Directory
+      const selected = yield* Effect.cached(OpenCodeService.select(directory))
+      return yield* effect.pipe(
+        Effect.provideService(Records, runner.records),
+        Effect.provideService(
+          Steps,
+          steps.length === 0 ? Option.none() : Option.some(steps)
+        ),
+        Effect.provideService(HandOff, runner.handOff),
+        Effect.provideService(CurrentShard, shard),
+        Effect.provideService(ChosenRunId, runner.runId),
+        Effect.provideService(OpenCodeService.selected, selected),
+        Effect.provideService(DomainSpecificAgents.Profile, runner.profile),
+        Effect.provideService(
+          DomainSpecificAgents.ModelSource,
+          modelSourceOf(runner)
+        )
       )
-    )
+    })
 }
 
 const isMissing = Schema.is(StepRecordMissing)
