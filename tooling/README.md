@@ -47,6 +47,11 @@ The client rejects a slow type, an export with no explicit type, so an exported 
 A Bun consumer of JSR therefore runs the bin by its path, `bun node_modules/<package>/src/bin.ts`, and the smoke does the same with `--version`, `--help` and `workflow --help`.
 The emulated `package.json` names only `dependencies`, so a runtime import of a development dependency fails here and not on a consumer's machine.
 
+JSR rewrites the bare specifiers of a published module to `npm:` ones, and its npm tarball rewrites them back only in the modules the `jsr.json` exports reach through static and literal dynamic imports, then lists only the packages those modules import as `dependencies`.
+Every other module ships with its `npm:` specifiers, which Bun cannot resolve from `node_modules`, so 4.0.0's bin failed on `npm:effect@4.1.0`.
+`export-graph.ts` walks the same graph: the smoke fails naming each module outside it that imports a package, and its `package.json` keeps only the dependencies the graph imports.
+That is why `jsr.json` exports `src/bin.ts` and the two mutation-testing modules Stryker runs by path.
+
 `publish` holds while a changeset is pending, since the version pull request has not merged.
 Otherwise it sends only what JSR and the remote lack: the JSR version first, then the `v<semver>` tag and its GitHub Release.
 The order is on purpose: a tag that points at a version nobody can install is worse than a published version with the tag one step behind, because the tag is immutable.

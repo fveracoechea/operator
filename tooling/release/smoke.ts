@@ -2,6 +2,7 @@ import {Effect, Schema} from 'effect'
 
 import {Files} from '../../src/lib/files.ts'
 import {Subprocess} from '../../src/lib/subprocess.ts'
+import {ExportGraph} from './export-graph.ts'
 import {JsrConfig, PackageManifest, readJson} from './manifests.ts'
 
 /** The command lines a smoke runs, in order, each of which must exit 0. */
@@ -26,6 +27,19 @@ export class SmokeFailed extends Schema.TaggedError<SmokeFailed>()(
 ) {
   override get message() {
     return `operator ${this.args.join(' ')} exited ${this.exitCode}:\n${this.stderr || this.stdout}`
+  }
+}
+
+/**
+ * Modules outside the `jsr.json` export graph that import a package: JSR ships
+ * them with `npm:` specifiers, which Bun cannot resolve from `node_modules`.
+ */
+export class UnexportedImports extends Schema.TaggedError<UnexportedImports>()(
+  'UnexportedImports',
+  {paths: Schema.Array(Schema.String)}
+) {
+  override get message() {
+    return `These modules import a package but no jsr.json export reaches them, so JSR ships them with npm: specifiers that Bun cannot resolve:\n${this.paths.join('\n')}`
   }
 }
 
@@ -135,6 +149,9 @@ const artifact = Effect.fnUntraced(function* (input: ArtifactInput) {
     path: `${out}/jsr.json`,
     schema: JsrConfig,
   })
+  const graph = yield* ExportGraph.read({out, exports})
+  if (graph.unexportedImports.length > 0)
+    return yield* new UnexportedImports({paths: graph.unexportedImports})
   const work = yield* Files.tempFolder
   const pkg = `${work}/package`
   const paths = yield* Files.glob({cwd: out, pattern: '**'})
@@ -148,7 +165,11 @@ const artifact = Effect.fnUntraced(function* (input: ArtifactInput) {
       name,
       version: manifest.version,
       type: 'module',
-      dependencies: manifest.dependencies,
+      dependencies: Object.fromEntries(
+        Object.entries(manifest.dependencies).filter(([dependency]) =>
+          graph.packages.has(dependency)
+        )
+      ),
       exports,
     })}\n`,
   })
