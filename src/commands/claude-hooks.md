@@ -37,10 +37,10 @@ A commit that only mentions Co-authored-by, without a colon, passes, and so do `
 A message the command text does not show, such as a file an earlier Bash call wrote, can still slip through.
 Matcher: `Bash` on `PreToolUse`.
 
-**`adr-gate`**: denies a `Write`, `Edit`, `MultiEdit` or `NotebookEdit` under `docs/adr/` until the `adr` skill succeeds in the same session.
+**`adr-gate`**: denies a `Write`, `Edit`, `MultiEdit` or `NotebookEdit` under `docs/adr/` until the `domain-modeling` Skill succeeds in the same session.
 The Hook records the successful skill call as a marker file named by the session id under `$XDG_STATE_HOME/operator/adr-gate/`, by default `~/.local/state/operator/adr-gate/`, and removes it on `SessionEnd`.
 The directory is owner-only, never the shared OS temp directory, so no other local user can plant or read a marker.
-`docs/adr` and the skill name `adr` are fixed; the `adr` skill and ADR 0001 fix both for every consumer.
+Install `domain-modeling` and put the [ADR guide](../../docs/adr-guide.md) at `docs/adr-guide.md` in your project for authors. Link it from your project instructions.
 Bash is not gated on purpose. Enforcement is the ADR review workflow, and this Hook is the nudge.
 Matchers: `Write|Edit|MultiEdit|NotebookEdit` on `PreToolUse`, `Skill` on `PostToolUse`, and `SessionEnd` with no matcher.
 
@@ -76,6 +76,6 @@ Run `operator claude-hooks list` and paste the fragment for each Hook into `.cla
 
 When upgrading an existing `adr-gate` setup, remove `Skill|` from its `PreToolUse` matcher so it reads `Write|Edit|MultiEdit|NotebookEdit`.
 Add a separate `PostToolUse` group with matcher `Skill` that calls `operator claude-hooks adr-gate`.
-Keep the `SessionEnd` registration with no matcher. Install the `adr` skill and invoke it successfully in the session before editing an ADR.
+Keep the `SessionEnd` registration with no matcher. Invoke `domain-modeling` successfully and read the house guide before editing an ADR.
 
 Operator itself runs every Hook from source through its committed `.claude/settings.json`.

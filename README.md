@@ -78,6 +78,8 @@ Link the skills from `$OPERATOR_PACKAGE/skills/` and the Plugin as [the upgrade 
 
 `bun`, and the `operator` command, must be on the `PATH` of your shells and of Herdr.
 
+For ADR authoring in a Consumer Project, install `domain-modeling` and copy `docs/adr-guide.md` from the pinned Operator release into the same path in your project. Link the guide from your project instructions and tell authors to read it after invoking the Skill, before writing. The guide is at `docs/adr-guide.md` in the JSR package, or `lib/operator/node_modules/@fveracoechea/operator/docs/adr-guide.md` inside the Nix package.
+
 ## Get the skills into your project
 
 ### The normal path: subscribe, and let operator open a pull request
@@ -495,12 +497,12 @@ Turn on "Dismiss stale pull request approvals when new commits are pushed" in yo
 ## Review ADR changes on your pull requests
 
 Operator hosts the ADR review as a reusable workflow, with a poster workflow of its own.
-Both run the `adr-review` Workflow, which reviews a pull request's changes under `docs/adr/` against the `adr` skill as it is on operator's `main`, never your synced copy.
+Both run the `adr-review` Workflow against the `domain-modeling` Skill and the [ADR guide](docs/adr-guide.md) from the trusted Operator installation. The direct `adr-critic` agent uses the same installed guidance. Keep the Operator version pinned outside the change under review; a project's authoring copy of the guide cannot set the review rules.
 The caller, with its concurrency group, is in the header comment of [`adr-review.yml`](.github/workflows/adr-review.yml).
 Like the bots, it has two sibling jobs, and only the `poster` job gets `pull-requests: write`.
 
 The `review` job has the model key and a read-only token.
-It reads the ADR diff, checks the ADR numbers in code, and has the `adr-critic` agent judge each changed ADR, in a folder that holds only the ADRs and the diff.
+It checks numbers, titles and references in code, and has the `adr-critic` agent judge each changed ADR in a folder that holds only the ADRs and diff inputs. If review needs guidance and the installation is missing it, reinstall the pinned Operator release and rerun.
 The `poster` job replays those Steps from their Step Records and publishes.
 The review fails exactly when a finding is Blocking, and a review whose `adr-critic` gave no report did not complete.
 
@@ -567,7 +569,7 @@ OpenCode formats through its own `formatter` config, and [docs/opencode-setup.md
 | `bun-only`          | Rejects npm, npx, pnpm, pnpx, yarn and corepack, naming the Bun alternative.         |
 | `bun-run-test`      | Rejects a bare `bun test` when `package.json` has a `test` script.                   |
 | `no-co-authored-by` | Rejects a `git commit` whose message carries a Co-authored-by trailer.               |
-| `adr-gate`          | Rejects an edit under `docs/adr/` until the `adr` skill has loaded in that session.  |
+| `adr-gate`          | Rejects an edit under `docs/adr/` until `domain-modeling` succeeds in that session.  |
 | `structure`         | Adds the `operator structure` findings for each file an edit changed to its output.  |
 | `code-style`        | Adds the `operator code-style` findings for an edited router or topic to its output. |
 
@@ -637,7 +639,7 @@ An unknown name, or a `disable` that is not an array of names, keeps every polic
 Two details are worth knowing before you file a bug.
 
 **The ADR grant lives in memory, for one session.**
-It starts when the `adr` skill loads and ends when that session is deleted, or when OpenCode stops.
+It starts when the `domain-modeling` Skill succeeds, including when invoked for glossary work, and ends when that session is deleted or when OpenCode stops.
 Going idle or compacting keeps it.
 A restart deliberately does not, so a restarted OpenCode asks for the skill again.
 

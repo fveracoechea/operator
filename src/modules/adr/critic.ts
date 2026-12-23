@@ -1,17 +1,10 @@
 import type {AdrChanges} from './schemas.ts'
 
-import {PackageRoot} from '../../lib/package-root.ts'
 import {Redact} from '../../lib/redact.ts'
 import {CriticReport} from './schemas.ts'
 
 /** The adr-critic's agent id, the name of its file in `opencode/agents/`. */
 export const CRITIC = 'adr-critic'
-
-/**
- * The installed operator's `adr` skill, whose files the adr-critic reads beside
- * loading it, never a copy the project synced.
- */
-const SKILL_FOLDER = `${PackageRoot.path}/skills/tooling/adr`
 
 export interface CriticSessionInput {
   readonly workspace: string
@@ -38,7 +31,6 @@ export function criticSession(input: CriticSessionInput) {
     agent: CRITIC,
     report: CriticReport,
     cwd: workspace,
-    reads: [SKILL_FOLDER],
     prompt: [
       'Review the ADRs this change touches. These files changed under `docs/adr`:',
       '',

@@ -9,6 +9,7 @@ import {Files} from '../../lib/files.ts'
 import {Git} from '../git/main.ts'
 import {GitHub} from '../github/main.ts'
 import {ReviewTarget} from '../review-target/main.ts'
+import {ADR_GUIDE, ADR_SKILL} from './guidance.ts'
 import {ADR_FOLDER, numberingFindings, textPaths} from './numbering.ts'
 import {commentOf} from './outcome.ts'
 
@@ -52,8 +53,7 @@ export interface PublishInput {
   readonly live: Live
 }
 
-const DENIAL =
-  'ADRs are written through the `adr` skill. Invoke it (Skill tool, skill: adr), follow it, then retry this edit.'
+const DENIAL = `ADRs are written through the \`${ADR_SKILL}\` skill. Invoke it successfully, read the house guide at \`${ADR_GUIDE}\`, then retry this edit.`
 
 /**
  * The marker that finds the summary comment, with the author that posts it

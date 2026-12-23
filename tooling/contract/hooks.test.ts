@@ -358,7 +358,7 @@ describe('adr-gate across a session', () => {
     expect(decisions).toEqual(['deny', 'allow'])
   })
 
-  test('only a successful adr skill call grants its session until SessionEnd', async () => {
+  test('only a successful domain-modeling call grants its session until SessionEnd', async () => {
     const dir = await hookProject({'docs/adr/0001-old.md': '# ADR\n'})
     const env = stateHome()
     const session = crypto.randomUUID()
@@ -376,7 +376,7 @@ describe('adr-gate across a session', () => {
       hook_event_name: 'PreToolUse',
       session_id: session,
       tool_name: 'Skill',
-      tool_input: {skill: 'adr'},
+      tool_input: {skill: 'domain-modeling'},
     }
     expect(await decide(adrEdit)).toBe('deny')
     expect(await decide(skill)).toBe('allow')
@@ -390,6 +390,14 @@ describe('adr-gate across a session', () => {
         ...skill,
         hook_event_name: 'PostToolUse',
         tool_input: {skill: 'tdd'},
+      })
+    ).toBe('allow')
+    expect(await decide(adrEdit)).toBe('deny')
+    expect(
+      await decide({
+        ...skill,
+        hook_event_name: 'PostToolUse',
+        tool_input: {skill: 'adr'},
       })
     ).toBe('allow')
     expect(await decide(adrEdit)).toBe('deny')

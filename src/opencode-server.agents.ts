@@ -5,6 +5,7 @@ import {Model, Provider} from '@opencode/plugin'
 import {Config, Effect, Option} from 'effect'
 
 import {OpenCodeService} from './lib/opencode-service.ts'
+import {Adr} from './modules/adr/main.ts'
 import {DomainSpecificAgents} from './modules/domain-specific-agents/main.ts'
 import {standard} from './opencode-server.workflows.ts'
 
@@ -85,14 +86,21 @@ async function registerWorkflowScope(input: AgentsInput) {
   const allowed = new Map(
     joined.map(({agent, tools}) => [agent.id, new Set(tools)] as const)
   )
+  const critic = joined.find(({agent}) => agent.id === Adr.critic.id)
   await context.session.hook('context', async event => {
     const scope = await workflowScope(context, event.sessionID)
-    if (scope !== undefined) {
-      const tools =
-        typeof scope.agent === 'string' ? allowed.get(scope.agent) : undefined
+    const isCritic = critic !== undefined && event.agent === critic.agent.id
+    if (isCritic)
+      event.system = [
+        {type: 'text', text: `${critic.agent.prompt}\n\n${critic.prompt}`},
+      ]
+    if (isCritic || scope !== undefined)
       event.messages = event.messages.filter(
         message => message.metadata?.instruction === undefined
       )
+    if (scope !== undefined) {
+      const tools =
+        typeof scope.agent === 'string' ? allowed.get(scope.agent) : undefined
       event.tools = Object.fromEntries(
         Object.entries(event.tools).filter(
           ([name]) =>
@@ -103,6 +111,12 @@ async function registerWorkflowScope(input: AgentsInput) {
     }
     event.tools = Object.fromEntries(
       Object.entries(event.tools).filter(([name]) => {
+        if (
+          isCritic &&
+          critic.agent.guidanceError !== undefined &&
+          name === critic.agent.report.name
+        )
+          return false
         const owner = owners.get(name)
         return owner === undefined || owner === event.agent
       })

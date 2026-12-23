@@ -141,6 +141,7 @@ export interface SessionInput {
   files?: Record<string, string>
   options?: unknown
   agent?: string
+  onRequest?: (body: string) => void
 }
 
 /**
@@ -149,10 +150,10 @@ export interface SessionInput {
  * call at once, answering the tool result OpenCode handed back for each.
  */
 export async function session(input: SessionInput) {
-  const {tarball, calls, files = {}, options, agent} = input
+  const {tarball, calls, files = {}, options, agent, onRequest} = input
   const dir = mkdtempSync(join(tmpdir(), 'operator-contract-oc-project-'))
   const home = mkdtempSync(join(tmpdir(), 'operator-contract-oc-home-'))
-  const mock = mockProvider(calls)
+  const mock = mockProvider(calls, onRequest)
   try {
     await writeFiles(dir, {
       'package.json': '{"name":"consumer","type":"module","private":true}\n',

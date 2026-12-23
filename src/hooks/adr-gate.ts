@@ -25,7 +25,7 @@ const checkEdit = Effect.fn('AdrGate.checkEdit')(function* (event: HookEvent) {
 export const AdrGate = {
   name: 'adr-gate',
   summary:
-    'Deny an edit under docs/adr until the adr skill succeeds this session.',
+    'Deny an edit under docs/adr until the domain-modeling skill succeeds this session.',
   wiring: [
     {event: 'PreToolUse', matcher: 'Write|Edit|MultiEdit|NotebookEdit'},
     {event: 'PostToolUse', matcher: 'Skill'},

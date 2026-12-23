@@ -49,7 +49,10 @@ interface CompletionRequest {
 }
 
 /** Starts the mock on a free loopback port; `stop` closes it. */
-export function mockProvider(calls: readonly MockCall[]) {
+export function mockProvider(
+  calls: readonly MockCall[],
+  onRequest?: (body: string) => void
+) {
   const results = new Map<string, string>()
   const toolCalls = toolCallsStream(calls)
   const server = Bun.serve({
@@ -59,6 +62,7 @@ export function mockProvider(calls: readonly MockCall[]) {
       if (!new URL(request.url).pathname.endsWith('/chat/completions'))
         return new Response('not found', {status: 404})
       const body = (await request.json()) as CompletionRequest
+      onRequest?.(JSON.stringify(body))
       const sent = (body.messages ?? []).filter(m => m.role === 'tool')
       for (const {tool_call_id: id = '', content} of sent)
         results.set(

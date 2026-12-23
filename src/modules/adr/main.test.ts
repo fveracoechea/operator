@@ -7,7 +7,7 @@ import {Subprocess} from '../../lib/subprocess.ts'
 import {Adr} from './main.ts'
 
 const DENIAL =
-  'ADRs are written through the `adr` skill. Invoke it (Skill tool, skill: adr), follow it, then retry this edit.'
+  'ADRs are written through the `domain-modeling` skill. Invoke it successfully, read the house guide at `docs/adr-guide.md`, then retry this edit.'
 
 /** A project with one ADR, a drafts folder beside it, and a link to it. */
 const project = Effect.gen(function* () {
