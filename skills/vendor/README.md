@@ -22,10 +22,10 @@ A line a consumer would really run is not accepted: drop the skill from the allo
 
 ### `mattpocock/`
 
-Source: [`mattpocock/skills`](https://github.com/mattpocock/skills) at `v1.3.1`.
+Source: [`mattpocock/skills`](https://github.com/mattpocock/skills) at `main`.
 Licence: [`mattpocock/LICENSE`](mattpocock/LICENSE).
 
-26 skills:
+27 skills:
 
 - `ask-matt`
 - `code-review`
@@ -37,12 +37,13 @@ Licence: [`mattpocock/LICENSE`](mattpocock/LICENSE).
 - `grilling`
 - `handoff`
 - `implement`
+- `implement-spec`
 - `improve-codebase-architecture`
 - `pr`
 - `prototype`
 - `research`
+- `retro`
 - `setup-matt-pocock-skills`
-- `setup-ts-deep-modules`
 - `tdd`
 - `teach`
 - `to-questionnaire`
