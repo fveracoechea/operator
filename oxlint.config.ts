@@ -587,6 +587,14 @@ export default defineConfig({
       },
     },
     {
+      files: ['src/**/*.{ts,tsx,mts,cts}'],
+      rules: {'operator/no-production-layer-mock': 'error'},
+    },
+    {
+      files: ['src/**/*.{test,spec}.{ts,tsx,mts,cts}', 'src/**/fixtures/**'],
+      rules: {'operator/no-production-layer-mock': 'off'},
+    },
+    {
       // A lint rule test holds the code it lints as strings, so the rules
       // that read strings see its fixtures as violations.
       files: ['src/modules/lint-rules/*.test.ts'],

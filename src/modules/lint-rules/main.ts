@@ -19,6 +19,7 @@ import {projectLayout, resolveImport} from './module-layout.ts'
 import {moduleQualifiedNames} from './module-qualified-names.ts'
 import {noInlineObjectType} from './no-inline-object-type.ts'
 import {noParameterDestructuring} from './no-parameter-destructuring.ts'
+import {noProductionLayerMock} from './no-production-layer-mock.ts'
 import {noServiceMake} from './no-service-make.ts'
 import {isProductionFile, ownerOf, ownersIn} from './ownership.ts'
 import {provideAtEntry} from './provide-at-entry.ts'
@@ -60,6 +61,7 @@ const rules = {
   'jsdoc-only': jsdocOnly,
   'one-sentence-jsdoc': oneSentenceJsdoc,
   'effect-test-runner': effectTestRunner,
+  'no-production-layer-mock': noProductionLayerMock,
   'no-ci-env': noCiEnv,
 } satisfies Record<string, Rule>
 
