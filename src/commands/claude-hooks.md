@@ -40,7 +40,7 @@ Matcher: `Bash` on `PreToolUse`.
 **`adr-gate`**: denies a `Write`, `Edit`, `MultiEdit` or `NotebookEdit` under `docs/adr/` unless the `adr` skill ran in the same session.
 The Hook records the skill run as a marker file named by the session id under `$XDG_STATE_HOME/operator/adr-gate/`, by default `~/.local/state/operator/adr-gate/`, and removes it on `SessionEnd`.
 The directory is owner-only, never the shared OS temp directory, so no other local user can plant or read a marker.
-`docs/adr` and the skill name `adr` are fixed; the `adr` skill and ADR-0001 fix both for every consumer.
+`docs/adr` and the skill name `adr` are fixed; the `adr` skill and ADR 0001 fix both for every consumer.
 Bash is not gated on purpose. Enforcement is the ADR review workflow, and this Hook is the nudge.
 Matchers: `Skill|Write|Edit|MultiEdit|NotebookEdit` on `PreToolUse`, and `SessionEnd` with no matcher.
 

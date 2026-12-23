@@ -14,13 +14,17 @@ concurrency:
   # Cancel superseded PR runs, but never interrupt a run on main.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Each job's `name:` below is the status-check name GitHub reports, and branch
-# protection names those checks. Renaming a job's `name:` breaks that gate: the
-# old name never reports again and pull requests wait on it forever. Rename a
-# job here and the required-checks list in the same change.
+# ─────────────────────────────────────────────────────────────────────────────
+# ⚠️  Each job's `name:` below IS the status-check name GitHub reports, and those
+# names are wired into branch protection REQUIRED STATUS CHECKS (Settings →
+# Rules). That list lives in GitHub settings, NOT in this file, so renaming a
+# job's `name:` silently breaks the gate: the old name never reports again and
+# PRs hang forever on "Expected: waiting for status to be reported".
+# If you rename a job here, update the required-checks list in the SAME change.
 # Required on PRs: Lint, Format, Typecheck, Test, Skills, Changeset.
-# The release checks live in release-smoke.yml, and release.yml runs both
-# workflows on every push to main.
+# Never require `Version Packages` or `Release`: neither runs on a pull
+# request, so requiring either hangs every PR.
+# ─────────────────────────────────────────────────────────────────────────────
 jobs:
   lint:
     name: Lint
@@ -33,7 +37,7 @@ jobs:
       # The devEngines field stops npm 10.8 and later, but yarn, pnpm and older
       # npm ignore it and will happily write their own lockfile, and that stray
       # lockfile is the artifact that would actually mislead the next
-      # contributor. bun.lock is the only lockfile here (ADR-0002).
+      # contributor. bun.lock is the only lockfile here (ADR 0002).
       - name: Reject non-Bun lockfiles
         run: |
           # `tr` because ls is newline-separated and a ::error:: annotation is one line.
@@ -227,6 +231,6 @@ jobs:
           fetch-depth: 0
       - uses: ./.github/actions/setup
       # Nothing publishes without a changeset, which is right for a repo where
-      # most commits touch skills/ (ADR-0005). This check covers the one
+      # most commits touch skills/ (ADR 0005). This check covers the one
       # direction that default gets wrong: a real CLI change that ships nothing.
       - run: bun run check:changeset
