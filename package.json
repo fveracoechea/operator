@@ -1,6 +1,6 @@
 {
   "name": "@fveracoechea/operator",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "description": "Personal agent tooling: Workflows on an embedded OpenCode host, Domain-specific Agents, Policies, skills and the deep-module Oxlint rules",
   "private": false,
   "type": "module",
