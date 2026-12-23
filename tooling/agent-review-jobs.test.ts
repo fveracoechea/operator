@@ -160,7 +160,7 @@ describe('the round and post workflows keep the trust split', () => {
         )
         .map(() => id)
     )
-    expect(mints).toEqual(['post', 'post'])
+    expect(mints).toEqual(['post'])
   })
 
   test('each job runs its Steps, and every job but the post job hands the rest on', () => {
@@ -259,22 +259,34 @@ describe('the round and post workflows keep the trust split', () => {
     expect(caches).toEqual(['plan', 'reviewers'])
   })
 
-  test('every later job installs the release the plan recorded, and the post job only from its tag', () => {
+  test('every later job installs from JSR the release the plan recorded, with no token', () => {
     const installs = Object.fromEntries(
       Object.entries({...round, ...posting}).map(([id, job]) => {
         const [step] = usesOf(job, 'agent-review-operator')
-        const given = (step?.with ?? {}) as Tree
-        return [id, [given.from, given.version]]
+        return [id, step?.with]
       })
     )
     expect(installs).toEqual({
-      plan: ['registry', undefined],
+      plan: undefined,
       // oxlint-disable no-template-curly-in-string -- GitHub expressions, not JS templates
-      reviewers: ['registry', '${{ needs.plan.outputs.operator }}'],
-      mutation: ['registry', '${{ needs.plan.outputs.operator }}'],
-      post: ['tag', '${{ steps.post.outputs.version }}'],
+      reviewers: {version: '${{ needs.plan.outputs.operator }}'},
+      mutation: {version: '${{ needs.plan.outputs.operator }}'},
+      post: {version: '${{ steps.post.outputs.version }}'},
       // oxlint-enable no-template-curly-in-string
     })
+    const action = yamlAt('.github/actions/agent-review-operator/action.yml')
+    expect(Object.keys((action.inputs ?? {}) as Tree)).toEqual(['version'])
+  })
+
+  test('no job of the round or the post job reads GitHub Packages', () => {
+    const scopes = Object.entries({...round, ...posting}).flatMap(([id, job]) =>
+      Object.keys((job.permissions ?? {}) as Tree)
+        .filter(scope => scope === 'packages')
+        .map(() => id)
+    )
+    expect(scopes).toEqual([])
+    const mutate = yamlAt('.github/actions/agent-review-mutate/action.yml')
+    expect(JSON.stringify(mutate)).not.toContain('npm.pkg.github.com')
   })
 
   test('the post job checks out the reviewed commit from the event, and approves only on the variable and the default branch', () => {

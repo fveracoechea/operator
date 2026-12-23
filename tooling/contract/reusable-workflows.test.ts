@@ -41,7 +41,6 @@ const CALLERS: Caller[] = [
       contents: 'read',
       'pull-requests': 'read',
       issues: 'read',
-      packages: 'read',
       checks: 'read',
     },
   },
@@ -50,7 +49,7 @@ const CALLERS: Caller[] = [
     inputs: {
       environment: {type: 'string', default: ''},
       'app-id': {type: 'string', default: ''},
-      'review-team': {type: 'string', default: 'frontend'},
+      'review-team': {type: 'string', default: ''},
     },
     secrets: {AGENT_REVIEW_APP_PRIVATE_KEY: {required: false}},
     grant: {contents: 'read', actions: 'read', 'pull-requests': 'read'},

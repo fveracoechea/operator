@@ -195,7 +195,10 @@ test('each caller in the post workflow header grants what the post job asks for,
   }
   expect(callers.map(caller => caller.post?.secrets)).toEqual([
     // oxlint-disable no-template-curly-in-string -- GitHub expressions, not JS templates
-    {AGENT_REVIEW_APP_PRIVATE_KEY: '${{ secrets.CRON_APP_PRIVATE_KEY }}'},
+    {
+      AGENT_REVIEW_APP_PRIVATE_KEY:
+        '${{ secrets.AGENT_REVIEW_APP_PRIVATE_KEY }}',
+    },
     {
       AGENT_REVIEW_APP_PRIVATE_KEY:
         '${{ secrets.AGENT_REVIEW_APP_PRIVATE_KEY }}',

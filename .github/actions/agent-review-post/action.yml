@@ -48,7 +48,7 @@ outputs:
     description: 'The code-review input the post job runs with.'
     value: ${{ steps.publish.outputs.input }}
   version:
-    description: 'The operator release the round recorded, which the post job installs only from its release tag.'
+    description: 'The operator release the round recorded, which the post job installs from JSR.'
     value: ${{ steps.publish.outputs.version }}
 
 runs:

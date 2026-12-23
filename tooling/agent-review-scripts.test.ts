@@ -28,13 +28,16 @@ import {repoRoot} from './skill-tree.ts'
  */
 const SIGNING = 'src/modules/workflow/signature.ts'
 
+/** The package.json JSR's npm registry ships, which has no bin. */
+const JSR_MANIFEST = JSON.stringify({
+  name: '@jsr/fveracoechea__operator',
+  version: '1.2.3',
+})
+
 describe('a job runs its Steps of the Workflow', () => {
   function release(files: Record<string, string>, exit: number) {
     const root = temp('operator-release-')
-    writeFileSync(
-      join(root, 'package.json'),
-      JSON.stringify({bin: {operator: './src/cli.ts'}})
-    )
+    writeFileSync(join(root, 'package.json'), JSR_MANIFEST)
     mkdirSync(dirname(join(root, SIGNING)), {recursive: true})
     const writes = Object.entries(files).map(
       ([name, text]) =>
@@ -97,7 +100,7 @@ describe('a job runs its Steps of the Workflow', () => {
       [
         '--no-env-file',
         `--config=${result.temp}/agent-review-bunfig.toml`,
-        `${result.root}/./src/cli.ts`,
+        `${result.root}/src/bin.ts`,
         'workflow',
         'code-review',
         '--profile',

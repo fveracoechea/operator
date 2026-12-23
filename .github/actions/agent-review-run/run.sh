@@ -48,7 +48,8 @@ rm -rf "$home"
 mkdir -p "$home"
 bunfig="$RUNNER_TEMP/agent-review-bunfig.toml"
 : >"$bunfig"
-OPERATOR="$OPERATOR_ROOT/$(jq -r '.bin.operator' "$OPERATOR_ROOT/package.json")"
+# JSR's package.json has no bin, so the run names operator's bin by its path.
+OPERATOR="$OPERATOR_ROOT/src/bin.ts"
 
 flags=()
 if [ "$HAND_OFF" = true ]; then flags+=(--hand-off); fi

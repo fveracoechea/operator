@@ -54,7 +54,7 @@ A Reviewer that gives no report fails the Reviewers job, and the post job holds 
 "Re-run failed jobs" on the round replays the Reviewers that reported and retries only the others, and the post job of that attempt posts one complete Round.
 On the run's third attempt, the post job posts a Reviewer that still has no report as not completed, and the Round does not approve.
 
-Every job installs the operator release that the plan job recorded. The post job installs it only from that release's tag in fveracoechea/operator.
+Every job installs the operator release that the plan job recorded, from JSR, with no token.
 Each job uploads its Step Records as an artifact, kept for 7 days, which anyone with read access to your repository can download. They hold the Reviewers' reports, never a token.
 
 ### The wait for checks
@@ -69,6 +69,17 @@ Set `wait-for-checks` to `false` to run the Round at once.
 
 ## Set up CI
 
+### What a personal repository needs
+
+A repository under a personal account needs these, each one explained below:
+
+- A GitHub App that you own, installed on the repository, with the repository permissions Contents read and Pull requests read and write. The post job mints its token with only those two. The App needs no access to fveracoechea/operator, because every job installs operator from JSR, which is public.
+- The repository variable `AGENT_REVIEW_APP_CLIENT_ID`, the App's client ID, and the repository variable `AGENT_REVIEW_BOT_LOGIN`, the App's slug followed by `[bot]`, such as `my-app[bot]`.
+- The repository secrets `AGENT_REVIEW_APP_PRIVATE_KEY`, a private key of the App, and `ANTHROPIC_API_KEY`, the model key of the Reviewers job and of the ADR review. Prefer an environment for the App key, as [The App key](#the-app-key) says.
+- Optional: the repository secret `AGENT_REVIEW_RECORDS_KEY`, and the repository variable `AGENT_REVIEW_APPROVAL` set to `on`.
+- The two caller files from the header comments of [`agent-review.yml`](../.github/workflows/agent-review.yml) and [`agent-review-post.yml`](../.github/workflows/agent-review-post.yml), with `bot-login: ${{ vars.AGENT_REVIEW_BOT_LOGIN }}` in the round caller.
+- No `review-team` input. A personal repository has no teams, and the empty default asks nobody.
+
 ### `bot-login`
 
 Set the round caller's `bot-login` input to the login the post job's App posts as, such as `my-app[bot]`.
@@ -76,7 +87,7 @@ A Round reads only the Rounds that login posted, so a Round with no `bot-login` 
 
 ### Permissions
 
-The round caller grants `contents: read`, `pull-requests: read`, `issues: read`, `packages: read` and `checks: read`, also with mutation testing or the wait for checks off.
+The round caller grants `contents: read`, `pull-requests: read`, `issues: read` and `checks: read`, also with mutation testing or the wait for checks off.
 GitHub checks the permissions of every job when the run starts, so a caller that grants less gets a startup failure on every Round.
 The post caller grants `contents: read`, `actions: read` and `pull-requests: read`, because GitHub rejects a called job that asks for more than its caller grants.
 
@@ -84,7 +95,7 @@ The post caller grants `contents: read`, `actions: read` and `pull-requests: rea
 
 The post job mints a GitHub App token, and the caller gives the App key in one of two ways:
 
-- **From an org or repository secret.** The caller passes `AGENT_REVIEW_APP_PRIVATE_KEY: ${{ secrets.CRON_APP_PRIVATE_KEY }}` under `secrets`, and the App ID or client ID in the `app-id` input. No environment is involved.
+- **From an org or repository secret.** The caller passes `AGENT_REVIEW_APP_PRIVATE_KEY: ${{ secrets.AGENT_REVIEW_APP_PRIVATE_KEY }}` under `secrets`, and the App ID or client ID in the `app-id` input or the `AGENT_REVIEW_APP_CLIENT_ID` variable. No environment is involved.
 - **From an environment that only the default branch may deploy to.** The environment holds the `AGENT_REVIEW_APP_PRIVATE_KEY` secret and the `AGENT_REVIEW_APP_CLIENT_ID` variable. The caller sets `environment` to its name and passes `AGENT_REVIEW_APP_PRIVATE_KEY: ${{ secrets.AGENT_REVIEW_APP_PRIVATE_KEY }}` under `secrets`, because GitHub gives a called job an environment secret only when the caller passes it.
   `secrets: inherit` also works, but it hands every org and repository secret of the caller to the operator workflow at `main`.
 
@@ -95,11 +106,6 @@ Any workflow in your repository can read an org or repository secret, also a wor
 An empty `environment`, the default, names no environment, so GitHub creates none.
 A name that does not exist yet creates an environment with no branch policy, so create it and limit it to the default branch first.
 A caller can also name a main-only environment and pass the key from an org or repository secret. The environment then limits the post job to the default branch, but the org or repository key stays readable by any workflow in your repository.
-
-### App read access to fveracoechea/operator
-
-The post job mints a second token from the same key that reads fveracoechea/operator, and installs the operator release the Round ran from its release tag.
-Install the App on fveracoechea/operator with read access to its contents. An App that cannot read operator fails the post job, and no Round is posted.
 
 ### Records key
 
@@ -119,8 +125,8 @@ The post job approves a Round with no open blocker only when the repository vari
 It also approves only a pull request whose author is on the approval list in [`src/modules/review/approval.ts`](../src/modules/review/approval.ts), compared without case. A clean Round by any other author posts a comment review that says so.
 The list lives in operator, so to add or remove a person, open an operator pull request.
 
-When a pull request needs a person, the post job adds `needs-human`, mentions the `review-team` input, `frontend` by default, and asks it for a review.
-An empty `review-team` mentions and asks nobody.
+When a pull request needs a person, the post job adds `needs-human`, mentions the `review-team` input, and asks that team of an organisation's repository for a review.
+An empty `review-team`, the default, mentions and asks nobody.
 The Round never approves while `needs-human` is on, and removes the label only when its own login added it last.
 
 Turn on "Dismiss stale pull request approvals when new commits are pushed" in your repository, or a push after the bot's approval merges on that approval before its Round ends.

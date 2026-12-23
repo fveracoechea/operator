@@ -235,7 +235,7 @@ The `gh` fake answers the reviews list from `GH_REVIEWS` and logs every call.
 
 ### `agent-review-release.test.ts`
 
-The agent review jobs each install one published operator release, and the post job refuses any version that is not one.
+The agent review jobs each install one published operator release from JSR's npm registry, faked by a local server, and refuse any version that is not one.
 
 ### `adr-review-action.test.ts`
 

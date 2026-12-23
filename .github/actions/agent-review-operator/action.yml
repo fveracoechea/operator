@@ -1,17 +1,11 @@
 name: Agent review operator
-description: Install one published operator release for an agent review job, from GitHub Packages or from its release tag, and refuse any other version. Called only by the agent review workflows.
+description: Install one published operator release for an agent review job, from JSR, and refuse any other version. Called only by the agent review workflows.
 
 inputs:
   version:
     description: 'The operator release, such as 3.0.0. Empty installs the release of the operator this action runs from, which the plan job records for every later job.'
     required: false
     default: ''
-  from:
-    description: "registry installs the package from GitHub Packages, with a token that reads packages. tag installs the tree of the release's tag, v<version>, with a token that reads fveracoechea/operator."
-    required: true
-  token:
-    description: 'The token for the registry or for fveracoechea/operator.'
-    required: true
 
 outputs:
   root:
@@ -38,8 +32,6 @@ runs:
       shell: bash
       env:
         VERSION: ${{ inputs.version }}
-        FROM: ${{ inputs.from }}
-        TOKEN: ${{ inputs.token }}
         ACTION_ROOT: ${{ steps.action.outputs.root }}
         DEST: ${{ runner.temp }}/operator-release
       run: bash "$GITHUB_ACTION_PATH/install.sh"

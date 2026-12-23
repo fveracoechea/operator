@@ -417,7 +417,7 @@ stateDiagram-v2
 
 To set it up, wire the two caller workflows from the header comments of [`agent-review.yml`](.github/workflows/agent-review.yml) and [`agent-review-post.yml`](.github/workflows/agent-review-post.yml).
 Turn on "Dismiss stale pull request approvals when new commits are pushed" in your repository.
-[`docs/agent-review.md`](docs/agent-review.md) has the Reviewers, `bot-login`, the permissions, the App key, approval, the `.github/agent-review.json` settings, Profiles and local runs.
+[`docs/agent-review.md`](docs/agent-review.md) has what a personal repository needs, the Reviewers, `bot-login`, the permissions, the App key, approval, the `.github/agent-review.json` settings, Profiles and local runs.
 
 ## Review ADR changes on your pull requests
 

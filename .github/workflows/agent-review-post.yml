@@ -20,9 +20,9 @@
 #       permissions: {contents: read, actions: read, pull-requests: read}
 #       uses: fveracoechea/operator/.github/workflows/agent-review-post.yml@main
 #       with:
-#         app-id: ${{ vars.CRON_APP_ID }}
+#         app-id: ${{ vars.AGENT_REVIEW_APP_CLIENT_ID }}
 #       secrets:
-#         AGENT_REVIEW_APP_PRIVATE_KEY: ${{ secrets.CRON_APP_PRIVATE_KEY }}
+#         AGENT_REVIEW_APP_PRIVATE_KEY: ${{ secrets.AGENT_REVIEW_APP_PRIVATE_KEY }}
 #
 # Any workflow in the consumer repository can read an org or repository
 # secret, also one that a pull request branch edits. The stronger setup keeps
@@ -67,9 +67,10 @@
 # list, compared without case. Any other author, and any other value of the
 # variable, gets the same review as a comment. When a pull request needs a
 # person, the round adds the needs-human label, mentions the review-team
-# input, frontend by default, and asks it for a review. An empty review-team
-# mentions and asks nobody. The round never approves while needs-human is on,
-# and removes the label only when its own login added it last. After Round
+# input, and asks it for a review. A personal repository has no teams, so the
+# empty default mentions and asks nobody. The round never approves while
+# needs-human is on, and removes the label only when its own login added it
+# last. After Round
 # five stops the rounds, no round runs again.
 #
 # The job replays every Step of the round from the Step Records of the plan
@@ -82,8 +83,7 @@
 # Round. The third attempt of the round run posts a Reviewer that still has
 # no record as not completed. It checks out the reviewed commit, whose tree each record's key
 # holds, and runs none of its code: operator runs from the release the plan job
-# recorded, installed only from that release's tag in fveracoechea/operator, so the
-# App also reads fveracoechea/operator contents. A pull request that changes its
+# recorded, installed from JSR, which needs no token. A pull request that changes its
 # round workflow gets one comment review, needs-human and the review request
 # instead, and its check passes once they land.
 
@@ -106,7 +106,7 @@ on:
         description: The slug of the team that the poster mentions and asks for a review when a pull request needs a person. Empty mentions and asks no team.
         type: string
         required: false
-        default: frontend
+        default: ''
     secrets:
       AGENT_REVIEW_APP_PRIVATE_KEY:
         description: The App private key. A caller that names an environment passes the environment's secret by name, or uses secrets inherit.
@@ -240,28 +240,14 @@ jobs:
           review-team: ${{ inputs.review-team }}
           plan-dir: ${{ runner.temp }}/agent-review-plan
 
-      # Reads fveracoechea/operator, for the tree of the release the round ran.
-      - name: Mint the operator token
-        id: operator-token
-        if: steps.post.outputs.run == 'true'
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
-        with:
-          client-id: ${{ inputs.app-id || vars.AGENT_REVIEW_APP_CLIENT_ID }}
-          private-key: ${{ secrets.AGENT_REVIEW_APP_PRIVATE_KEY }}
-          owner: fveracoechea
-          repositories: operator
-          permission-contents: read
-
-      # The artifact names the release, so only a published release's tag
-      # installs.
+      # The artifact names the release, and JSR lists only published
+      # releases.
       - name: Install the round's operator release
         id: operator
         if: steps.post.outputs.run == 'true'
         uses: fveracoechea/operator/.github/actions/agent-review-operator@main
         with:
           version: ${{ steps.post.outputs.version }}
-          from: tag
-          token: ${{ steps.operator-token.outputs.token }}
 
       - name: Conclude and post the round
         if: steps.post.outputs.run == 'true'

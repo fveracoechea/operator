@@ -16,7 +16,7 @@
 #       concurrency:
 #         group: agent-review-pr-${{ github.event.pull_request.number }}
 #         cancel-in-progress: true
-#       permissions: {contents: read, pull-requests: read, issues: read, packages: read, checks: read}
+#       permissions: {contents: read, pull-requests: read, issues: read, checks: read}
 #       uses: fveracoechea/operator/.github/workflows/agent-review.yml@main
 #       with:
 #         bot-login: ${{ vars.AGENT_REVIEW_BOT_LOGIN }}
@@ -68,8 +68,7 @@
 #
 # The plan job reads checks with the job token, so a caller without checks
 # read gets a startup failure on every round, also with the wait off. Every
-# job reads GitHub Packages for operator with the job token, so the caller
-# grants packages read too.
+# job installs operator from JSR, which is public, so no job reads packages.
 #
 # Review settings live in .github/agent-review.json at the pull request's
 # base commit: project-context, accessibility-project-context, the mutation
@@ -159,7 +158,6 @@ jobs:
       contents: read
       pull-requests: read
       issues: read
-      packages: read
       checks: read
     outputs:
       operator: ${{ steps.operator.outputs.version }}
@@ -194,9 +192,6 @@ jobs:
       # against the consumer's checkout, not operator (ADR-0007).
       - id: operator
         uses: fveracoechea/operator/.github/actions/agent-review-operator@main
-        with:
-          from: registry
-          token: ${{ github.token }}
 
       - id: plan
         uses: fveracoechea/operator/.github/actions/agent-review-plan@main
@@ -228,8 +223,8 @@ jobs:
           records-key: ${{ secrets.AGENT_REVIEW_RECORDS_KEY }}
 
       # The post job reads that this artifact exists, as the sign that a
-      # round ran, and installs the release it names only from that
-      # release's tag. A round that stopped uploads none.
+      # round ran, and installs the release it names from JSR. A round that
+      # stopped uploads none.
       - if: steps.run.outputs.stopped == 'false'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
@@ -264,7 +259,6 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
-      packages: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -296,8 +290,6 @@ jobs:
         uses: fveracoechea/operator/.github/actions/agent-review-operator@main
         with:
           version: ${{ needs.plan.outputs.operator }}
-          from: registry
-          token: ${{ github.token }}
 
       - uses: fveracoechea/operator/.github/actions/agent-review-run@main
         with:
@@ -339,7 +331,6 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-      packages: read
     strategy:
       fail-fast: false
       matrix:
@@ -360,13 +351,10 @@ jobs:
         uses: fveracoechea/operator/.github/actions/agent-review-operator@main
         with:
           version: ${{ needs.plan.outputs.operator }}
-          from: registry
-          token: ${{ github.token }}
 
       - uses: fveracoechea/operator/.github/actions/agent-review-mutate@main
         with:
           install: ${{ needs.plan.outputs.mutation-install }}
-          github-token: ${{ github.token }}
 
       # verify runs here too, so the shard does not wait for the Reviewers
       # job: a Reviewer with no record yet counts as not completed.
