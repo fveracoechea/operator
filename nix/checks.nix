@@ -62,13 +62,18 @@ in
     printf '%s\n' "$linked" "$agents" > $out
   '';
 
-  # nix/bun.nix is what the pinned bun2nix writes from the committed bun.lock.
+  # nix/bun.nix is what the pinned bun2nix writes from the committed bun.lock. The flake's
+  # bun2nix ends the file without a newline and the npm build of the same version ends it with
+  # one, so both sides end in exactly one newline before the diff: either refresh passes.
   dependencies = runCommand "operator-dependencies-check" { } ''
     set -euo pipefail
     cp ${src}/bun.lock bun.lock
     ${bun2nixCli}/bin/bun2nix -l bun.lock -o bun.nix
-    if ! diff -u ${src}/nix/bun.nix bun.nix; then
+    printf '%s\n' "$(cat ${src}/nix/bun.nix)" > committed.nix
+    printf '%s\n' "$(cat bun.nix)" > generated.nix
+    if ! diff -u committed.nix generated.nix; then
       echo "nix/bun.nix is stale. Run nix run .#bun2nix -- -l bun.lock -o nix/bun.nix" >&2
+      echo "Without Nix: bunx bun2nix@${lib.getVersion bun2nixCli} -l bun.lock -o nix/bun.nix" >&2
       exit 1
     fi
     touch $out
