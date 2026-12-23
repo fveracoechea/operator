@@ -1,5 +1,11 @@
 # @fveracoechea/operator
 
+## 5.0.2
+
+### Patch Changes
+
+- 00d46ec: Invoke `@operator-init` in OpenCode to set up a TypeScript project's local Bun checks, Operator rules, OpenCode integration and agent instructions. The skill proposes changes before editing and reports existing violations separately.
+
 ## 5.0.1
 
 ### Patch Changes
