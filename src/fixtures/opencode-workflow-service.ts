@@ -17,6 +17,8 @@ const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Json))
 interface ServiceInput {
   readonly respond: TestLLM.Responder
   readonly loadPlugin?: boolean
+  readonly plugin?: typeof operatorPlugin
+  readonly command?: readonly string[]
 }
 
 export const serveWorkflows = Effect.fnUntraced(function* (
@@ -29,10 +31,11 @@ export const serveWorkflows = Effect.fnUntraced(function* (
     '-u',
     'OPERATOR_MODEL_SOURCE',
     `XDG_STATE_HOME=${state}`,
-    'bun',
-    `${PackageRoot.path}/src/cli.ts`,
+    ...(input.command ?? ['bun', `${PackageRoot.path}/src/cli.ts`]),
   ]
-  const plugin = operatorPlugin({layer: Layer.succeed(Workflow.Cli, cli)})
+  const plugin = (input.plugin ?? operatorPlugin)({
+    layer: Layer.succeed(Workflow.Cli, cli),
+  })
   const model = yield* OpencodeTest.model({respond: input.respond})
   const handler = yield* model.server({
     app: {version: '2.5.1'},

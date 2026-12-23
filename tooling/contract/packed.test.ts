@@ -1,14 +1,54 @@
+import type {operatorPlugin} from '../../src/opencode-server.ts'
+
 import {beforeAll, describe, expect, test} from 'bun:test'
+import {Effect} from 'effect'
 import {existsSync, mkdtempSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 
+import {
+  ADDS_THREE,
+  project as adrProject,
+} from '../../src/fixtures/adr-review.ts'
+import {offers, systemOf} from '../../src/fixtures/opencode-server.ts'
+import {serveWorkflows} from '../../src/fixtures/opencode-workflow-service.ts'
+import {EffectTest} from '../../src/lib/effect-test.ts'
+import {OpencodeTest} from '../../src/lib/opencode-test.ts'
+import {Subprocess} from '../../src/lib/subprocess.ts'
 import {REPO, git, manifest, project, spawn} from './operator.ts'
 
 /** Packing and installing fetch the package's dependencies from the registry. */
 const INSTALL = 180_000
 
 const SKILL = '---\nname: x\ndescription: x\n---\n'
+
+const ADR_REVIEW = ['workflow', 'adr-review', '--base', 'main']
+const REPORT = 'adr_critic_report'
+
+interface ServiceReviewInput {
+  readonly plugin: typeof operatorPlugin
+  readonly command?: readonly string[]
+}
+
+async function serviceReview(input: ServiceReviewInput) {
+  return EffectTest.runLive({
+    effect: Effect.gen(function* () {
+      const cwd = yield* adrProject(ADDS_THREE)
+      const {cli, requests} = yield* serveWorkflows({
+        ...input,
+        respond: request =>
+          offers(request, REPORT) &&
+          !request.messages.some(message => message.role === 'tool')
+            ? OpencodeTest.toolCall('reviewed', REPORT, {
+                adrs: [{path: 'docs/adr/0003-three.md', findings: []}],
+              })
+            : OpencodeTest.text('Reviewed.', 'done'),
+      })
+      const run = yield* Subprocess.run({cmd: [...cli, ...ADR_REVIEW], cwd})
+      return {run, seen: yield* requests}
+    }),
+  })
+}
 
 /**
  * The tarball `bun pm pack` writes for this checkout, installed into a new
@@ -77,19 +117,33 @@ describe('the operator bin, installed from the packed tarball', () => {
     expect(run.stdout).toContain('`deep-modules`')
   })
 
-  test('the installed ADR Workflow needs trusted guidance only for changes to ADRs', async () => {
+  test('the installed ADR Workflow reviews using trusted guidance and requires it only for ADR changes', async () => {
     const installed = join(root, 'node_modules/@fveracoechea/operator')
     const guide = Bun.file(join(installed, 'docs/adr-guide.md'))
-    expect(await guide.text()).toContain('Apply the rename test')
-    expect(
-      await Bun.file(
-        join(
-          installed,
-          'skills/vendor/mattpocock/domain-modeling/ADR-FORMAT.md'
-        )
-      ).exists()
-    ).toBe(true)
+    const {operatorPlugin: plugin}: {operatorPlugin: typeof operatorPlugin} =
+      await import(join(installed, 'src/opencode-server.ts'))
+    const command = join(root, 'node_modules/.bin/operator')
+    const success = await serviceReview({plugin, command: [command]})
+    expect(success.run.exitCode).toBe(0)
+    expect(success.run.stdout).toContain('adr-review: pass, 0 notes on 1 file.')
+    const request = success.seen.find(entry => offers(entry, REPORT))
+    expect(request).toBeDefined()
+    if (request !== undefined) {
+      const guidance = systemOf(request)
+      expect(guidance).toContain("Operator's ADR guide")
+      expect(guidance).toContain('# Domain Modeling')
+      expect(guidance).toContain('# ADR Format')
+    }
     await guide.delete()
+
+    const service = await serviceReview({plugin})
+    const reason = `Trusted ADR review guidance is unavailable at ${guide.name}`
+    expect(service.run.exitCode).toBe(1)
+    expect(service.run.stdout).toContain(reason)
+    expect(service.run.stdout).toContain(
+      'Reinstall the pinned Operator release'
+    )
+    expect(service.seen).toEqual([])
 
     const consumer = await project({
       'docs/adr-guide.md': 'An untrusted copy of the guide.',
@@ -98,8 +152,7 @@ describe('the operator bin, installed from the packed tarball', () => {
     await git(consumer, 'init', '-b', 'main')
     await git(consumer, 'add', '.')
     await git(consumer, 'commit', '-m', 'base')
-    const args = ['workflow', 'adr-review', '--base', 'main', '--profile', 'ci']
-    const command = join(root, 'node_modules/.bin/operator')
+    const args = [...ADR_REVIEW, '--profile', 'ci']
     const clean = await spawn([command, ...args], {cwd: consumer})
     expect(clean.code).toBe(0)
     expect(clean.stdout).toContain('no-changes')
@@ -110,9 +163,7 @@ describe('the operator bin, installed from the packed tarball', () => {
     )
     const review = await spawn([command, ...args], {cwd: consumer})
     expect(review.code).toBe(1)
-    expect(review.stdout).toContain(
-      `Trusted ADR review guidance is unavailable at ${guide.name}`
-    )
+    expect(review.stdout).toContain(reason)
     expect(review.stdout).toContain('Reinstall the pinned Operator release')
   })
 })

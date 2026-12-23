@@ -1,20 +1,12 @@
-import {Effect, Schema} from 'effect'
+import {Effect} from 'effect'
 
 import {PackageRoot} from '../../lib/package-root.ts'
+import {GuidanceUnavailable} from './errors.ts'
 
 export const ADR_SKILL = 'domain-modeling'
 export const ADR_GUIDE = 'docs/adr-guide.md'
 
 const DOMAIN_MODELING = `skills/vendor/mattpocock/${ADR_SKILL}`
-
-class GuidanceUnavailable extends Schema.TaggedError<GuidanceUnavailable>()(
-  'Adr.GuidanceUnavailable',
-  {path: Schema.String}
-) {
-  override get message() {
-    return `Trusted ADR review guidance is unavailable at ${this.path}. Reinstall the pinned Operator release or restore the file in your trusted Operator checkout, then rerun the review.`
-  }
-}
 
 const readTrusted = Effect.fnUntraced(function* (relative: string) {
   const path = `${PackageRoot.path}/${relative}`

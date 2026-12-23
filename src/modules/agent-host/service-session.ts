@@ -15,6 +15,7 @@ import {
 import {Effect, Stream} from 'effect'
 
 import {OpenCodeService} from '../../lib/opencode-service.ts'
+import {Adr} from '../adr/main.ts'
 import {HostFailed, hostError, hostFailed} from './errors.ts'
 
 interface ServiceSessionInput {
@@ -83,6 +84,25 @@ export const serviceSession = Effect.fnUntraced(function* (
         })
     )
   )
+  if (agent.id === Adr.critic.id) {
+    const operation = 'check trusted ADR review guidance in the Operator plugin'
+    yield* client
+      .rpc(OpenCodeService.workflow)
+      .adrReviewGuidance({}, {location})
+      .pipe(
+        Effect.mapError(
+          cause =>
+            new HostFailed({
+              operation,
+              reason:
+                'type' in cause && cause.type === 'guidance_unavailable'
+                  ? cause.message
+                  : 'Install a matching pinned Operator release in the OpenCode service, then rerun the review.',
+              cause,
+            })
+        )
+      )
+  }
   const {providerID, id, variant} = agent.model
   const {id: sessionID} = yield* client.session
     .create({

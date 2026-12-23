@@ -40,6 +40,11 @@ interface AgentsInput {
   readonly inheritModel: boolean
 }
 
+function systemPrompt(joined: JoinedAgent) {
+  const {agent, prompt} = joined
+  return `${agent.prompt}\n\n${prompt}`
+}
+
 async function defaultModel(context: Plugin.Context) {
   const {data} = await context.model.default()
   if (data === null) return undefined
@@ -59,6 +64,24 @@ function pinnedModel(agent: JoinedAgent['agent']) {
 }
 
 type SessionID = Parameters<Plugin.Context['session']['get']>[0]['sessionID']
+
+interface RequestMessage {
+  readonly metadata?: Readonly<Record<string, unknown>> | undefined
+  readonly role: string
+  readonly id?: string | undefined
+}
+
+/**
+ * OpenCode 2.5.1 drops the metadata and id when it converts a stored
+ * instruction notice to a system message.
+ */
+function isInstructionUpdate(message: RequestMessage) {
+  const {metadata, role, id} = message
+  return (
+    metadata?.notice === 'instructions' ||
+    (role === 'system' && id === undefined)
+  )
+}
 
 interface WorkflowScope {
   readonly agent: unknown
@@ -87,16 +110,19 @@ async function registerWorkflowScope(input: AgentsInput) {
     joined.map(({agent, tools}) => [agent.id, new Set(tools)] as const)
   )
   const critic = joined.find(({agent}) => agent.id === Adr.critic.id)
+  const guidanceError = critic?.agent.guidanceError
+  const unavailableReport =
+    guidanceError === undefined ? undefined : critic?.agent.report.name
   await context.session.hook('context', async event => {
     const scope = await workflowScope(context, event.sessionID)
     const isCritic = critic !== undefined && event.agent === critic.agent.id
-    if (isCritic)
-      event.system = [
-        {type: 'text', text: `${critic.agent.prompt}\n\n${critic.prompt}`},
-      ]
+    const isAdrReview = isCritic || scope?.agent === Adr.critic.id
+    if (isCritic) event.system = [{type: 'text', text: systemPrompt(critic)}]
     if (isCritic || scope !== undefined)
       event.messages = event.messages.filter(
-        message => message.metadata?.instruction === undefined
+        message =>
+          message.metadata?.instruction === undefined &&
+          !(isAdrReview && isInstructionUpdate(message))
       )
     if (scope !== undefined) {
       const tools =
@@ -104,21 +130,20 @@ async function registerWorkflowScope(input: AgentsInput) {
       event.tools = Object.fromEntries(
         Object.entries(event.tools).filter(
           ([name]) =>
-            tools?.has(name) === true && (!owners.has(name) || scope.root)
+            name !== unavailableReport &&
+            tools?.has(name) === true &&
+            (!owners.has(name) || scope.root)
         )
       )
       return
     }
     event.tools = Object.fromEntries(
       Object.entries(event.tools).filter(([name]) => {
-        if (
-          isCritic &&
-          critic.agent.guidanceError !== undefined &&
-          name === critic.agent.report.name
-        )
-          return false
         const owner = owners.get(name)
-        return owner === undefined || owner === event.agent
+        return (
+          name !== unavailableReport &&
+          (owner === undefined || owner === event.agent)
+        )
       })
     )
   })
@@ -134,6 +159,18 @@ async function registerWorkflowScope(input: AgentsInput) {
         )
       return {}
     },
+    adrReviewGuidance: async (_input, call) => {
+      if (guidanceError !== undefined)
+        return call.error('guidance_unavailable', guidanceError, {})
+      const {data} = await context.agent.list()
+      if (!data.some(agent => agent.id === Adr.critic.id))
+        return call.error(
+          'guidance_unavailable',
+          'The Operator plugin has no ADR critic. Reinstall the pinned Operator release, then rerun the review.',
+          {}
+        )
+      return {}
+    },
   })
 }
 
@@ -145,13 +182,14 @@ export async function registerAgents(input: AgentsInput) {
   const {context, joined, inheritModel} = input
   let inherited = inheritModel ? await defaultModel(context) : undefined
   await context.agent.transform(editor => {
-    for (const {agent, prompt, rules} of joined) {
+    for (const entry of joined) {
+      const {agent, rules} = entry
       const model = inheritModel ? inherited : pinnedModel(agent)
       editor.update(agent.id, registered => {
         registered.description = agent.description
         registered.mode = agent.mode
         registered.hidden = false
-        registered.system = `${agent.prompt}\n\n${prompt}`
+        registered.system = systemPrompt(entry)
         registered.model = model
         registered.permissions = rules.map(rule => ({...rule}))
         if (agent.steps !== undefined) registered.steps = agent.steps

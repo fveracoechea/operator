@@ -25,14 +25,17 @@ const modes = Effect.fnUntraced(function* (folder: string) {
 })
 
 describe('the adr-gate grant file', () => {
-  test('an existing marker from the retired Skill does not grant access', async () =>
+  test.each([
+    ['the retired Skill marker', ''],
+    ['an unversioned Grant', 'domain-modeling\n'],
+  ])('%s does not grant access', async (_name, text) =>
     EffectTest.run({
       layer: Hook.layer,
       effect: Effect.gen(function* () {
         const state = yield* Files.tempFolder
         yield* Files.writePrivate({
           path: `${state}/operator/adr-gate/s1`,
-          text: '',
+          text,
         })
         const granted = yield* Effect.gen(function* () {
           const hooks = yield* Hook
@@ -40,7 +43,31 @@ describe('the adr-gate grant file', () => {
         }).pipe(withEnv({XDG_STATE_HOME: state}))
         expect(granted).toBe(false)
       }),
-    }))
+    })
+  )
+
+  test.skipIf(process.getuid?.() === 0)(
+    'an unreadable Grant is treated as absent',
+    async () =>
+      EffectTest.run({
+        layer: Hook.layer,
+        effect: Effect.gen(function* () {
+          const state = yield* Files.tempFolder
+          const path = `${state}/operator/adr-gate/s1`
+          yield* Effect.gen(function* () {
+            const hooks = yield* Hook
+            yield* hooks.grant('s1')
+            const chmod = yield* Subprocess.run({cmd: ['chmod', '000', path]})
+            expect(chmod.exitCode).toBe(0)
+            const granted = yield* hooks.granted('s1')
+            expect(granted).toBe(false)
+            yield* hooks.revoke('s1')
+          }).pipe(withEnv({XDG_STATE_HOME: state}))
+          const exists = yield* Files.exists(path)
+          expect(exists).toBe(false)
+        }),
+      })
+  )
 
   test('grants one session, until that session is revoked', async () =>
     EffectTest.run({

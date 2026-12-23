@@ -3,6 +3,15 @@ import {CliError} from 'effect/cli'
 
 import {ProfileName} from '../domain-specific-agents/main.ts'
 
+export class GuidanceUnavailable extends Schema.TaggedError<GuidanceUnavailable>()(
+  'Adr.GuidanceUnavailable',
+  {path: Schema.String}
+) {
+  override get message() {
+    return `Trusted ADR review guidance is unavailable at ${this.path}. Reinstall the pinned Operator release or restore the file in your trusted Operator checkout, then rerun the review.`
+  }
+}
+
 export class PublishNeedsCi extends Schema.TaggedError<PublishNeedsCi>()(
   'Adr.PublishNeedsCi',
   {profile: ProfileName}

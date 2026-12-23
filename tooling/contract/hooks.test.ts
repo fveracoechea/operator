@@ -362,6 +362,7 @@ describe('adr-gate across a session', () => {
     const dir = await hookProject({'docs/adr/0001-old.md': '# ADR\n'})
     const env = stateHome()
     const session = crypto.randomUUID()
+    const persisted = join(env.XDG_STATE_HOME, 'operator', 'adr-gate', session)
     const adrEdit = edit('PreToolUse', join(dir, 'docs/adr/0099.md'), session)
     async function decide(event: HookEvent) {
       const ran = await runHook({hook: 'adr-gate', event, dir, env})
@@ -411,6 +412,7 @@ describe('adr-gate across a session', () => {
     expect(
       await decide({hook_event_name: 'SessionEnd', session_id: session})
     ).toBe('allow')
+    expect(await Bun.file(persisted).exists()).toBe(false)
     expect(await decide(adrEdit)).toBe('deny')
   })
 })
