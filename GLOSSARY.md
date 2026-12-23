@@ -197,13 +197,16 @@ _Avoid_: permission, approval, unlock
 ### Herdr
 
 **Herdr Plugin**:
-Operator's plugin for the Herdr terminal workspace manager: a manifest that ships with each Release, whose one event hook runs `operator herdr event` when Herdr creates a worktree, and which `operator herdr link` links.
+Operator's plugin for the Herdr terminal workspace manager: a manifest that ships with each Release, whose one event hook runs `operator herdr event` when Herdr creates a Linked Worktree, and which `operator herdr link` links.
+Its event fails open: a failure is logged and never fatal to Herdr.
 _Avoid_: Plugin (the OpenCode adapter), Hook (a Claude Code hook), integration
 
+**Linked Worktree**:
+A git worktree the developer adds beside their checkout, as `git worktree add` or Herdr makes it, which shares that checkout's git common dir.
+_Avoid_: Worktree (a Workflow's detached worktree of a Snapshot)
+
 **Worktree Preparation**:
-Readying a linked git worktree from the checkout that controls it, the main worktree of the same repo: it copies each env file git ignores there (`.env*`) that the worktree lacks, then runs `bun install --frozen-lockfile` when the worktree has a `bun.lock`.
-It fails open: a failure is logged and never fatal to Herdr.
-A linked worktree here is the developer's own, not a Workflow's Worktree.
+Readying a Linked Worktree from the checkout that controls it, the folder whose `.git` is the worktree's git common dir: it copies each env file git ignores there (`.env*`) that the worktree lacks, then runs `bun install --frozen-lockfile` when the worktree has a `bun.lock`.
 _Avoid_: setup, bootstrap
 
 ### Agent review
