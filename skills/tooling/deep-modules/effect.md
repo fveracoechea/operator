@@ -339,6 +339,7 @@ test('a blocker requests changes', () =>
 - `EffectTest` lives in `src/lib/effect-test.ts`. `EffectTest.run({effect, layer})` builds the Layer fresh and provides `TestClock`, `TestConsole` and a scope. `EffectTest.runLive` keeps the real clock, for a child process with a timeout.
 - An expected failure is asserted with `Effect.flip` or `Effect.exit` and `expect`.
 - A test never calls `Effect.provide`, an `Effect.run*` function or `ManagedRuntime`, because a raw run drops `TestClock` and the scope.
+- For retries, interruption and concurrent tests, see [effect-retries.md](effect-retries.md).
 
 ## Fake an edge with `Layer.mock` for one test, and ship `layerTest` once two test files fake it
 

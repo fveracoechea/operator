@@ -1,6 +1,6 @@
 ---
 name: deep-modules
-description: 'Use when adding or changing a feature in a TypeScript app: a screen and its data, where new or shared code goes, a sub-module, an Effect service or its Layers, error handling in a module, or a module test.'
+description: 'Use when adding or changing a feature in a TypeScript app: a screen and its data, where new or shared code goes, a sub-module, an Effect service or its Layers, retries and interruption, error handling in a module, or a module test.'
 ---
 
 # Deep modules
@@ -57,6 +57,7 @@ The entry files differ, and [module-shape.md](module-shape.md) lists the set for
 - **Writing a test for a module, or for code that uses one**: [module-tests.md](module-tests.md).
 - **Defining expected failures, converting dependency failures, or handling failures at a caller or framework boundary**: [errors-as-values.md](errors-as-values.md).
 - **Writing a module whose operations return Effects: its service class, `make`, Layers, errors, settings or tests**: [effect.md](effect.md).
+- **Bounding an Effect retry, scoping interrupted work, or synchronizing a concurrent Effect test**: [effect-retries.md](effect-retries.md).
 - **Naming a module from the glossary, drawing a bounded context, or choosing a Repository, Aggregate or Domain Event**: [domain-driven-design.md](domain-driven-design.md).
 
 A TanStack Start server function inside a module, with its `$` name, its validator and its envelope, is in the `tanstack-tools` skill, topic `start-server-functions.md`.
