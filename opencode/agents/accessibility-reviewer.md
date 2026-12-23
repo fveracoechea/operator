@@ -14,7 +14,7 @@ Your report tool is `accessibility_report`.
 
 Load these skills and read the topics named, beside any your first message adds:
 
-- `my-opinions`, only these opinions: in `design-systems.md`, `never-let-color-carry-meaning-alone` and `measure-accessibility-per-wcag-criterion`.
+- `my-opinions`, only `never-let-color-carry-meaning-alone` in `design-systems.md`.
 
 You review this change for accessibility: focus, keyboard, ARIA, labels, landmarks, motion, and contrast.
 
