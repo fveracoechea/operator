@@ -100,7 +100,7 @@ describe('the adr-critic agent file', () => {
 })
 
 describe('Adr.criticSession', () => {
-  test('runs on a real host in the workspace under ci, and returns the report', async () =>
+  test('loads the installed adr skill in the isolated workspace and returns the report', async () =>
     EffectTest.runLive({
       layer,
       effect: Effect.gen(function* () {
@@ -119,9 +119,14 @@ describe('Adr.criticSession', () => {
           respond: request => {
             if (!isPrimary(request)) return OpencodeTest.text('title', 'title')
             primary += 1
-            return primary === 1
-              ? OpencodeTest.toolCall('call-1', REPORT, REPORTED)
-              : OpencodeTest.text('Done.', `done-${primary}`)
+            switch (primary) {
+              case 1:
+                return OpencodeTest.toolCall('load-adr', 'skill', {id: 'adr'})
+              case 2:
+                return OpencodeTest.toolCall('report', REPORT, REPORTED)
+              default:
+                return OpencodeTest.text('Done.', `done-${primary}`)
+            }
           },
         })
         const logs = yield* Files.tempFolder
@@ -145,6 +150,8 @@ describe('Adr.criticSession', () => {
         ])
         const sent = yield* encodeJson(critic)
         expect(sent).toContain('- added docs/adr/0003-three.md')
+        const transcript = yield* encodeJson(requests)
+        expect(transcript).toContain('The test for every sentence is the')
       }),
     }))
 })

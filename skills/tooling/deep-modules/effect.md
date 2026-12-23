@@ -245,6 +245,72 @@ The rest of [errors-as-values.md](errors-as-values.md) maps onto the error chann
 - `Effect.try` and `Effect.tryPromise` always take a `catch`. `Effect.catch` is for a deliberate program edge only, because it hides every new failure case.
 - A wrapped unknown cause is `cause: Schema.Defect()`.
 
+## Preserve safe evidence before narrowing a failure
+
+When an adapter maps or recovers from a dependency failure, expose only the failures the caller can act on.
+Keep the original cause in a private error when an internal handler still needs it.
+If mapping or recovery would discard the only useful evidence, record safe context at that boundary: the operation and, when available, a safe reason code or correlation ID.
+Report once after retries are exhausted, rather than on every attempt or at every layer.
+Choose fields explicitly; exclude credentials, secrets, raw payloads and untrusted error messages.
+
+Operator's `AgentHost` attempts a bounded stop when the session fails. A failed stop produces a warning while the caller still receives the session's original failure.
+Use the same distinction in an adapter: failed shutdown needs investigation; an optional cache miss is an ordinary `Option.none()` and stays quiet.
+Check the caller's exit and the emitted diagnostics at the boundary.
+This example uses Operator's Bun test runner and `EffectTest` from a file under `tooling/`.
+
+```ts
+import {expect, test} from 'bun:test'
+import {Effect, Exit, Logger, Option, Schema} from 'effect'
+
+import {EffectTest} from '../src/lib/effect-test.ts'
+
+class StepIncomplete extends Schema.TaggedError<StepIncomplete>()(
+  'AgentHost.StepIncomplete',
+  {reason: Schema.Literal('timeout')}
+) {}
+
+test('failed shutdown preserves the timeout and reports only safe context', () => {
+  const diagnostics: string[] = []
+  const layer = Logger.layer([
+    Logger.map(Logger.formatJson, line => {
+      diagnostics.push(line)
+    }),
+  ])
+  const primary = new StepIncomplete({reason: 'timeout'})
+  const sentinel = 'sentinel-session-credential'
+  const stopSession = Effect.fail(new Error(`stop rejected: ${sentinel}`))
+  const runSession = Effect.fail(primary).pipe(
+    Effect.onError(() =>
+      stopSession.pipe(
+        Effect.catch(() =>
+          Effect.logWarning('Could not stop the agent session').pipe(
+            Effect.annotateLogs('operation', 'stop-session')
+          )
+        )
+      )
+    )
+  )
+  const cache = new Map<string, string>()
+  const lookupReport = Effect.sync(() =>
+    Option.fromNullishOr(cache.get('report'))
+  )
+
+  return EffectTest.run({
+    layer,
+    effect: Effect.gen(function* () {
+      expect(yield* Effect.exit(runSession)).toEqual(Exit.fail(primary))
+      expect(diagnostics).toHaveLength(1)
+      expect(diagnostics[0]).toContain('Could not stop the agent session')
+      expect(diagnostics[0]).toContain('stop-session')
+      expect(diagnostics.join('\n')).not.toContain(sentinel)
+
+      expect(yield* lookupReport).toEqual(Option.none())
+      expect(diagnostics).toHaveLength(1)
+    }),
+  })
+})
+```
+
 ## Brand an ID that crosses modules
 
 The run ID, a record key or a finding ID that a second module reads is a branded Schema in `schemas.ts`:
