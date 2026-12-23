@@ -1,0 +1,25 @@
+name: Setup
+description: Bun from .bun-version, dependencies installed via bun install --frozen-lockfile.
+inputs:
+  install:
+    description: "How to install deps: 'frozen' runs bun install --frozen-lockfile; 'none' skips install (caller installs itself)."
+    default: 'frozen'
+runs:
+  using: composite
+  steps:
+    # setup-bun caches the Bun binary itself. Deliberately no dependency cache:
+    # a cold `bun install` here is a few seconds, so an actions/cache round-trip
+    # on ~/.bun/install/cache would cost about what it saves.
+    # Pinned by commit SHA, because a tag is a name its owner can move (ADR
+    # 0009). The trailing comment is only a comment: the SHA is what runs.
+    - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      with:
+        bun-version-file: .bun-version
+    # --frozen-lockfile also *is* the lockfile gate: it fails outright if
+    # bun.lock doesn't match package.json, so every job that installs checks it.
+    # `install: none` exists for the Lint job, which runs its own *unfrozen*
+    # install plus `git diff --exit-code bun.lock`, a strictly stronger check
+    # that a frozen install here would preempt with a worse message.
+    - if: inputs.install == 'frozen'
+      run: bun install --frozen-lockfile
+      shell: bash

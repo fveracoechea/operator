@@ -1,0 +1,63 @@
+name: ADR review
+description: Run the adr-review Workflow's Diff, Numbering and Judge Steps on the pull request's changes under docs/adr, with the adr-critic and the operator adr skill, and leave Publish to the poster job. Called only by the adr-review.yml reusable workflow.
+
+inputs:
+  anthropic-api-key:
+    description: 'Key for the adr-critic. Empty is a skip on a fork or Dependabot PR, and a review that did not run anywhere else.'
+    default: ''
+  base-sha:
+    description: "The base branch's tip. The ADR changes are the diff from its merge base with the checked-out commit."
+    required: true
+  pr-number:
+    description: 'The pull request the poster job posts to.'
+    required: true
+  head-sha:
+    description: 'The pull request head commit, which the comment names.'
+    required: true
+  run-url:
+    description: 'The workflow run a comment links when the review did not complete.'
+    default: ''
+  skip-by-design:
+    description: 'true on a fork or Dependabot PR, which gets no secrets.'
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    # The runner unpacks the whole operator repo beside this file, so the
+    # Workflow, the adr-critic, the adr skill and operator's .bun-version are on
+    # disk with no checkout (ADR-0007).
+    - id: operator
+      shell: bash
+      run: |
+        set -euo pipefail
+        root="$(cd "$GITHUB_ACTION_PATH/../../.." && pwd)"
+        if [ ! -f "$root/.bun-version" ]; then
+          echo "::error::adr-review found no .bun-version at $root."
+          exit 1
+        fi
+        echo "root=$root" >>"$GITHUB_OUTPUT"
+
+    - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      with:
+        bun-version-file: ${{ steps.operator.outputs.root }}/.bun-version
+
+    # From operator, so a bunfig.toml or .npmrc the PR supplies cannot choose
+    # the registry for the code that holds the key.
+    - shell: bash
+      working-directory: ${{ steps.operator.outputs.root }}
+      run: bun install --frozen-lockfile --production --ignore-scripts
+
+    # The working directory stays the consumer's checkout, whose tree keys
+    # the Step Records and whose history holds the ADR diff.
+    - shell: bash
+      env:
+        JOB: review
+        OPERATOR_ROOT: ${{ steps.operator.outputs.root }}
+        ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
+        BASE_SHA: ${{ inputs.base-sha }}
+        PR_NUMBER: ${{ inputs.pr-number }}
+        HEAD_SHA: ${{ inputs.head-sha }}
+        RUN_URL: ${{ inputs.run-url }}
+        SKIP_BY_DESIGN: ${{ inputs.skip-by-design }}
+      run: bash "$GITHUB_ACTION_PATH/run.sh"

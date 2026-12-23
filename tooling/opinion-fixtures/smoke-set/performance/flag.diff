@@ -1,0 +1,14 @@
+diff --git a/src/modules/reports/daily-totals-query.ts b/src/modules/reports/daily-totals-query.ts
+index f3e3bad..aa5a2ac 100644
+--- a/src/modules/reports/daily-totals-query.ts
++++ b/src/modules/reports/daily-totals-query.ts
+@@ -14,7 +14,7 @@ export function dailyTotalsQuery() {
+   return queryOptions({
+     queryKey: ['daily-totals'],
+     queryFn: () => http.get<DailyTotals>('/reports/daily'),
+-    staleTime: 60 * 60 * 1000,
+-    refetchOnWindowFocus: true,
++    staleTime: 30 * 1000,
++    refetchInterval: 30 * 1000,
+   })
+ }

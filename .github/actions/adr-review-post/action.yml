@@ -1,0 +1,62 @@
+name: ADR review post
+description: Replay the ADR review job's Steps of the adr-review Workflow from its Step Records, publish the verdict to the pull request's summary comment, and fail the check on a blocking finding or a review that did not complete. Called only by the adr-review-poster.yml reusable workflow.
+
+inputs:
+  github-token:
+    description: 'Token that posts the comment. Needs pull-requests: write.'
+    required: true
+  base-sha:
+    description: "The base branch's tip, as the review job read it."
+    required: true
+  pr-number:
+    description: 'The pull request to post to.'
+    required: true
+  head-sha:
+    description: 'The pull request head commit, named in the comment.'
+    required: true
+  run-url:
+    description: 'The workflow run a comment links when the review did not complete.'
+    default: ''
+  skip-by-design:
+    description: 'true on a fork or Dependabot PR, as the review job decided it.'
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    # The same operator root the adr-review action resolves (ADR-0007).
+    - id: operator
+      shell: bash
+      run: |
+        set -euo pipefail
+        root="$(cd "$GITHUB_ACTION_PATH/../../.." && pwd)"
+        if [ ! -f "$root/.bun-version" ]; then
+          echo "::error::adr-review-post found no .bun-version at $root."
+          exit 1
+        fi
+        echo "root=$root" >>"$GITHUB_OUTPUT"
+
+    - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      with:
+        bun-version-file: ${{ steps.operator.outputs.root }}/.bun-version
+
+    # --ignore-scripts: the root prepare script must not run in the job that
+    # holds the write token.
+    - shell: bash
+      working-directory: ${{ steps.operator.outputs.root }}
+      run: bun install --frozen-lockfile --production --ignore-scripts
+
+    # gh reads the token from GH_TOKEN and the repository from GH_REPO, so
+    # neither lands in the checkout's .git/config.
+    - shell: bash
+      env:
+        JOB: post
+        OPERATOR_ROOT: ${{ steps.operator.outputs.root }}
+        GH_TOKEN: ${{ inputs.github-token }}
+        GH_REPO: ${{ github.repository }}
+        BASE_SHA: ${{ inputs.base-sha }}
+        PR_NUMBER: ${{ inputs.pr-number }}
+        HEAD_SHA: ${{ inputs.head-sha }}
+        RUN_URL: ${{ inputs.run-url }}
+        SKIP_BY_DESIGN: ${{ inputs.skip-by-design }}
+      run: bash "$GITHUB_ACTION_PATH/../adr-review/run.sh"

@@ -1,5 +1,5 @@
 {
-  description = "Operator, one device release of the CLI and its owned skills";
+  description = "Operator, the CLI with its skills, agents and OpenCode Plugin, as the release JSR publishes";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
@@ -25,10 +25,6 @@
         "x86_64-linux"
       ];
       forAll = f: nixpkgs.lib.genAttrs systems (system: f system nixpkgs.legacyPackages.${system});
-      # A tag input records the commit that the tag and the JSR release name. The release build
-      # refuses a dirty or unknown revision, so only a clean Git source builds the package.
-      commit = self.rev or self.dirtyRev or "unknown";
-      sourceDateEpoch = self.lastModified;
     in
     {
       packages = forAll (
@@ -36,7 +32,6 @@
           default = pkgs.callPackage ./nix/package.nix {
             bun2nix = bun2nix.packages.${system}.default;
             src = self;
-            inherit commit sourceDateEpoch;
           };
         }
       );
@@ -58,7 +53,6 @@
           operator = self.packages.${system}.default;
           bun2nixCli = bun2nix.packages.${system}.default;
           src = self;
-          inherit commit sourceDateEpoch;
         }
       );
     };

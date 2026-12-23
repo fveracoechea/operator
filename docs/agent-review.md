@@ -1,0 +1,244 @@
+# Agent review setup
+
+This is the setup reference for the code review. The [README](../README.md#run-the-review-bots-on-your-pull-requests) says what the review does.
+
+The review is the code-review Workflow (ADR-0018). It runs the same Steps, Schemas, model and settings in CI and on a developer's machine.
+Five Reviewers review every change: correctness and security, frontend quality, architecture and patterns, performance, and accessibility.
+A project can opt into a sixth, Comment Sicko, whose findings never block.
+
+## The Reviewers
+
+Each Reviewer is a Domain-specific Agent with an agent file in [`opencode/agents/`](../opencode/agents/), and its report Schema holds only the categories in its scope, so an off-scope finding fails the decode and goes back to the model.
+
+| Reviewer id               | Agent file                     | Reviews                                                           |
+| ------------------------- | ------------------------------ | ----------------------------------------------------------------- |
+| `review-correctness`      | `correctness-reviewer.md`      | defects and security holes                                        |
+| `review-frontend-quality` | `frontend-quality-reviewer.md` | React and UI quality, and the use of the design system            |
+| `review-architecture`     | `architecture-reviewer.md`     | placement, module depth, the ADRs, code style and release hygiene |
+| `review-performance`      | `performance-reviewer.md`      | waterfalls, loading, collection work and re-renders               |
+| `review-accessibility`    | `accessibility-reviewer.md`    | focus, keyboard, ARIA, labels, landmarks, motion and contrast     |
+| `comment-sicko`, opt-in   | `comment-sicko.md`             | comments the change adds that its code should say instead         |
+
+The roster, in [`src/modules/review/roster.ts`](../src/modules/review/roster.ts), maps each id to its agent file.
+Each agent file names the operator skills and the [`my-opinions`](../skills/tooling/my-opinions/SKILL.md) it reads, and `bun run lint:skills` checks that every reviewed opinion has one Reviewer that owns it.
+
+A Reviewer reads the code from a detached worktree of the head, and loads skills, docs, ADRs, `AGENTS.md` and `CODE_STYLE.md` from a second worktree at the merge-base, so a pull request cannot weaken its own review by editing them.
+A head `opencode.json` cannot add MCP servers, plugins or permissions to it.
+
+## Rounds
+
+In CI the review runs in Rounds, and each Round posts one review as the bot.
+Opening the pull request, marking it ready and each push start a Round. A draft starts none.
+Round 1 reviews every line the pull request adds. A later Round has each Reviewer judge the open threads it raised, and raise new findings only on the lines changed since the commit it last read. A Reviewer with no such line and no thread skips the Round.
+After Round five with a blocker still open, the Round asks a person and the Rounds stop.
+
+The review follows fixed rules, and the model never chooses it:
+
+- A blocker, or a mutant that survives mutation testing, requests changes.
+- A Round with no blocker approves only when approval is on and the author is on the approval list. Otherwise it posts a comment that says why.
+- A fixed trigger, such as a change to a workflow, the lint config, a skill or an ADR's decision, adds `needs-human` and asks the review team.
+
+The Round's state lives only in the hidden markers of the bot's reviews and threads, so a pull request keeps its Round count, threads and answers from the 2.x review.
+
+### The jobs of a Round
+
+A consumer wires two caller workflows, whose files are in the header comments of [`agent-review.yml`](../.github/workflows/agent-review.yml) and [`agent-review-post.yml`](../.github/workflows/agent-review-post.yml).
+Each job runs `operator workflow code-review --profile ci` with the Steps it owns, and replays every other Step strictly from the Step Records of the jobs before it:
+
+1. **Plan the round**, with no secret, waits for the quality checks on the head commit, reads the pull request's earlier Rounds and plans the Round.
+2. **Review the round** runs every Reviewer on one embedded OpenCode host, with only the model key, `ANTHROPIC_API_KEY`.
+3. **Mutation testing (shard k/4)**, when the project turns it on, runs beside the Reviewers with no secret.
+4. **Post the round** runs from the default branch once the round workflow completes. It reads the pull request live, concludes the Round and posts it as the App. It is the only job that writes.
+
+A Reviewer that gives no report fails the Reviewers job, and the post job holds the Round: it fails and posts nothing.
+"Re-run failed jobs" on the round replays the Reviewers that reported and retries only the others, and the post job of that attempt posts one complete Round.
+On the run's third attempt, the post job posts a Reviewer that still has no report as not completed, and the Round does not approve.
+
+Every job installs the operator release that the plan job recorded, from JSR, with no token.
+Each job uploads its Step Records as an artifact, kept for 7 days, which anyone with read access to your repository can download. They hold the Reviewers' reports, never a token.
+
+### The wait for checks
+
+A Round waits for your quality checks on the head commit before any Reviewer runs.
+By default it waits for each check whose name holds the whole word lint, format or typecheck, case-insensitive, such as "Lint, Format, Knip, Typecheck" or "Typecheck", and not "Check oxlint rule drift".
+Name the checks instead with `quality-checks`, as GitHub lists them on the commit.
+When one fails, no Round runs. The plan job passes, and its summary says which check failed.
+A cancelled check gets 2 minutes for a newer run of it to appear, because a CI that cancels superseded runs cancels a check that it runs again.
+The plan job fails when a named check does not appear within 2 minutes, when no check matches, or when checks still run after 20 minutes, so a renamed job never disables the review without a sign.
+Set `wait-for-checks` to `false` to run the Round at once.
+
+## Set up CI
+
+### What a personal repository needs
+
+A repository under a personal account needs these, each one explained below:
+
+- A GitHub App that you own, installed on the repository, with the repository permissions Contents read and Pull requests read and write. The post job mints its token with only those two. The App needs no access to fveracoechea/operator, because every job installs operator from JSR, which is public.
+- The repository variable `AGENT_REVIEW_APP_CLIENT_ID`, the App's client ID, and the repository variable `AGENT_REVIEW_BOT_LOGIN`, the App's slug followed by `[bot]`, such as `my-app[bot]`.
+- The repository secrets `AGENT_REVIEW_APP_PRIVATE_KEY`, a private key of the App, and `ANTHROPIC_API_KEY`, the model key of the Reviewers job and of the ADR review. Prefer an environment for the App key, as [The App key](#the-app-key) says.
+- Optional: the repository secret `AGENT_REVIEW_RECORDS_KEY`, and the repository variable `AGENT_REVIEW_APPROVAL` set to `on`.
+- The two caller files from the header comments of [`agent-review.yml`](../.github/workflows/agent-review.yml) and [`agent-review-post.yml`](../.github/workflows/agent-review-post.yml), with `bot-login: ${{ vars.AGENT_REVIEW_BOT_LOGIN }}` in the round caller.
+- No `review-team` input. A personal repository has no teams, and the empty default asks nobody.
+
+### `bot-login`
+
+Set the round caller's `bot-login` input to the login the post job's App posts as, such as `my-app[bot]`.
+A Round reads only the Rounds that login posted, so a Round with no `bot-login` fails its plan job, and the post job fails a Round planned as another login than its App.
+
+### Permissions
+
+The round caller grants `contents: read`, `pull-requests: read`, `issues: read` and `checks: read`, also with mutation testing or the wait for checks off.
+GitHub checks the permissions of every job when the run starts, so a caller that grants less gets a startup failure on every Round.
+The post caller grants `contents: read`, `actions: read` and `pull-requests: read`, because GitHub rejects a called job that asks for more than its caller grants.
+
+### The App key
+
+The post job mints a GitHub App token, and the caller gives the App key in one of two ways:
+
+- **From an org or repository secret.** The caller passes `AGENT_REVIEW_APP_PRIVATE_KEY: ${{ secrets.AGENT_REVIEW_APP_PRIVATE_KEY }}` under `secrets`, and the App ID or client ID in the `app-id` input or the `AGENT_REVIEW_APP_CLIENT_ID` variable. No environment is involved.
+- **From an environment that only the default branch may deploy to.** The environment holds the `AGENT_REVIEW_APP_PRIVATE_KEY` secret and the `AGENT_REVIEW_APP_CLIENT_ID` variable. The caller sets `environment` to its name and passes `AGENT_REVIEW_APP_PRIVATE_KEY: ${{ secrets.AGENT_REVIEW_APP_PRIVATE_KEY }}` under `secrets`, because GitHub gives a called job an environment secret only when the caller passes it.
+  `secrets: inherit` also works, but it hands every org and repository secret of the caller to the operator workflow at `main`.
+
+The post job fails with an error that names both forms when it finds no key.
+
+**The environment is the stronger setup.**
+Any workflow in your repository can read an org or repository secret, also a workflow that a pull request branch edits.
+An empty `environment`, the default, names no environment, so GitHub creates none.
+A name that does not exist yet creates an environment with no branch policy, so create it and limit it to the default branch first.
+A caller can also name a main-only environment and pass the key from an org or repository secret. The environment then limits the post job to the default branch, but the org or repository key stays readable by any workflow in your repository.
+
+### Records key
+
+Each job of a round hands its results to the next as Step Records in artifacts and a cache, and a mutation shard runs your pull request's code, which could try to upload a record under another job's artifact name.
+The optional `AGENT_REVIEW_RECORDS_KEY` secret closes that: the plan and Reviewers jobs sign each record they write, they and the post job replay only a signed record, and no mutation shard ever receives the key (ADR-0018).
+Generate a value with `openssl rand -hex 32`, save it as a repository or organization secret, and pass it in both callers as `AGENT_REVIEW_RECORDS_KEY: ${{ secrets.AGENT_REVIEW_RECORDS_KEY }}` under `secrets`.
+Without the secret nothing changes.
+Add it to both callers in one change. With the key in the post caller alone, or with two different values, the post job finds no signed record, fails, and posts no round.
+A round already running when you add or change the key is not posted, so push again or re-run it.
+A key under 32 characters fails each job that gets it, as does a round whose operator release is from before signed records.
+
+### Approval and the review team
+
+Approval here is the bot's approving review on GitHub, a Round's verdict, and not the Approval Step of a local run.
+
+The post job approves a Round with no open blocker only when the repository variable `AGENT_REVIEW_APPROVAL` is `on` and the run is on the default branch. Any other value posts the same review as a comment.
+It also approves only a pull request whose author is on the approval list in [`src/modules/review/approval.ts`](../src/modules/review/approval.ts), compared without case. A clean Round by any other author posts a comment review that says so.
+The list lives in operator, so to add or remove a person, open an operator pull request.
+
+When a pull request needs a person, the post job adds `needs-human`, mentions the `review-team` input, and asks that team of an organisation's repository for a review.
+An empty `review-team`, the default, mentions and asks nobody.
+The Round never approves while `needs-human` is on, and removes the label only when its own login added it last.
+
+Turn on "Dismiss stale pull request approvals when new commits are pushed" in your repository, or a push after the bot's approval merges on that approval before its Round ends.
+A fork or Dependabot pull request gets no secrets, so it gets no Round.
+A pull request that changes its round workflow gets one comment review, `needs-human` and the review request instead of a Round.
+
+## Settings
+
+Review settings live in `.github/agent-review.json`, read at the merge-base, so a CI run and a local run read the same values and a pull request cannot change its own settings.
+The file decodes strictly: a key it does not know fails the run.
+
+| Key                                              | Value                                                                                                |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `project-context`                                | Project facts for every Reviewer but accessibility.                                                  |
+| `accessibility-project-context`                  | Project facts for the accessibility Reviewer.                                                        |
+| `quality-checks`                                 | The checks a Round waits for, as a list of names. Unset waits for the default match.                 |
+| `wait-for-checks`                                | `false` runs a Round without waiting for the checks.                                                 |
+| `gate.commands`                                  | The commands a local run runs before any Reviewer, in order.                                         |
+| `mutation-testing`                               | `true` runs mutation testing in the Round.                                                           |
+| `mutation-install`                               | The command that installs the project's dependencies for mutation testing.                           |
+| `mutation-time-limit`                            | The minutes each mutation testing shard may take, 20 by default.                                     |
+| `review-correctness`, and each other Reviewer id | That Reviewer's own guidance: `skills`, a list of skill IDs, and `docs`, a list of doc paths.        |
+| `adrs`                                           | ADRs that Reviewers other than architecture check, with the paths each covers.                       |
+| `reviewers`                                      | The opt-in Reviewers to run, today only `comment-sicko`.                                             |
+| `vendored`                                       | The folders the review and `comment-cleanup` leave out, such as `["third-party/"]`. None when unset. |
+
+```json
+{
+  "project-context": "An invoicing app on TanStack Start.",
+  "gate": {
+    "commands": [
+      "bun install --frozen-lockfile",
+      "bun run lint",
+      "bun run typecheck"
+    ]
+  },
+  "review-correctness": {
+    "skills": ["errors-as-values"],
+    "docs": ["docs/code-style/errors.md"]
+  },
+  "reviewers": ["comment-sicko"]
+}
+```
+
+A Reviewer loads its guidance from the merge-base as pointers its first message lists, never as a bundle, so there is no size limit and nothing to exclude.
+A round caller input that duplicates a setting still wins over the file, with a warning annotation that asks you to move it into the file. An input left at its default is not passed.
+
+### ADRs
+
+The architecture Reviewer reads every ADR in `docs/adr`.
+To have another Reviewer check an ADR, map it under `adrs`, with the paths it covers and the Reviewers that check it:
+
+```json
+{
+  "adrs": {
+    "docs/adr/0030-phased-local-state-is-a-state-machine.md": {
+      "paths": ["**/*.tsx"],
+      "reviewers": ["review-frontend-quality"]
+    }
+  }
+}
+```
+
+When a change touches a path an ADR lists, each Reviewer it names reports one check for it: the change holds it, breaches it, or does not touch it. A breach is also a finding that cites the ADR.
+
+### Comment Sicko
+
+Add `"reviewers": ["comment-sicko"]` once the project adopts the `no-comments` skill.
+Comment Sicko reviews only the comments the change adds or changes. Each deletion it proves comments-only posts as a suggestion block, which applies with one click, also from a fork, and each symbol that should say what its comment says posts as a Reshape Flag.
+Its findings never block, and its threads resolve once the comment is gone at the head.
+
+### Mutation testing
+
+With `mutation-testing` on, the Round runs [`operator mutate`](../src/commands/mutate.md) in 4 shards beside the Reviewers, with no model, dealt by each unit's cached run time.
+Round 1 mutates the lines the pull request changes, and a later Round only the lines changed since the newest Round where mutation testing passed, so it repeats no survivor from before it.
+A test file changed since that Round starts a later Round at the pull request's lines again, since the change may let a mutant through.
+The review gets a "Mutation testing" row with the survivor count, and the survivors folded under it. One survivor or more requests changes.
+A shard that fails or times out does not complete, and the Round does not approve.
+A unit with no test beside it, or whose tests run none, is listed and does not block.
+The shards install your dependencies with `mutation-install`, `bun install --frozen-lockfile` by default.
+
+## Profiles
+
+A Domain-specific Agent runs under a Profile, which sets its tools:
+
+- **`ci`**: read, grep and glob the checkout, load its skills and call its report tool, nothing else. Every operator GitHub workflow passes `--profile ci`, and a host that sets no Profile gets `ci`.
+- **`local`**, the CLI's default: also the web, read-only `gh`, the shell commands that verify such as `bun test`, scripts in `.operator/scratch/`, and the `explore` subagent. It never changes the checkout and never posts.
+
+So a local run may find more than a Round, and never less.
+The gate follows the Profile too: `ci` waits for the head commit's checks, and `local` runs `gate.commands` on the reviewed code and stops before any model call when none is configured.
+A pull request's commands run in a fresh worktree of its head, so list the install command first when the others need dependencies.
+
+## Run it locally
+
+`operator workflow code-review` reviews your working tree, with uncommitted and untracked files, against its merge-base with origin's default branch, or the branch `--base` names.
+`--pr <number>` reviews a pull request.
+With `--pr`, the project's `gate.commands` run on the pull request's head, so its author's code runs on your machine: look at a branch that is not yours before you review it.
+A run writes `input.json`, `result.json` and `review.md` to `.operator/runs/<run>/`, and stops with the Draft awaiting your Approval.
+`operator workflow code-review --continue <run>` walks each finding in the terminal, keep, drop or edit it, picks the event and posts through `gh` as you, with no markers.
+`--post` posts at once with no Approval, and a post on your own pull request falls back to a comment.
+In OpenCode, the `operator_code_review` tool drafts the same review, and `publish_review` posts it once you approve.
+
+A local run bills your Claude subscription, not an API key (ADR-0020).
+It runs each Reviewer's Claude family, such as Opus for `anthropic/claude-opus-5-5#medium`, through OpenCode's Claude Agent provider, which runs Claude Code on your login with the same effort, and only operator's tools.
+It needs Claude Code 2.1.248 or later and `claude auth login`, and nothing else: operator connects Claude Agent in its own host.
+`--model-source api-key`, or `OPERATOR_MODEL_SOURCE=api-key`, runs on `ANTHROPIC_API_KEY` instead, and `--model-source subscription` puts a `--profile ci` run, such as a comparison with CI, on your subscription.
+A CI job passes `--profile ci`, so it always runs on the model key.
+
+## Opinion fixtures
+
+The opinion fixtures are a smoke set in `tooling/opinion-fixtures/smoke-set`: one flag diff and one pass diff for each Reviewer, each pair about one opinion.
+On an operator pull request that changes a Reviewer agent file, a skill or the Reviewer Step code, the `opinion-fixtures` label runs the smoke set through the Reviewers on OpenCode, with up to 2 attempts for each fixture: a fixture passes on its first hit and fails when both attempts miss.
+The 80% bar applies only to `--samples`, where a fixture passes when it hits in at least 80% of its samples.
+`bun run tooling/opinion-fixtures/main.ts --fixtures <id> --samples 5` measures one fixture's hit rate locally, on `ANTHROPIC_API_KEY` as the job runs, or on your Claude subscription with `OPERATOR_MODEL_SOURCE=subscription`.
+"Re-run failed jobs" on that run replays every attempt that finished, a miss included, and reviews only what did not finish: remove the label and add it again for fresh attempts.

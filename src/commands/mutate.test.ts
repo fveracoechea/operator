@@ -1,0 +1,256 @@
+import {BunServices} from '@effect/platform-bun'
+import {describe, expect, test} from 'bun:test'
+import {Effect, Exit, Layer, Option, Runtime} from 'effect'
+import {TestConsole} from 'effect/testing'
+
+import {run, stdout} from '../fixtures/check-command.ts'
+import {
+  ADULT,
+  BOTH_EDGES,
+  STRYKER,
+  adultTest,
+  consumer,
+  project,
+} from '../fixtures/mutation-testing.ts'
+import {EffectTest} from '../lib/effect-test.ts'
+import {Files} from '../lib/files.ts'
+import {PackageRoot} from '../lib/package-root.ts'
+import {Subprocess} from '../lib/subprocess.ts'
+import {MutationTesting} from '../modules/mutation-testing/main.ts'
+import {mutate} from './mutate.ts'
+
+const layer = Layer.mergeAll(MutationTesting.layer, BunServices.layer)
+
+function operator(argv: readonly string[]) {
+  return run({command: mutate, argv})
+}
+
+/** The exit code of a run, 0 when it succeeds. */
+const exitCode = Effect.fn('MutateCommandTest.exitCode')(function* (
+  argv: readonly string[]
+) {
+  return yield* Effect.match(operator(argv), {
+    onFailure: error => Runtime.getErrorExitCode(error),
+    onSuccess: () => 0,
+  })
+})
+
+describe('operator mutate, usage errors exit 1 and mutate nothing', () => {
+  test.each([
+    ['no file and no --since', []],
+    ['--base without --since', ['src/adult.ts', '--base', 'main']],
+    ['--changed-only without --since', ['src/adult.ts', '--changed-only']],
+    ['a shard past the shard count', ['src/adult.ts', '--shard', '3/2']],
+    ['a shard counted from 0', ['src/adult.ts', '--shard', '0/2']],
+    ['a shard that is not i/n', ['src/adult.ts', '--shard', '1']],
+    ['a shard that is not numbers', ['src/adult.ts', '--shard', 'a/b']],
+    ['no cores', ['src/adult.ts', '--cores', '0']],
+    ['a time limit of no minutes', ['src/adult.ts', '--time-limit', '0']],
+  ])('%s', async (_, argv) =>
+    EffectTest.run({
+      layer,
+      effect: Effect.gen(function* () {
+        const root = yield* consumer({})
+        const code = yield* exitCode(['--project', root, ...argv])
+        const text = yield* stdout()
+        expect(code).toBe(1)
+        expect(text).not.toContain('mutate: ')
+        expect(text).not.toContain(': untested: ')
+      }),
+    })
+  )
+})
+
+describe('operator mutate, exit codes', () => {
+  test('an untested unit prints its line and exits 2', async () =>
+    EffectTest.run({
+      layer,
+      effect: Effect.gen(function* () {
+        const root = yield* consumer({})
+        const code = yield* exitCode([
+          '--project',
+          root,
+          `${root}/src/adult.ts`,
+        ])
+        const text = yield* stdout()
+        const errors = yield* TestConsole.errorLines
+        expect(code).toBe(2)
+        expect(text).toStartWith('src/adult.ts: untested: ')
+        expect(errors).toEqual([])
+      }),
+    }))
+
+  test('settings that do not decode exit 3, cores among them', async () =>
+    EffectTest.run({
+      layer,
+      effect: Effect.gen(function* () {
+        const root = yield* consumer({
+          'package.json': '{"operator": {"mutate": {"cores": 0}}}',
+        })
+        const code = yield* exitCode([
+          '--project',
+          root,
+          `${root}/src/adult.ts`,
+        ])
+        expect(code).toBe(3)
+      }),
+    }))
+
+  test('--cores wins over the cores setting', async () =>
+    EffectTest.run({
+      layer,
+      effect: Effect.gen(function* () {
+        const root = yield* consumer({
+          'package.json': '{"operator": {"mutate": {"cores": 0}}}',
+        })
+        const code = yield* exitCode([
+          '--project',
+          root,
+          `${root}/src/adult.ts`,
+          '--cores',
+          '1',
+        ])
+        expect(code).toBe(2)
+      }),
+    }))
+
+  test('a unit that cannot run prints its reason on stderr and exits 4', async () =>
+    EffectTest.run({
+      layer,
+      effect: Effect.gen(function* () {
+        const root = yield* consumer({
+          'src/a{b,c}.ts': ADULT,
+          'src/a{b,c}.test.ts': adultTest([]),
+        })
+        const code = yield* exitCode([
+          '--project',
+          root,
+          `${root}/src/a{b,c}.ts`,
+        ])
+        const errors = yield* TestConsole.errorLines
+        expect(code).toBe(4)
+        expect(errors.join('\n')).toContain(
+          'Stryker cannot match the path src/a{b,c}.ts as a glob.'
+        )
+      }),
+    }))
+
+  test('a named file that does not exist exits 1', async () =>
+    EffectTest.run({
+      layer,
+      effect: Effect.gen(function* () {
+        const root = yield* consumer({})
+        const code = yield* exitCode(['--project', root, `${root}/src/gone.ts`])
+        expect(code).toBe(1)
+      }),
+    }))
+})
+
+describe('operator mutate, timings', () => {
+  test('--timings deals the shards, and --write-timings writes an empty file for a shard with nothing to mutate', async () =>
+    EffectTest.run({
+      layer,
+      effect: Effect.gen(function* () {
+        const root = yield* project({
+          'package.json': '{"scripts": {"test": "bun test"}}',
+          'src/a.ts': ADULT,
+          'src/long.ts': ADULT.repeat(5),
+          'timings.json':
+            '{"version": 1, "units": {"src/a.ts": 9000, "src/long.ts": 10}}',
+        })
+        const units = ['src/a.ts', 'src/long.ts'].map(unit => `${root}/${unit}`)
+        const code = yield* exitCode([
+          '--project',
+          root,
+          ...units,
+          '--shard',
+          '1/2',
+          '--timings',
+          `${root}/timings.json`,
+        ])
+        const text = yield* stdout()
+        expect(code).toBe(2)
+        expect(text).toStartWith('src/a.ts: untested: ')
+        yield* exitCode([
+          '--project',
+          root,
+          `${root}/src/a.ts`,
+          '--shard',
+          '2/2',
+          '--write-timings',
+          `${root}/out/ran.json`,
+        ])
+        const written = yield* Files.readText(`${root}/out/ran.json`)
+        expect(written).toEqual(
+          Option.some('{\n  "version": 1,\n  "units": {}\n}\n')
+        )
+      }),
+    }))
+})
+
+describe('operator mutate, through the bin', () => {
+  test(
+    'a project with no node_modules downloads nothing from the registry',
+    async () =>
+      EffectTest.runLive({
+        effect: Effect.gen(function* () {
+          const root = yield* consumer({
+            'src/adult.test.ts': adultTest(BOTH_EDGES),
+          })
+          const cache = yield* Files.tempFolder
+          const requested: string[] = []
+          const registry = yield* Effect.acquireRelease(
+            Effect.sync(() =>
+              Bun.serve({
+                port: 0,
+                fetch(request) {
+                  requested.push(new URL(request.url).pathname)
+                  return new Response('not found', {status: 404})
+                },
+              })
+            ),
+            server => Effect.promise(async () => server.stop(true))
+          )
+          const ran = yield* Subprocess.run({
+            cmd: [
+              process.execPath,
+              `${PackageRoot.path}/src/cli.ts`,
+              'mutate',
+              'src/adult.ts',
+            ],
+            cwd: root,
+            env: {
+              BUN_CONFIG_REGISTRY: registry.url.href,
+              BUN_INSTALL_CACHE_DIR: cache,
+            },
+          })
+          expect(ran.stderr).toBe('')
+          expect(ran.exitCode).toBe(0)
+          expect(requested).toEqual([])
+        }),
+      }),
+    STRYKER
+  )
+})
+
+describe('operator mutate, with a --write-timings path it cannot write', () => {
+  test('prints the report before the write fails', async () =>
+    EffectTest.run({
+      layer,
+      effect: Effect.gen(function* () {
+        const root = yield* consumer({})
+        const exit = yield* Effect.exit(
+          operator([
+            '--project',
+            root,
+            `${root}/src/adult.ts`,
+            '--write-timings',
+            `${root}/package.json/timings.json`,
+          ])
+        )
+        const text = yield* stdout()
+        expect(text).toStartWith('src/adult.ts: untested: ')
+        expect(Exit.hasDies(exit)).toBe(true)
+      }),
+    }))
+})

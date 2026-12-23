@@ -1,0 +1,37 @@
+name: Agent review operator
+description: Install one published operator release for an agent review job, from JSR, and refuse any other version. Called only by the agent review workflows.
+
+inputs:
+  version:
+    description: 'The operator release, such as 3.0.0. Empty installs the release of the operator this action runs from, which the plan job records for every later job.'
+    required: false
+    default: ''
+
+outputs:
+  root:
+    description: 'The folder of the installed release.'
+    value: ${{ steps.install.outputs.root }}
+  version:
+    description: 'The installed release.'
+    value: ${{ steps.install.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    # The runner unpacks the whole operator repo beside this file (ADR-0007), so
+    # its .bun-version and package.json are on disk with no checkout.
+    - id: action
+      shell: bash
+      run: echo "root=$(cd "$GITHUB_ACTION_PATH/../../.." && pwd)" >>"$GITHUB_OUTPUT"
+
+    - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      with:
+        bun-version-file: ${{ steps.action.outputs.root }}/.bun-version
+
+    - id: install
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        ACTION_ROOT: ${{ steps.action.outputs.root }}
+        DEST: ${{ runner.temp }}/operator-release
+      run: bash "$GITHUB_ACTION_PATH/install.sh"

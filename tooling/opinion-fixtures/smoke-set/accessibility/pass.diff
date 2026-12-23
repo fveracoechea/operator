@@ -1,0 +1,36 @@
+diff --git a/src/modules/orders/order-status.tsx b/src/modules/orders/order-status.tsx
+index 426df5d..45a0dd8 100644
+--- a/src/modules/orders/order-status.tsx
++++ b/src/modules/orders/order-status.tsx
+@@ -16,8 +16,16 @@ const statusLabel: Record<Order['status'], string> = {
+   cancelled: 'Cancelled',
+ }
+ 
+-/** The status of an order, as a dot and a label. */
+-export function OrderStatus({status}: {status: Order['status']}) {
++/** The status of an order, as a dot and a label, without the badge fill when compact. */
++export function OrderStatus({status, compact = false}: {status: Order['status']; compact?: boolean}) {
++  if (compact) {
++    return (
++      <span className="inline-flex items-center gap-1 text-xs">
++        <BadgeDot variant={statusDot[status]} />
++        {statusLabel[status]}
++      </span>
++    )
++  }
+   return (
+     <Badge variant="stone">
+       <BadgeDot variant={statusDot[status]} />
+diff --git a/src/routes/orders.tsx b/src/routes/orders.tsx
+index 09a7ef7..039e7ee 100644
+--- a/src/routes/orders.tsx
++++ b/src/routes/orders.tsx
+@@ -19,7 +19,7 @@ export function OrdersPage() {
+               </td>
+               <td>{order.customer}</td>
+               <td>
+-                <Orders.Status status={order.status} />
++                <Orders.Status status={order.status} compact />
+               </td>
+               <td className="text-right">${(order.totalCents / 100).toFixed(2)}</td>
+             </tr>

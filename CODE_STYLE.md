@@ -1,46 +1,45 @@
 # Code style
 
-Read this before you write or review code in Operator.
-Each line names the skill, topic or doc for one task, and that source holds the rules.
+Read this before you write or review code in operator.
+Each line names the skill, topic or doc for one task, and the skill holds the rules.
 
 ## Name things from the domain
 
-- `GLOSSARY.md` is the ubiquitous language. Name a type, a function and a module with its terms, and add a term there before you use a new one.
-- Naming a module by its subdomain, or decoding a foreign model in one capability: `/deep-modules`, topic `domain-driven-design.md`.
+Operator uses Domain-Driven Design for its strategic half.
 
-## Place code in modules
+- `GLOSSARY.md` is the Ubiquitous Language. Name a type, a function and a module with its terms, and add a term there before you use a new one.
+- Naming a module by its subdomain, or decoding a foreign model in an Anti-Corruption Layer: `/deep-modules`, topic `domain-driven-design.md`.
+- The tactical half, from Value Objects to Process Managers: the same topic.
 
-Features and capabilities live in flat `src/modules/<feature-or-capability>/` directories.
-Each module exports one named PascalCase interface object from `main.ts`, and another module imports it only through that `main.ts`.
-Small reusable functions that own no feature or capability live in focused `src/lib/` files with beside-tests.
-Import their named exports directly, without a barrel or interface object.
-Lib code imports no application modules or tooling, and single-use details stay with their module.
+## Pick the task
 
 - Placing code, creating a module or a sub-module, or checking an import: `/deep-modules`.
+- Writing an Effect service, its `make`, Layers, errors, settings or tests: `/deep-modules`, topic `effect.md`.
 - Designing a function's parameters or a module's interface: `/deep-modules`, topic `interface-design.md`.
-- Defining or handling an expected failure with `unthrown`: `/deep-modules`, topic `errors-as-values.md`, and ADR-0019.
+- Using a Bun API, `bun test` or a Bun script: the Bun docs below.
+- Writing or changing a test, or killing a surviving mutant: `/unit-testing`.
+- Sorting, filtering or looping over an array, a Set, a Map or an object: `/collections-and-iteration`.
+- Writing or editing a comment: `/no-comments`.
+- Fixing a lint error whose obvious fix is wrong: `/lint-fixing`.
+- Writing or changing an oxlint rule in the `operator` plugin: `/lint-fixing`, and the Oxc docs below.
+- Recording a decision, or changing code an ADR in `docs/adr/` covers: `/adr`.
+- Reviewing code, citing an opinion, making a design or architecture decision, or choosing a tool: `/my-opinions`.
+- Reviewing a pull request by number or URL: `/pr-review`.
+- Changing what a Reviewer reports in its findings: `/review-rules`.
 
 ## Read the current upstream docs
 
 APIs move faster than pretraining. Check the pinned version in `package.json`, then fetch the tool's `llms.txt` and read only the pages the task needs.
 
-- Bun runtime, `bun test`, `Bun.spawn` and `bun:sqlite`: [Bun](https://bun.com/llms.txt). Reach for the Bun API before a `node:` one, and say why beside any `node:` import that remains.
+- Bun runtime, `bun test` and `Bun.spawn`: [Bun](https://bun.com/llms.txt).
+  Reach for the Bun API before a `node:` one, and say why beside any `node:` import that remains.
 - Oxlint and Oxfmt: [Oxc](https://oxc.rs/llms.txt).
-- Boundary schemas: [Zod](https://zod.dev/llms.txt).
-- Device state queries and migrations: [Drizzle](https://orm.drizzle.team/llms.txt).
-- The Claude Agent SDK: [Claude docs](https://platform.claude.com/llms.txt).
+- Effect: `repos/effect/LLMS.md`, before any web page (see `AGENTS.md`).
 
-## Pick the task
+## OpenCode
 
-- Writing or changing a test: `docs/agents/testing/writing-tests.md`.
-- Checking a test with mutation testing, or killing a survivor: `docs/agents/testing/mutation-testing.md`.
-- Sorting, filtering or looping over an array, a Set, a Map or an object: `/collections-and-iteration`.
-- Recording a decision, or changing code an ADR in `docs/adr/` covers: `/adr`.
-- Reviewing code, or choosing a tool or a design: `/my-opinions`.
-
-## Fix a lint failure
-
-- `bun run lint` checks application interface syntax, import privacy, library isolation and dependency cycles.
-- `bun run lint:modules` checks the filesystem structure. For a missing entry, a missing entry test or a misplaced file, read `packages/deep-modules/docs/structure.md`.
-- A `deep-modules/<rule>` failure: read `packages/deep-modules/docs/<rule>.md`.
-- Any other custom lint failure: read the topic it names under `docs/agents/lint-fixes/`.
+- The SDK and the Plugin API: https://opencode.ai/llms.txt.
+- The Effect SDK: https://opencode.ai/docs/build/sdk/effect.md.
+- Effect plugins: https://opencode.ai/docs/build/plugins/effect.md.
+- The pinned types under `node_modules/@opencode/sdk` decide when the docs describe a newer version.
+- OpenCode's config for this repo, such as the formatter: `docs/opencode-setup.md`.

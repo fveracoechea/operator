@@ -1,0 +1,85 @@
+name: Vendor sync
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Regenerates `skills/vendor/**` from `tooling/vendor-sources.ts` and opens one
+# pull request on any difference. Nothing checks that the committed vendor tree
+# still matches the manifest, and `sync:skills` runs in no other workflow, so
+# the tree can sit at an older ref than the manifest names with CI green (#104).
+#
+# A drift and a ref bump produce the same diff, so one job covers both: a source
+# pinned to a branch moves on its own, and a source pinned to a version moves
+# when someone edits the manifest.
+#
+# To pull a bump right now, run this workflow by hand from the Actions tab. The
+# urgent path is manual end to end: this job, then the consumer's sync workflow.
+# ─────────────────────────────────────────────────────────────────────────────
+
+on:
+  schedule:
+    # Weekdays: the output is a pull request a human merges, so a weekend run
+    # would only force-update a branch nobody reads, and Monday reproduces
+    # whatever is true on Monday. Ahead of the 11:20 UTC consumer syncs, so a
+    # bump merged in that window reaches them the same day. Off-hour minute:
+    # on-the-hour crons queue.
+    - cron: '25 6 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# No cancel: a dispatch fired during a scheduled run queues behind it instead of
+# racing it to the same force-push.
+concurrency:
+  group: vendor-sync
+
+jobs:
+  sync:
+    name: Sync the vendor tree
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # `workflow_dispatch` accepts any ref. The branch this job force-pushes is
+      # rebuilt from wherever the run checked out, so a run off another branch
+      # would open a pull request against main carrying that branch's tree.
+      # There is no valid outcome, so it stops here rather than at review.
+      - name: Refuse to run off main
+        if: github.ref != 'refs/heads/main'
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          echo "::error::Vendor sync runs from main only, and this run is on ${REF}. Dispatch it from main."
+          exit 1
+
+      # Not GITHUB_TOKEN: a pull request it opens triggers no `pull_request`
+      # workflow, leaving it with none of the required checks to merge on.
+      - name: Mint the repo token
+        id: app-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          app-id: ${{ vars.SYNC_APP_ID }}
+          private-key: ${{ secrets.SYNC_APP_PRIVATE_KEY }}
+
+      # vendor-sync-pr.ts pushes with the credential checkout leaves in
+      # .git/config, so the branch push and `gh` both run as the app. Full
+      # history because a shallow clone cannot force-push a rebuilt branch.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          token: ${{ steps.app-token.outputs.token }}
+
+      - uses: ./.github/actions/setup
+
+      # Its own step, so a failing source stops the job here. `sync:skills`
+      # isolates sources from each other and still exits non-zero, which leaves a
+      # tree holding the sources that did succeed; none of it is committed,
+      # and the open pull request keeps whatever the last good run gave it.
+      - name: Regenerate the vendor tree
+        run: bun run sync:skills
+
+      - name: Open, update or close the pull request
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          TRIGGER: ${{ github.event_name }}
+          ACTOR: ${{ github.actor }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bun run tooling/vendor-sync-pr.ts

@@ -1,0 +1,91 @@
+# A consumer's thin caller runs this as its `review` job and the shared
+# adr-review-poster.yml as a sibling `poster` job, so only the poster job
+# holds a write token (ADR-0018):
+#
+#   name: ADR Review
+#
+#   on:
+#     pull_request:
+#       types: [opened, synchronize, ready_for_review, reopened]
+#
+#   concurrency:
+#     group: adr-review-pr-${{ github.event.pull_request.number }}
+#     cancel-in-progress: true
+#
+#   jobs:
+#     review:
+#       name: Review ADR changes
+#       if: github.event.pull_request.draft == false
+#       permissions: {contents: read}
+#       uses: fveracoechea/operator/.github/workflows/adr-review.yml@main
+#       secrets:
+#         ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+#     poster:
+#       name: Post the ADR review
+#       needs: [review]
+#       if: '!cancelled() && github.event.pull_request.draft == false'
+#       permissions: {contents: read, pull-requests: write}
+#       uses: fveracoechea/operator/.github/workflows/adr-review-poster.yml@main
+#
+# Require the poster job, `Post the ADR review / Post the ADR review` with the
+# caller above: it is the job that fails on a blocking finding. The caller
+# runs on every PR, not with `paths: docs/adr/**`, because a paths-filtered
+# workflow posts no status on a PR outside the filter, and a required check
+# that never posts blocks the merge.
+#
+# This job runs the adr-review Workflow's Diff, Numbering and Judge Steps with
+# the model key and a read-only token, and uploads their Step Records. The
+# poster job replays them and runs Publish.
+
+name: ADR review
+
+on:
+  workflow_call:
+    secrets:
+      ANTHROPIC_API_KEY:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    name: Review ADR changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+
+    steps:
+      # The full history, so the base commit is there to diff against with no
+      # credential left in .git/config for the adr-critic to read.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # @main, not a ./ path: in a reusable workflow a local path resolves
+      # against the consumer's checkout, not operator (ADR-0007).
+      - name: Review ADR changes against the adr skill
+        uses: fveracoechea/operator/.github/actions/adr-review@main
+        with:
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          base-sha: ${{ github.event.pull_request.base.sha }}
+          pr-number: ${{ github.event.pull_request.number }}
+          head-sha: ${{ github.event.pull_request.head.sha }}
+          run-url: ${{ format('{0}/{1}/actions/runs/{2}', github.server_url, github.repository, github.run_id) }}
+          # Must match skip-by-design in adr-review-poster.yml.
+          skip-by-design: ${{ github.event.pull_request.head.repo.full_name != github.repository || github.actor == 'dependabot[bot]' }}
+
+      # !cancelled(): a review that broke still uploads what it recorded, and
+      # the poster reports a missing record as a review that did not complete.
+      - name: Upload the Step Records
+        if: '!cancelled()'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: adr-review-records
+          path: .operator/step-records
+          if-no-files-found: ignore
+          include-hidden-files: true
+          retention-days: 1

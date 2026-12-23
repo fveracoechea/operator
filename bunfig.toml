@@ -1,2 +1,13 @@
+# Bun's config for this repo. The exact Bun version is pinned in `.bun-version`
+# (the single source of truth, read by setup-bun in CI), not here.
+
+[run]
+# Run every script and every JS binary under the Bun runtime. This also puts a
+# `node` shim on PATH for the node-shebang executables in node_modules/.bin, so
+# the toolchain works on a machine with no node installed at all.
+bun = true
+
 [test]
-preload = ["./tools/test-bun.preload.ts"]
+# `repos/` holds upstream source vendored as `git subtree`, with its own tests
+# on its own runner.
+pathIgnorePatterns = ["repos/**"]

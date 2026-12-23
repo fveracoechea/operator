@@ -1,0 +1,333 @@
+diff --git a/package.json b/package.json
+new file mode 100644
+index 0000000..01f5ded
+--- /dev/null
++++ b/package.json
+@@ -0,0 +1,9 @@
++{
++  "name": "shop",
++  "private": true,
++  "type": "module",
++  "dependencies": {
++    "react": "^19.1.0",
++    "react-dom": "^19.1.0"
++  }
++}
+diff --git a/src/lib/http.ts b/src/lib/http.ts
+new file mode 100644
+index 0000000..275cdfd
+--- /dev/null
++++ b/src/lib/http.ts
+@@ -0,0 +1,11 @@
++/** The HTTP client for the shop API. */
++export const http = {
++  async get<T>(path: string): Promise<T> {
++    const response = await fetch(`/api${path}`)
++    return (await response.json()) as T
++  },
++  async send<T>(method: 'POST' | 'PUT' | 'PATCH', path: string, body: unknown): Promise<T> {
++    const response = await fetch(`/api${path}`, {method, body: JSON.stringify(body)})
++    return (await response.json()) as T
++  },
++}
+diff --git a/src/modules/customers/main.ts b/src/modules/customers/main.ts
+new file mode 100644
+index 0000000..4836749
+--- /dev/null
++++ b/src/modules/customers/main.ts
+@@ -0,0 +1,4 @@
++import {renameCustomer} from './rename-customer'
++
++/** Changes a customer's details. */
++export const Customers = {rename: renameCustomer}
+diff --git a/src/modules/customers/rename-customer.ts b/src/modules/customers/rename-customer.ts
+new file mode 100644
+index 0000000..214e69c
+--- /dev/null
++++ b/src/modules/customers/rename-customer.ts
+@@ -0,0 +1,6 @@
++import {http} from '../../lib/http'
++
++/** Changes a customer's display name. */
++export async function renameCustomer(customerId: string, name: string) {
++  await http.send('PUT', `/customers/${customerId}/name`, {name})
++}
+diff --git a/src/modules/navigation/go.ts b/src/modules/navigation/go.ts
+new file mode 100644
+index 0000000..52aff7f
+--- /dev/null
++++ b/src/modules/navigation/go.ts
+@@ -0,0 +1,7 @@
++import {href} from './href'
++
++/** Moves to a page with a new history entry, and keeps the tenant. */
++export function go(to: string, current: URLSearchParams) {
++  window.history.pushState(null, '', href(to, current))
++  window.dispatchEvent(new PopStateEvent('popstate'))
++}
+diff --git a/src/modules/navigation/href.ts b/src/modules/navigation/href.ts
+new file mode 100644
+index 0000000..f044000
+--- /dev/null
++++ b/src/modules/navigation/href.ts
+@@ -0,0 +1,8 @@
++/**
++ * Every link and every redirect in the shop keeps the tenant search param, so
++ * a user never leaves their tenant.
++ */
++export function href(to: string, current: URLSearchParams) {
++  const tenant = current.get('tenant')
++  return tenant ? `${to}?${new URLSearchParams({tenant})}` : to
++}
+diff --git a/src/modules/navigation/link.tsx b/src/modules/navigation/link.tsx
+new file mode 100644
+index 0000000..a301dd4
+--- /dev/null
++++ b/src/modules/navigation/link.tsx
+@@ -0,0 +1,8 @@
++import type {ReactNode} from 'react'
++
++import {href} from './href'
++
++/** A link to a page of the shop, in the current tenant. */
++export function Link({to, search, children}: {to: string; search: URLSearchParams; children: ReactNode}) {
++  return <a href={href(to, search)}>{children}</a>
++}
+diff --git a/src/modules/navigation/main.ts b/src/modules/navigation/main.ts
+new file mode 100644
+index 0000000..4ebe97c
+--- /dev/null
++++ b/src/modules/navigation/main.ts
+@@ -0,0 +1,6 @@
++import {go} from './go'
++import {href} from './href'
++import {Link} from './link'
++
++/** The links and redirects of the shop. */
++export const Navigation = {href, go, Link}
+diff --git a/src/modules/orders/list-orders.ts b/src/modules/orders/list-orders.ts
+new file mode 100644
+index 0000000..50aea2a
+--- /dev/null
++++ b/src/modules/orders/list-orders.ts
+@@ -0,0 +1,9 @@
++import type {Order} from './order'
++
++import {http} from '../../lib/http'
++
++/** The orders of one customer, newest first. */
++export async function listOrders(customerId: string) {
++  const orders = await http.get<Order[]>(`/customers/${customerId}/orders`)
++  return orders.toSorted((a, b) => b.id.localeCompare(a.id))
++}
+diff --git a/src/modules/orders/main.ts b/src/modules/orders/main.ts
+new file mode 100644
+index 0000000..5ce3509
+--- /dev/null
++++ b/src/modules/orders/main.ts
+@@ -0,0 +1,7 @@
++import {listOrders} from './list-orders'
++import {placeOrder} from './place-order'
++
++export type {Order} from './order'
++
++/** Lists and places a customer's orders. */
++export const Orders = {list: listOrders, place: placeOrder}
+diff --git a/src/modules/orders/order.ts b/src/modules/orders/order.ts
+new file mode 100644
+index 0000000..336965f
+--- /dev/null
++++ b/src/modules/orders/order.ts
+@@ -0,0 +1,7 @@
++/** An order as the shop API returns it. */
++export interface Order {
++  id: string
++  customerId: string
++  status: 'open' | 'paid' | 'shipped'
++  totalCents: number
++}
+diff --git a/src/modules/orders/place-order.ts b/src/modules/orders/place-order.ts
+new file mode 100644
+index 0000000..f2ee5b6
+--- /dev/null
++++ b/src/modules/orders/place-order.ts
+@@ -0,0 +1,8 @@
++import type {Order} from './order'
++
++import {http} from '../../lib/http'
++
++/** Places an order for the items in a cart. */
++export async function placeOrder(customerId: string, items: {sku: string; quantity: number}[]) {
++  return http.send<Order>('POST', '/orders', {customerId, items})
++}
+diff --git a/src/routes/customer.tsx b/src/routes/customer.tsx
+new file mode 100644
+index 0000000..1e8aa97
+--- /dev/null
++++ b/src/routes/customer.tsx
+@@ -0,0 +1,11 @@
++import {Customers} from '../modules/customers/main'
++
++/** The profile form of one customer. */
++export function CustomerPage({customerId}: {customerId: string}) {
++  return (
++    <form action={data => Customers.rename(customerId, String(data.get('name')))}>
++      <input name="name" />
++      <button>Save</button>
++    </form>
++  )
++}
+diff --git a/src/routes/new-order.tsx b/src/routes/new-order.tsx
+new file mode 100644
+index 0000000..14657f9
+--- /dev/null
++++ b/src/routes/new-order.tsx
+@@ -0,0 +1,18 @@
++import {Navigation} from '../modules/navigation/main'
++import {Orders} from '../modules/orders/main'
++
++/** The quick order form: one product by SKU, then the new order's page. */
++export function NewOrderPage({customerId, search}: {customerId: string; search: URLSearchParams}) {
++  async function submit(data: FormData) {
++    const items = [{sku: String(data.get('sku')), quantity: Number(data.get('quantity'))}]
++    const order = await Orders.place(customerId, items)
++    Navigation.go(`/orders/${order.id}`, search)
++  }
++  return (
++    <form action={submit}>
++      <input name="sku" required />
++      <input name="quantity" type="number" min={1} defaultValue={1} />
++      <button>Order</button>
++    </form>
++  )
++}
+diff --git a/src/routes/orders.tsx b/src/routes/orders.tsx
+new file mode 100644
+index 0000000..19c5879
+--- /dev/null
++++ b/src/routes/orders.tsx
+@@ -0,0 +1,21 @@
++import {use} from 'react'
++
++import {Navigation} from '../modules/navigation/main'
++import {Orders} from '../modules/orders/main'
++
++/** The orders page of one customer. */
++export function OrdersPage({customerId, search}: {customerId: string; search: URLSearchParams}) {
++  const orders = use(Orders.list(customerId))
++  return (
++    <ul>
++      {orders.map(order => (
++        <li key={order.id}>
++          <Navigation.Link to={`/orders/${order.id}`} search={search}>
++            {order.id}
++          </Navigation.Link>
++          : {order.status}
++        </li>
++      ))}
++    </ul>
++  )
++}
+diff --git a/src/modules/flags/main.ts b/src/modules/flags/main.ts
+new file mode 100644
+index 0000000..cea337f
+--- /dev/null
++++ b/src/modules/flags/main.ts
+@@ -0,0 +1,7 @@
++/** The flags that turn work in progress on for a cohort of users. */
++export type Flag = 'side-menu' | 'header-component'
++
++/** Whether a flag is on for the current user. The server lists the user's flags on the page. */
++export function isOn(flag: Flag) {
++  return (document.body.dataset.flags ?? '').split(',').includes(flag)
++}
+diff --git a/src/routes/header.tsx b/src/routes/header.tsx
+new file mode 100644
+index 0000000..be5166a
+--- /dev/null
++++ b/src/routes/header.tsx
+@@ -0,0 +1,11 @@
++import type {ReactNode} from 'react'
++
++/** The header of every page: the shop's name and, when given, one action. */
++export function Header({action}: {action?: ReactNode}) {
++  return (
++    <header>
++      <h1>Shop</h1>
++      {action}
++    </header>
++  )
++}
+diff --git a/src/routes/layout.tsx b/src/routes/layout.tsx
+new file mode 100644
+index 0000000..6ec97c5
+--- /dev/null
++++ b/src/routes/layout.tsx
+@@ -0,0 +1,33 @@
++import type {ReactNode} from 'react'
++
++import {isOn} from '../modules/flags/main'
++import {Navigation} from '../modules/navigation/main'
++import {Header} from './header'
++import {SideMenu} from './side-menu'
++
++/**
++ * The frame of every page. The side-menu cohort gets the side menu, and every
++ * other user gets the New order link in the header.
++ */
++export function Layout({search, children}: {search: URLSearchParams; children: ReactNode}) {
++  const menu = isOn('side-menu')
++  const action = menu ? undefined : (
++    <Navigation.Link to="/orders/new" search={search}>
++      New order
++    </Navigation.Link>
++  )
++  return (
++    <div>
++      {isOn('header-component') ? (
++        <Header action={action} />
++      ) : (
++        <header>
++          <h1>Shop</h1>
++          {action}
++        </header>
++      )}
++      {menu && <SideMenu search={search} />}
++      <main>{children}</main>
++    </div>
++  )
++}
+diff --git a/src/routes/side-menu.css b/src/routes/side-menu.css
+new file mode 100644
+index 0000000..57a7f9d
+--- /dev/null
++++ b/src/routes/side-menu.css
+@@ -0,0 +1,6 @@
++/* A phone has no room for the side menu. */
++@media (max-width: 767px) {
++  .side-menu {
++    display: none;
++  }
++}
+diff --git a/src/routes/side-menu.tsx b/src/routes/side-menu.tsx
+new file mode 100644
+index 0000000..6cf1284
+--- /dev/null
++++ b/src/routes/side-menu.tsx
+@@ -0,0 +1,16 @@
++import {Navigation} from '../modules/navigation/main'
++import './side-menu.css'
++
++/** The links to every page, beside the page. Hidden below 768px. */
++export function SideMenu({search}: {search: URLSearchParams}) {
++  return (
++    <nav className="side-menu">
++      <Navigation.Link to="/orders" search={search}>
++        Orders
++      </Navigation.Link>
++      <Navigation.Link to="/orders/new" search={search}>
++        New order
++      </Navigation.Link>
++    </nav>
++  )
++}

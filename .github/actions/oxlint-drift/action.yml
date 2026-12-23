@@ -1,0 +1,113 @@
+name: oxlint rule drift
+description: Fail a pull request that bumps oxlint past the reviewed version, posting the rule changes since it, and warn when oxlint is falling behind the registry.
+
+inputs:
+  anthropic-api-key:
+    description: 'Anthropic key for the oxlint-release-reader sessions that summarise the rule changes. Empty skips the summary and posts the drift reasons alone.'
+    default: ''
+  token:
+    description: 'Token with pull-requests write, for the comment. GITHUB_TOKEN is enough, except on a pull request from a fork, where it is read-only and the comment step fails.'
+    required: true
+  minor-drift-threshold:
+    description: 'Minor versions the registry may be ahead of the installed oxlint before the check warns.'
+    default: '5'
+
+outputs:
+  outcome:
+    description: "'ok', 'warn' (oxlint is falling behind) or 'fail' (an unreviewed bump)."
+    value: ${{ steps.check.outputs.outcome }}
+
+runs:
+  using: composite
+  steps:
+    # The CLI runs from this checkout of operator, never from the consumer's tree,
+    # with operator as the working directory so Bun reads operator's bunfig.toml and
+    # not the pull request's. The consumer contributes data only: bun.lock and
+    # its reviewed version.
+    - id: operator
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        root="$(cd "$ACTION_PATH/../../.." && pwd)"
+        echo "root=$root" >> "$GITHUB_OUTPUT"
+        cd "$root"
+        bun install --frozen-lockfile --ignore-scripts
+
+    - id: check
+      shell: bash
+      working-directory: ${{ steps.operator.outputs.root }}
+      env:
+        THRESHOLD: ${{ inputs.minor-drift-threshold }}
+      run: |
+        set +e
+        bun run src/cli.ts lint-drift \
+          --project "$GITHUB_WORKSPACE" \
+          --minor-threshold "$THRESHOLD" \
+          | tee "$RUNNER_TEMP/oxlint-drift-reason.md"
+        code="${PIPESTATUS[0]}"
+        set -e
+        # One exit code per outcome, from the Oxlint errors in src/modules/oxlint/errors.ts.
+        # The report is never parsed.
+        case "$code" in
+          0) echo 'outcome=ok' >> "$GITHUB_OUTPUT" ;;
+          4) echo 'outcome=fail' >> "$GITHUB_OUTPUT" ;;
+          5) echo 'outcome=warn' >> "$GITHUB_OUTPUT" ;;
+          3)
+            echo '::error::oxlint-drift is not configured for this repo. See the log line above for the missing field or file.'
+            exit "$code"
+            ;;
+          *) exit "$code" ;;
+        esac
+
+    # The rule-changes Workflow runs one oxlint-release-reader session per
+    # release on an embedded host, under the ci Profile: the sessions only read
+    # and report, hold no token and run in an empty folder, so a release note
+    # cannot steer a tool. operator itself fetches the notes with the token.
+    # --records fresh, since Step Records live in the project's .operator/ and a
+    # pull request could commit one to be replayed into the comment.
+    # Tolerated so an outage still leaves the drift reasons in the comment.
+    - if: steps.check.outputs.outcome == 'fail' && inputs.anthropic-api-key != ''
+      continue-on-error: true
+      shell: bash
+      working-directory: ${{ steps.operator.outputs.root }}
+      env:
+        ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
+        GH_TOKEN: ${{ inputs.token }}
+      run: |
+        set -o pipefail
+        {
+          echo '---'
+          echo
+          echo '### Rule changes since the last reviewed version'
+          echo
+        } > "$RUNNER_TEMP/oxlint-delta.md"
+        bun run src/cli.ts lint-rule-changes --profile ci --records fresh \
+          --project "$GITHUB_WORKSPACE" \
+          | tee -a "$RUNNER_TEMP/oxlint-delta.md"
+
+    - if: steps.check.outputs.outcome != 'ok' && github.event.pull_request.number != ''
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+      run: |
+        touch "$RUNNER_TEMP/oxlint-delta.md"
+        cat "$RUNNER_TEMP/oxlint-drift-reason.md" "$RUNNER_TEMP/oxlint-delta.md" \
+          > "$RUNNER_TEMP/oxlint-comment.md"
+        # One comment per pull request: a warn is repo-wide and would otherwise
+        # repeat on every push. Edits the token user's last comment, so this
+        # holds while the bot is the only writer with that token.
+        gh pr comment "$PR_NUMBER" --edit-last --create-if-none \
+          --body-file "$RUNNER_TEMP/oxlint-comment.md"
+
+    - if: steps.check.outputs.outcome == 'warn'
+      shell: bash
+      run: echo '::warning::oxlint is falling behind the registry. See the pull request comment.'
+
+    - if: steps.check.outputs.outcome == 'fail'
+      shell: bash
+      run: |
+        echo '::error::oxlint was bumped past the reviewed version. See the pull request comment for the rule changes.'
+        exit 1

@@ -1,60 +1,155 @@
 {
   "name": "@fveracoechea/operator",
   "version": "3.2.0",
-  "private": true,
-  "license": "MIT",
-  "bin": {
-    "operator": "./src/cli.ts"
-  },
+  "description": "Personal agent tooling: Workflows on an embedded OpenCode host, Domain-specific Agents, Policies, skills and the deep-module Oxlint rules",
+  "private": false,
   "type": "module",
+  "author": "Francisco Veracoechea",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fveracoechea/operator.git"
+  },
+  "reviewed-oxlint-version": "1.96.0",
+  "operator": {
+    "structure": {
+      "exempt": [
+        "repos/**",
+        "src/cli.test.ts",
+        "src/opencode-server.agents.test.ts",
+        "src/opencode-server.checks.test.ts",
+        "src/opencode-server.policies.test.ts",
+        "src/opencode-server.publish-review.test.ts",
+        "src/opencode-server.setup.test.ts",
+        "src/opencode-server.test.ts",
+        "src/opencode-server.workflows.test.ts",
+        "src/oxfmt.test.ts",
+        "src/oxlint.test.ts",
+        "tooling/adr-review-action.test.ts",
+        "tooling/agent-review-jobs.test.ts",
+        "tooling/agent-review-release.test.ts",
+        "tooling/agent-review-scripts.test.ts",
+        "tooling/agent-review-workflows.test.ts",
+        "tooling/contract/*.test.ts",
+        "tooling/effect-version.test.ts",
+        "tooling/github-yaml.test.ts",
+        "tooling/import-meta-climbs.test.ts",
+        "tooling/opencode-plugin/*.test.ts",
+        "tooling/repos-ignored.test.ts",
+        "tooling/structure-exempt.test.ts",
+        "tooling/sync-skills-action.test.ts"
+      ]
+    },
+    "mutate": {
+      "ignore": [
+        "repos/**"
+      ]
+    },
+    "codeStyle": {
+      "ignore": [
+        "add-screenshots",
+        "chief-of-staff",
+        "react-best-practices",
+        "react-composition",
+        "tanstack-tools"
+      ]
+    }
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "bun",
+      "onFail": "error"
+    }
+  },
+  "bin": {
+    "operator": "./src/bin.ts"
+  },
   "exports": {
-    "./cli": "./src/cli.ts"
+    "./server": {
+      "types": "./src/opencode-server.ts",
+      "default": "./src/opencode-server.ts"
+    },
+    "./opencode": {
+      "types": "./src/opencode-server.ts",
+      "default": "./src/opencode-server.ts"
+    },
+    "./oxfmt": {
+      "types": "./src/oxfmt.ts",
+      "default": "./src/oxfmt.ts"
+    },
+    "./oxlint": {
+      "types": "./src/oxlint.ts",
+      "default": "./src/oxlint.ts"
+    },
+    "./oxlint-plugin": {
+      "types": "./src/oxlint-plugin.ts",
+      "default": "./src/oxlint-plugin.ts"
+    }
+  },
+  "files": [
+    "opencode/agents",
+    "src",
+    "!src/**/*.test.ts",
+    "!src/**/fixtures/**",
+    "!src/lib/effect-test.ts",
+    "!src/lib/git-test.ts",
+    "!src/lib/opencode-test.ts",
+    "skills/tooling/*/SKILL.md",
+    "skills/frontend/*/SKILL.md"
+  ],
+  "lint-staged": {
+    "*.{ts,tsx,js,jsx,mjs,cjs}": [
+      "bun --bun effect-tsgo oxlint --type-aware -c oxlint.config.ts --fix --no-error-on-unmatched-pattern",
+      "bun --bun oxfmt --config oxfmt.config.ts --no-error-on-unmatched-pattern"
+    ],
+    "*.{json,jsonc,css,md}": [
+      "bun --bun oxfmt --config oxfmt.config.ts --no-error-on-unmatched-pattern"
+    ]
   },
   "scripts": {
-    "format": "bunx --bun --no-install oxfmt src tools packages '*.ts' package.json tsconfig.json .oxfmtrc.json .oxlintrc.json .github",
-    "format:check": "bunx --bun --no-install oxfmt --check src tools packages '*.ts' package.json tsconfig.json .oxfmtrc.json .oxlintrc.json .github",
-    "build:deep-modules": "bun run --cwd packages/deep-modules build",
-    "lint": "bun run build:deep-modules && bunx --bun --no-install oxlint --deny-warnings .",
-    "lint:fix": "bun run lint --fix",
-    "lint:modules": "bun tools/check-module-shape.ts",
-    "lint:skills": "bun tools/check-skill-shape.ts",
-    "mutate": "bun tools/mutate.ts",
-    "preinstall": "bun tools/require-bun.ts",
-    "release": "bun tools/release.ts",
-    "changeset": "bunx --bun @changesets/cli@3.0.3",
-    "studio": "bunx --bun --no-install drizzle-kit studio --config tools/drizzle.config.ts",
-    "test:module-boundaries": "bun tools/prove-module-boundaries.ts",
-    "test": "bun tools/test-watchdog.ts",
-    "test:timings": "bun tools/test-watchdog.ts --update-timings",
-    "test:live": "bun tools/live-contracts.ts",
-    "typecheck": "bunx --bun --no-install tsc --noEmit -p tsconfig.json",
-    "quality": "bun run --parallel quality:static test",
-    "quality:static": "bun run --parallel format:check lint typecheck lint:modules lint:skills test:module-boundaries"
-  },
-  "dependencies": {
-    "@anthropic-ai/claude-agent-sdk": "0.3.323",
-    "@babel/parser": "8.1.2",
-    "@oxlint/plugins": "1.93.0",
-    "drizzle-orm": "0.45.4",
-    "unthrown": "5.12.2",
-    "zod": "4.6.7"
+    "lint": "effect-tsgo oxlint --type-aware -c oxlint.config.ts --no-error-on-unmatched-pattern",
+    "lint:fix": "effect-tsgo oxlint --type-aware -c oxlint.config.ts --fix --fix-suggestions --no-error-on-unmatched-pattern",
+    "lint:drift": "bun run src/cli.ts lint-drift",
+    "lint:rule-changes": "bun run src/cli.ts lint-rule-changes",
+    "fmt": "oxfmt --config oxfmt.config.ts .",
+    "fmt:check": "oxfmt --config oxfmt.config.ts --check .",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p src",
+    "sync:skills": "bun run tooling/sync-skills.ts",
+    "lint:skills": "bun run tooling/lint-skills.ts",
+    "link:skills": "bun run tooling/link-skills.ts",
+    "test": "bun test --parallel=4 --timeout=30000 --pass-with-no-tests",
+    "changeset": "changeset",
+    "check:changeset": "bun run tooling/check-changeset.ts",
+    "check:discovery": "bun run tooling/check-discovery.ts",
+    "check:code-style": "bun run src/cli.ts code-style",
+    "check:structure": "bun run src/cli.ts structure",
+    "release": "bun run tooling/release/main.ts",
+    "release:version": "changeset version",
+    "prepare": "husky"
   },
   "devDependencies": {
-    "@actions/expressions": "0.3.61",
-    "@libsql/client": "0.18.0",
-    "@stryker-mutator/core": "10.1.1",
-    "@stylistic/eslint-plugin": "6.0.1",
+    "@changesets/cli": "^3.0.3",
+    "@effect/tsgo": "0.76.2",
+    "@opencode/ai": "2.5.1",
+    "@opencode/core": "2.5.1",
+    "@oxlint/plugins": "1.96.0",
     "@types/bun": "1.4.4",
-    "@unthrown/oxlint": "5.12.2",
-    "drizzle-kit": "0.31.11",
-    "jsr": "0.14.3",
-    "oxfmt": "0.78.0",
-    "oxlint": "1.93.0",
-    "oxlint-tsgolint": "7.0.2007",
-    "typescript": "7.0.2"
+    "husky": "^9.1.7",
+    "jsr": "0.16.1",
+    "lint-staged": "^17.6.0",
+    "oxfmt": "^0.75.0",
+    "oxlint": "1.96.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "typescript": "^7.0.2"
   },
-  "engines": {
-    "bun": ">=1.4.0"
-  },
-  "packageManager": "bun@1.4.4"
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.301",
+    "@effect/platform-bun": "4.1.0",
+    "@opencode/plugin": "2.5.1",
+    "@opencode/sdk": "2.5.1",
+    "@stryker-mutator/api": "10.1.1",
+    "@stryker-mutator/core": "10.1.1",
+    "effect": "4.1.0",
+    "minimatch": "10.2.6"
+  }
 }

@@ -1,0 +1,76 @@
+{
+  "bot": "acme-automation[bot]",
+  "author": "octocat",
+  "reviewed": {
+    "reviews": [
+      {
+        "state": "CHANGES_REQUESTED",
+        "body": "### 🛑 Agent review, round 1\n\n**Changes requested.** 2 blockers to fix.\n\n#### ❌ Blockers (2)\n\n- [Caller assembles the view](https://github.com/acme/app/pull/42#discussion_r500) in [`src/view.tsx:2`](https://github.com/acme/app/pull/42/files#diff-04b576e7626e8d2ab28e8acc1605e86152d3cd84893c8b112e4513617618e712R2), Architecture\n- [The view reads a value the change removed](https://github.com/acme/app/pull/42#discussion_r501) in [`src/view.tsx:2`](https://github.com/acme/app/pull/42/files#diff-04b576e7626e8d2ab28e8acc1605e86152d3cd84893c8b112e4513617618e712R2), Correctness\n\n#### 💡 Nice to haves (1)\n\n- [The new line renders on every pass](https://github.com/acme/app/pull/42#discussion_r502) in [`src/view.tsx:4`](https://github.com/acme/app/pull/42/files#diff-04b576e7626e8d2ab28e8acc1605e86152d3cd84893c8b112e4513617618e712R4), Performance\n\nReviewed `c0ffee5`.\n\n<details><summary>How to answer a blocker</summary>\n\nTo answer a blocker, reply in its thread and end the reply with `<!-- agent-review:answer fixed <commit> -->`, `<!-- agent-review:answer disputed -->` or `<!-- agent-review:answer answered -->`.\nPush your fix to start the next round.\n\n</details>\n\n<!-- agent-review:round {\"round\":1,\"commit\":\"c0ffee5e9d2c4e1fa7b3605d8e14c2b9f0a61d37\",\"reviewers\":{\"review-correctness\":\"findings\",\"review-frontend-quality\":\"passed\",\"review-architecture\":\"findings\",\"review-performance\":\"findings\",\"review-accessibility\":\"passed\"},\"openBlockers\":2,\"bundles\":{\"review-correctness\":\"5eed5eed5eed5eed\",\"review-frontend-quality\":\"5eed5eed5eed5eed\",\"review-architecture\":\"5eed5eed5eed5eed\",\"review-performance\":\"5eed5eed5eed5eed\",\"review-accessibility\":\"5eed5eed5eed5eed\"},\"run\":7001} -->"
+      },
+      {
+        "state": "COMMENTED",
+        "body": "### 💬 Agent review, round 2\n\n**Comment only.** The poster does not approve this pull request, because approval is off.\n\nFrontend Quality did not run, because no code file changed since it last read.\n\nAccessibility did not run, because no UI file changed since it last read.\n\n<!-- agent-review:round {\"round\":2,\"commit\":\"c0ffee5e9d2c4e1fa7b3605d8e14c2b9f0a61d37\",\"reviewers\":{\"review-correctness\":\"passed\",\"review-architecture\":\"passed\",\"review-performance\":\"findings\"},\"openBlockers\":0,\"bundles\":{\"review-correctness\":\"5eed5eed5eed5eed\",\"review-architecture\":\"5eed5eed5eed5eed\",\"review-performance\":\"5eed5eed5eed5eed\"},\"run\":7003} -->"
+      }
+    ],
+    "threads": [
+      {
+        "resolved": true,
+        "resolvedBy": "acme-automation[bot]",
+        "comments": [
+          {
+            "author": "acme-automation[bot]",
+            "body": "**Blocker: Caller assembles the view**\n\nThe caller builds what the module should own.\n\n**Rule:** Team opinion, [Ship the finished use case from the module that owns it](https://github.com/fveracoechea/operator/blob/main/skills/tooling/my-opinions/architecture.md#ship-the-finished-use-case-from-the-module-that-owns-it)\n\nThis is a strong breach of a principle. If it still stands after your turn, a person reviews this pull request.\n\n<sub>review-architecture, misplaced-code</sub>\n\n<!-- agent-review:finding {\"reviewer\":\"review-architecture\",\"fingerprint\":\"c1f08dd36661\",\"tier\":\"blocker\",\"title\":\"Caller assembles the view\",\"category\":\"misplaced-code\",\"rule\":{\"kind\":\"opinion\",\"label\":\"Ship the finished use case from the module that owns it\",\"url\":\"https://github.com/fveracoechea/operator/blob/main/skills/tooling/my-opinions/architecture.md#ship-the-finished-use-case-from-the-module-that-owns-it\"},\"escalation\":\"principle\"} -->"
+          },
+          {
+            "author": "octocat",
+            "body": "The caller owns the view on purpose, because the module has no use case for it yet.\n\n<!-- agent-review:answer disputed -->"
+          },
+          {
+            "author": "acme-automation[bot]",
+            "body": "The dispute holds.\n\n<!-- agent-review:reply -->"
+          }
+        ]
+      },
+      {
+        "resolved": true,
+        "resolvedBy": "acme-automation[bot]",
+        "comments": [
+          {
+            "author": "acme-automation[bot]",
+            "body": "**Blocker: The view reads a value the change removed**\n\nLine 1 still reads the value that line 2 replaced.\n\n**Impact:** breaking\n\n<sub>review-correctness, logic-bug</sub>\n\n<!-- agent-review:finding {\"reviewer\":\"review-correctness\",\"fingerprint\":\"1d3629ab03df\",\"tier\":\"blocker\",\"title\":\"The view reads a value the change removed\",\"category\":\"logic-bug\",\"moved\":true} -->"
+          },
+          {
+            "author": "octocat",
+            "body": "Line 1 now reads the new value.\n\n<!-- agent-review:answer fixed c0ffee5e9d2c4e1fa7b3605d8e14c2b9f0a61d37 -->"
+          }
+        ]
+      },
+      {
+        "resolved": false,
+        "comments": [
+          {
+            "author": "acme-automation[bot]",
+            "body": "**Nice to have: The new line renders on every pass**\n\nThe new line renders again on every pass.\n\n**Rule:** Existing pattern, [src/view.tsx:1](https://github.com/acme/app/blob/ba5e0a1c7d4e9f2b3c6a8d0e1f4b7c9a2d5e8f03/src/view.tsx#L1)\n\n```tsx\nline1\n```\n\n<sub>review-performance, render-work</sub>\n\n<!-- agent-review:finding {\"reviewer\":\"review-performance\",\"fingerprint\":\"d0e99bfcab45\",\"tier\":\"nice-to-have\",\"title\":\"The new line renders on every pass\",\"category\":\"render-work\",\"rule\":{\"kind\":\"pattern\",\"label\":\"src/view.tsx:1\",\"url\":\"https://github.com/acme/app/blob/ba5e0a1c7d4e9f2b3c6a8d0e1f4b7c9a2d5e8f03/src/view.tsx#L1\"}} -->"
+          },
+          {
+            "author": "octocat",
+            "body": "It renders once, because the parent memoizes it.\n\n<!-- agent-review:answer answered -->"
+          },
+          {
+            "author": "acme-automation[bot]",
+            "body": "The finding stays open. The parent re-renders on each keystroke, so the line does too.\n\n<!-- agent-review:reply -->"
+          }
+        ]
+      }
+    ]
+  },
+  "refused": {
+    "reviews": [
+      {
+        "state": "COMMENTED",
+        "body": "### 🙋 Agent review\n\nThis pull request, or the branch it merges into, changes its round workflow, `.github/workflows/agent-review.yml`, so the round is not posted. A person reviews it. @acme/frontend, please review it.\n\n<!-- agent-review:refusal {\"commit\":\"ed17f10a2b3c4d5e6f708192a3b4c5d6e7f80912\",\"digest\":\"f6211b15457479b3\"} -->"
+      }
+    ],
+    "threads": []
+  }
+}

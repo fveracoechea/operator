@@ -1,0 +1,49 @@
+diff --git a/src/modules/orders/$load-order-receipt.ts b/src/modules/orders/$load-order-receipt.ts
+new file mode 100644
+index 0000000..d5c4f57
+--- /dev/null
++++ b/src/modules/orders/$load-order-receipt.ts
+@@ -0,0 +1,19 @@
++import type {Order} from './order'
++
++/** An order with the ISO time it was placed, as the shop service stores it. */
++interface PlacedOrder extends Order {
++  placedAt: string
++}
++
++/** The receipt of one order, read from the shop service on the server. */
++export async function $loadOrderReceipt(orderId: string) {
++  const response = await fetch(`${process.env.SHOP_SERVICE_URL}/orders/${orderId}`)
++  const order = (await response.json()) as PlacedOrder
++  const placedAt = new Date(order.placedAt)
++  return {
++    id: order.id,
++    totalCents: order.totalCents,
++    placedOn: placedAt.toLocaleDateString(undefined, {dateStyle: 'long'}),
++    placedToday: placedAt.toDateString() === new Date().toDateString(),
++  }
++}
+diff --git a/src/routes/receipt.tsx b/src/routes/receipt.tsx
+new file mode 100644
+index 0000000..392708b
+--- /dev/null
++++ b/src/routes/receipt.tsx
+@@ -0,0 +1,18 @@
++import {$loadOrderReceipt} from '../modules/orders/$load-order-receipt'
++
++/** Loads the receipt of one order on the server. */
++export async function loader({params}: {params: {orderId: string}}) {
++  return $loadOrderReceipt(params.orderId)
++}
++
++/** The receipt page of one order. */
++export function ReceiptPage({receipt}: {receipt: Awaited<ReturnType<typeof loader>>}) {
++  return (
++    <section>
++      <h1>Order {receipt.id}</h1>
++      <p>
++        Placed {receipt.placedToday ? 'today' : `on ${receipt.placedOn}`}, total {(receipt.totalCents / 100).toFixed(2)}
++      </p>
++    </section>
++  )
++}

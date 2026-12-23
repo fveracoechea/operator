@@ -1,0 +1,12 @@
+diff --git a/src/routes/invoice-reminder.tsx b/src/routes/invoice-reminder.tsx
+new file mode 100644
+index 0000000..c7f4355
+--- /dev/null
++++ b/src/routes/invoice-reminder.tsx
+@@ -0,0 +1,6 @@
++import {Invoices} from '../modules/invoices/main'
++
++/** Sends an invoice again from the overdue list. */
++export function ResendButton({invoiceId}: {invoiceId: string}) {
++  return <button onClick={() => Invoices.send(invoiceId)}>Send again</button>
++}

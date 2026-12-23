@@ -4,7 +4,7 @@
 
 ### Minor Changes
 
-- d2a6ae1: Bring the `deep-modules`, `tanstack-tools`, `react-best-practices` and `my-opinions` skills up to the module conventions the jarvis rebuild settled.
+- d2a6ae1: Bring the `deep-modules`, `tanstack-tools`, `react-best-practices` and `my-opinions` skills up to the module conventions the work tooling rebuild settled.
   `deep-modules` gains the `effect.md` and `domain-driven-design.md` topics, and its topics now teach one-parameter functions with named `Input` and `Result` types, private `schemas.ts` and `errors.ts` re-exported from the entry, tagged expected failures, and `src/lib` files that own nothing.
   A feature's groups are now `selectors`, `queryOptions`, `mutationOptions` and `formOptions`, each starting as a file and becoming a folder on its second file, and a read names another feature's write in `meta.staleOn`.
   `tanstack-tools` teaches the feature's form options, a zod or Effect boundary Schema, `mutationKey` on every mutation and `meta.staleOn`.
@@ -45,7 +45,7 @@
 - 1ff44e2: Make a local mutation campaign run its admitted tooling copy when the caller names the repository root through a symbolic link, such as the default macOS temporary directory under `/var`.
   Before this fix, the campaign ran the live checkout's mutation worker inside the admitted snapshot.
   The worker now receives the physical repository root.
-- e577114: Update the `my-opinions` skill with the decisions from the jarvis rebuild on Effect and OpenCode.
+- e577114: Update the `my-opinions` skill with the decisions from the work tooling rebuild on Effect and OpenCode.
   New opinions cover strategic Domain-Driven Design, Effect and CLI conventions, agent workflows, lint configs, one-parameter functions, named input types and rewrite releases.
   Outdated opinions on comments, ADR renumbering, mutation testing, the `$` prefix and Zod-only schemas are replaced.
 
@@ -377,7 +377,7 @@
 
 ### Patch Changes
 
-- 0dd6a8e: Sync the `collections-and-iteration`, `deep-modules` and `react-composition` skills with Jarvis, so every skill from Jarvis matches it file for file, except one Jarvis command line that `bun` leaves out.
+- 0dd6a8e: Sync the `collections-and-iteration`, `deep-modules` and `react-composition` skills with the work tooling, so every skill from the work tooling matches it file for file, except one command line there that `bun` leaves out.
   `react-composition` treats a nullable prop as a mode when null renders other parts than a value, and as a slot when it fills one place.
   `deep-modules` no longer has the `entry-file-lint.md` topic, and `collections-and-iteration` is one `SKILL.md` again.
 
@@ -513,7 +513,7 @@
 
 ### Patch Changes
 
-- acba2b5: Sync the `react-composition` skill with Jarvis.
+- acba2b5: Sync the `react-composition` skill with the work tooling.
   The state machine topic now has one short document search example beside each rule.
   A new rule says that the transition, not the part, refuses an event that the status does not accept.
 - 23b821e: An approval now cleans up the reviewer of a review request.
@@ -529,7 +529,7 @@
   Each pane must be in the controlling checkout or in a folder below it. Operator creates a project workspace only when none is open.
   Operator labels the root tab of a new project workspace with the repository name, and the root tab of each new or reopened worktree with the launch name. Before, these tabs showed only a number.
   The `super-agent` and `worker-agent` skills tell an agent to name its own Herdr tab for its work, in three words when possible and never more than four.
-- acba2b5: Sync the `deep-modules` skill with Jarvis.
+- acba2b5: Sync the `deep-modules` skill with the work tooling.
   A new topic, `errors-as-values.md`, tells a module to return each expected failure as a Result, to fold the Result once at the client boundary, and to match each error tag with no catch-all.
 
 ## 1.0.1
@@ -582,7 +582,7 @@
 
 ### Patch Changes
 
-- befa525: Sync the `react-composition` skill with Jarvis.
+- befa525: Sync the `react-composition` skill with the work tooling.
   A new topic covers a compound whose parts share state with phases, such as closed and open.
   The provider runs the state machine, and the context gives its states and its events to the parts.
   The compound steps now start with the machine when the shared state has phases.
@@ -591,7 +591,7 @@
 
 ### Minor Changes
 
-- 44f008e: Ship the `collections-and-iteration` skill from Jarvis.
+- 44f008e: Ship the `collections-and-iteration` skill from the work tooling.
   It covers how to sort an array you do not own, narrow a map that can miss with one typed `reduce`, index a collection that a loop reads, and walk a collection or an object.
   `operator install` copies it into a project beside the other bundled skills.
 
@@ -602,15 +602,15 @@
   The launch line has the same length for every brief, so it stays inside the 1024-byte terminal input limit of macOS.
   The permissions do not change: `dontAsk`, the same allow list, and no permission prompt.
   The launch identity covers the settings content, so a recovery starts with the same permissions.
-- 44f008e: Sync the `tanstack-tools` skill with Jarvis.
+- 44f008e: Sync the `tanstack-tools` skill with the work tooling.
   A new topic covers how to transform query data with `select`.
   The Start topic tells an agent to render a date in the zone of the viewer, not in a zone that the server pins.
   The charts topic follows TanStack Charts 1.0: a ranked, a categorical, and a tone paint, a neutral for a folded tail, one shared animation object, and an exact version pin.
   The `intent` steps run `list` and `load` through the project's `intent` script when one exists.
-- 44f008e: The `bun` skill now has a `bun test` section from Jarvis.
+- 44f008e: The `bun` skill now has a `bun test` section from the work tooling.
   It tells an agent to run each test file with `--isolate`, to name no path root in the `test` script, to import the code under test after `mock.module`, and to set each mock default again after `jest.resetAllMocks`.
   It also tells an agent to assert the parts of an `Intl` format, and to wait for a removed element without `expect` on a DOM node.
-- 44f008e: The `deep-modules` skill no longer offers `main.client.ts` as an entry file, as in Jarvis.
+- 44f008e: The `deep-modules` skill no longer offers `main.client.ts` as an entry file, as in the work tooling.
   TanStack Start renders every route component on the server, so a module has `main.ts` and, for server-only code, `main.server.ts`.
   The entry-file lint pattern no longer allows `main.client`.
 

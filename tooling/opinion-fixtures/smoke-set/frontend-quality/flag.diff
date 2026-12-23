@@ -1,0 +1,27 @@
+diff --git a/src/modules/catalog/product-list.tsx b/src/modules/catalog/product-list.tsx
+index 053f5e1..4929027 100644
+--- a/src/modules/catalog/product-list.tsx
++++ b/src/modules/catalog/product-list.tsx
+@@ -1,4 +1,4 @@
+-import {useState} from 'react'
++import {useEffect, useState} from 'react'
+ 
+ import type {Product} from './product'
+ import {ProductCard} from './product-card'
+@@ -6,8 +6,14 @@ import {ProductCard} from './product-card'
+ /** The product grid, filtered by the name the shopper types. */
+ export function ProductList({products}: {products: Product[]}) {
+   const [query, setQuery] = useState('')
+-  const visible = products.filter(product =>
+-    product.name.toLowerCase().includes(query.trim().toLowerCase())
++  const [visible, setVisible] = useState(products)
++  useEffect(
++    function filterProducts() {
++      setVisible(
++        products.filter(product => product.name.toLowerCase().includes(query.trim().toLowerCase()))
++      )
++    },
++    [products, query]
+   )
+   return (
+     <section>

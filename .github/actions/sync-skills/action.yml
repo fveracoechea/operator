@@ -1,0 +1,132 @@
+name: Sync operator skills
+description: Copy the operator agent skills into this repo and open a pull request. Pure bash, so it installs nothing.
+
+inputs:
+  agents:
+    description: 'Agents to write skills for, comma separated. claude-code writes .claude/skills/, opencode writes .agents/skills/.'
+    default: claude-code,opencode
+  branch:
+    description: 'Branch the action force-pushes. It is disposable, and is regenerated from the current operator tip on every run.'
+    default: chore/operator-skills
+  labels:
+    description: 'Labels for the pull request, comma separated. Empty by default, because gh pr create fails on a label this repo has not created.'
+    default: ''
+  reviewers:
+    description: 'Reviewers for the pull request, comma separated. Empty by default.'
+    default: ''
+  skip:
+    description: 'Skill names this run neither copies nor removes, comma separated. For a repo that owns its own copy of a skill operator also publishes.'
+    default: ''
+  token:
+    description: 'GitHub App installation token that pushes the branch and opens the pull request. Required, and deliberately not defaulted to github.token: a pull request that GITHUB_TOKEN opens triggers no `pull_request` workflow, leaving it with no checks to merge on. Mint it with actions/create-github-app-token.'
+    required: true
+
+outputs:
+  changed:
+    description: 'true when the copy changed a file. false means the run was silent and opened nothing.'
+    value: ${{ steps.sync.outputs.changed }}
+  added:
+    description: 'Names of the skills this run added, comma separated.'
+    value: ${{ steps.sync.outputs.added }}
+  updated:
+    description: 'Names of the skills this run overwrote with different bytes, comma separated.'
+    value: ${{ steps.sync.outputs.updated }}
+  removed:
+    description: 'Names of the managed skills this run deleted, because operator no longer publishes them.'
+    value: ${{ steps.sync.outputs.removed }}
+
+runs:
+  using: composite
+  steps:
+    - id: sync
+      shell: bash
+      env:
+        # Where the skills come from. The runner downloads the whole operator repo
+        # tarball for a remote composite action and unpacks it beside this file,
+        # so the tree is already on disk with no credential and no checkout step
+        # in the subscriber (#31).
+        #
+        # This resolves `skills/` by walking up out of
+        # `.github/actions/sync-skills/`, so it leans on operator repo layout
+        # rather than on a documented contract. That is sound because both ends
+        # are one repo and one commit: a move of `skills/` changes this line in
+        # the same pull request that moves it, and no subscriber can ever see
+        # half of that move. The script fails loudly if the path holds no
+        # SKILL.md, so a break is a red run and never a silent empty sync.
+        SOURCE_DIR: ${{ github.action_path }}/../../../skills
+        AGENTS: ${{ inputs.agents }}
+        SKIP: ${{ inputs.skip }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: bash "$ACTION_PATH/sync.sh" "$SOURCE_DIR" "$GITHUB_WORKSPACE" "$AGENTS" "$SKIP" >>"$GITHUB_OUTPUT"
+
+    # Silent when nothing changed. A weekly cron on a quiet week must open
+    # nothing, or subscribers learn to ignore the pull request (#23).
+    - if: steps.sync.outputs.changed == 'true'
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        BRANCH: ${{ inputs.branch }}
+        LABELS: ${{ inputs.labels }}
+        REVIEWERS: ${{ inputs.reviewers }}
+        DIRS: ${{ steps.sync.outputs.dirs }}
+        ADDED: ${{ steps.sync.outputs.added }}
+        UPDATED: ${{ steps.sync.outputs.updated }}
+        REMOVED: ${{ steps.sync.outputs.removed }}
+        OPERATOR_REF: ${{ github.action_ref }}
+      run: |
+        set -euo pipefail
+        title='chore(skills): sync agent skills from operator'
+        ref="${OPERATOR_REF:-main}"
+
+        # A composite action does not enforce `required`, so an omitted token
+        # arrives as an empty string and would otherwise fail later, deep in a
+        # gh error that never names the input.
+        if [ -z "${GH_TOKEN:-}" ]; then
+          echo '::error::sync-skills needs a `token` from an actions/create-github-app-token step. GITHUB_TOKEN cannot open the pull request in this org.'
+          exit 1
+        fi
+
+        # The push carries the app token while the commit is authored by
+        # github-actions[bot], and that mismatch is fine: the branch pushes
+        # cleanly, only the author shown on the commit is the generic bot. If a
+        # repo ever puts an attribution ruleset on this branch, the fix is to
+        # take the app slug as an input and commit as `<slug>[bot]` instead.
+        git config user.name 'github-actions[bot]'
+        git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+        # -B, because the branch is disposable and is always regenerated from
+        # the current operator tip rather than accumulating commits.
+        git checkout -B "$BRANCH"
+        # shellcheck disable=SC2086 -- DIRS is a space separated path list.
+        git add -A -- $DIRS
+
+        if git diff --cached --quiet; then
+          echo "::warning::The skills changed on disk but git sees nothing. Are $DIRS ignored in this repo?"
+          exit 0
+        fi
+
+        body="$(mktemp)"
+        {
+          printf 'The operator `sync-skills` action copied the team skills into this repo.\n\n'
+          if [ -n "$ADDED" ]; then printf '**Added:** %s\n\n' "$ADDED"; fi
+          if [ -n "$UPDATED" ]; then printf '**Updated:** %s\n\n' "$UPDATED"; fi
+          if [ -n "$REMOVED" ]; then printf '**Removed:** %s\n\n' "$REMOVED"; fi
+          printf 'Copied from [fveracoechea/operator@%s](https://github.com/fveracoechea/operator/tree/%s).\n\n' "$ref" "$ref"
+          printf 'These files are generated copies, and the next run replaces them.\n'
+          printf 'A change to a skill belongs in operator, not here.\n'
+        } >"$body"
+
+        git commit -m "$title"
+        git push --force origin "HEAD:refs/heads/$BRANCH"
+
+        number="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')"
+        if [ -n "$number" ]; then
+          gh pr edit "$number" --title "$title" --body-file "$body"
+          exit 0
+        fi
+
+        args=(--head "$BRANCH" --title "$title" --body-file "$body")
+        for label in ${LABELS//,/ }; do args+=(--label "$label"); done
+        for reviewer in ${REVIEWERS//,/ }; do args+=(--reviewer "$reviewer"); done
+        gh pr create "${args[@]}"

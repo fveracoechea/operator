@@ -1,0 +1,410 @@
+diff --git a/package.json b/package.json
+new file mode 100644
+index 0000000..a8f1c14
+--- /dev/null
++++ b/package.json
+@@ -0,0 +1,10 @@
++{
++  "name": "shop",
++  "private": true,
++  "type": "module",
++  "dependencies": {
++    "@tanstack/react-query": "^5.59.0",
++    "@tanstack/react-router": "^1.82.0",
++    "react": "^19.0.0"
++  }
++}
+diff --git a/src/lib/http.ts b/src/lib/http.ts
+new file mode 100644
+index 0000000..02547b8
+--- /dev/null
++++ b/src/lib/http.ts
+@@ -0,0 +1,13 @@
++/** The HTTP client for the shop API. */
++export const http = {
++  async get<T>(path: string): Promise<T> {
++    const response = await fetch(`/api${path}`)
++    if (!response.ok) throw new Error(`GET ${path} failed with ${response.status}`)
++    return (await response.json()) as T
++  },
++  async send<T>(method: 'POST' | 'PUT' | 'PATCH', path: string, body: unknown): Promise<T> {
++    const response = await fetch(`/api${path}`, {method, body: JSON.stringify(body)})
++    if (!response.ok) throw new Error(`${method} ${path} failed with ${response.status}`)
++    return (await response.json()) as T
++  },
++}
+diff --git a/src/lib/spinner.tsx b/src/lib/spinner.tsx
+new file mode 100644
+index 0000000..862d4e2
+--- /dev/null
++++ b/src/lib/spinner.tsx
+@@ -0,0 +1,4 @@
++/** A small spinner for a control that is busy. */
++export function Spinner() {
++  return <span role="status" aria-label="Busy" className="inline-block size-4 motion-safe:animate-spin rounded-full border-2 border-current border-t-transparent" />
++}
+diff --git a/src/modules/orders/main.ts b/src/modules/orders/main.ts
+new file mode 100644
+index 0000000..61ee23a
+--- /dev/null
++++ b/src/modules/orders/main.ts
+@@ -0,0 +1,9 @@
++import {OrdersList} from './orders-list'
++import {OrdersSkeleton} from './orders-skeleton'
++import {OrdersViewProvider} from './orders-view'
++import {StatusTabs} from './status-tabs'
++
++export {orderStatuses, type Order, type OrderStatus} from './order'
++
++/** The orders of the shop, by status, with a way to ship each paid one. */
++export const Orders = {View: OrdersViewProvider, Tabs: StatusTabs, List: OrdersList, Skeleton: OrdersSkeleton}
+diff --git a/src/modules/orders/order-mutations.ts b/src/modules/orders/order-mutations.ts
+new file mode 100644
+index 0000000..2526392
+--- /dev/null
++++ b/src/modules/orders/order-mutations.ts
+@@ -0,0 +1,19 @@
++import {useMutation, useQueryClient} from '@tanstack/react-query'
++
++import {http} from '../../lib/http'
++import {orderKeys} from './order-queries'
++
++/** Marks a paid order as shipped. */
++export async function shipOrder(input: {orderId: string}) {
++  const {orderId} = input
++  await http.send('POST', `/orders/${orderId}/ship`, {})
++}
++
++/** Ships an order, then refreshes every order list. */
++export function useShipOrder() {
++  const queryClient = useQueryClient()
++  return useMutation({
++    mutationFn: shipOrder,
++    onSuccess: () => queryClient.invalidateQueries({queryKey: orderKeys.all}),
++  })
++}
+diff --git a/src/modules/orders/order-queries.ts b/src/modules/orders/order-queries.ts
+new file mode 100644
+index 0000000..cc39504
+--- /dev/null
++++ b/src/modules/orders/order-queries.ts
+@@ -0,0 +1,19 @@
++import {queryOptions} from '@tanstack/react-query'
++
++import type {Order, OrderStatus} from './order'
++
++import {http} from '../../lib/http'
++import {selectNewestFirst} from './order-selectors'
++
++/** The query key that every order list starts with. */
++export const orderKeys = {all: ['orders'] as const}
++
++/** The orders with one status, newest first. */
++export function ordersQuery(input: {status: OrderStatus}) {
++  const {status} = input
++  return queryOptions({
++    queryKey: [...orderKeys.all, {status}],
++    queryFn: () => http.get<Order[]>(`/orders?status=${status}`),
++    select: selectNewestFirst,
++  })
++}
+diff --git a/src/modules/orders/order-selectors.test.ts b/src/modules/orders/order-selectors.test.ts
+new file mode 100644
+index 0000000..136e45d
+--- /dev/null
++++ b/src/modules/orders/order-selectors.test.ts
+@@ -0,0 +1,9 @@
++import {expect, test} from 'vitest'
++
++import {selectNewestFirst} from './order-selectors'
++
++test('puts the newest order first', () => {
++  const older = {id: 'o1', customer: 'Ada', status: 'open', totalCents: 100, placedAt: '2026-10-01'} as const
++  const newer = {...older, id: 'o2', placedAt: '2026-10-02'}
++  expect(selectNewestFirst([older, newer]).map(order => order.id)).toEqual(['o2', 'o1'])
++})
+diff --git a/src/modules/orders/order-selectors.ts b/src/modules/orders/order-selectors.ts
+new file mode 100644
+index 0000000..002dab3
+--- /dev/null
++++ b/src/modules/orders/order-selectors.ts
+@@ -0,0 +1,6 @@
++import type {Order} from './order'
++
++/** The orders, newest first. */
++export function selectNewestFirst(orders: Order[]) {
++  return orders.toSorted((a, b) => b.placedAt.localeCompare(a.placedAt))
++}
+diff --git a/src/modules/orders/order.ts b/src/modules/orders/order.ts
+new file mode 100644
+index 0000000..e4d9d9c
+--- /dev/null
++++ b/src/modules/orders/order.ts
+@@ -0,0 +1,14 @@
++/** Every status an order can have, in the order of the tabs. */
++export const orderStatuses = ['open', 'paid', 'shipped'] as const
++
++/** The status of an order. */
++export type OrderStatus = (typeof orderStatuses)[number]
++
++/** An order as the shop API returns it. */
++export interface Order {
++  id: string
++  customer: string
++  status: OrderStatus
++  totalCents: number
++  placedAt: string
++}
+diff --git a/src/modules/orders/orders-list.tsx b/src/modules/orders/orders-list.tsx
+new file mode 100644
+index 0000000..aec28ec
+--- /dev/null
++++ b/src/modules/orders/orders-list.tsx
+@@ -0,0 +1,36 @@
++import {Link} from '@tanstack/react-router'
++
++import type {Order} from './order'
++
++import {useShipOrder} from './order-mutations'
++import {useOrdersView} from './orders-view'
++
++function OrderRow({order, selected}: {order: Order; selected: boolean}) {
++  const ship = useShipOrder()
++  return (
++    <li aria-current={selected ? 'true' : undefined} className="flex h-10 items-center gap-4">
++      <Link to="/orders" search={prev => ({...prev, selected: order.id})} className="w-24">
++        {order.id}
++      </Link>
++      <span className="w-40">{order.customer}</span>
++      <span className="w-16 text-right">{(order.totalCents / 100).toFixed(2)}</span>
++      {order.status === 'paid' && (
++        <button disabled={ship.isPending} onClick={() => ship.mutate({orderId: order.id})} className="w-20">
++          {ship.isPending ? 'Shipping' : 'Ship'}
++        </button>
++      )}
++    </li>
++  )
++}
++
++/** The orders of the current tab; old rows stay dimmed while a new tab loads. */
++export function OrdersList() {
++  const {orders, selected, stale} = useOrdersView()
++  return (
++    <ul aria-busy={stale} className={stale ? 'opacity-50' : undefined}>
++      {orders.map(order => (
++        <OrderRow key={order.id} order={order} selected={order.id === selected?.id} />
++      ))}
++    </ul>
++  )
++}
+diff --git a/src/modules/orders/orders-skeleton.tsx b/src/modules/orders/orders-skeleton.tsx
+new file mode 100644
+index 0000000..3ead2ed
+--- /dev/null
++++ b/src/modules/orders/orders-skeleton.tsx
+@@ -0,0 +1,23 @@
++import {orderStatuses} from './order'
++
++/** The tabs and rows of the orders list, before the orders land. */
++export function OrdersSkeleton() {
++  return (
++    <div aria-hidden>
++      <div className="flex gap-2">
++        {orderStatuses.map(tab => (
++          <span key={tab} className="h-8 w-20 rounded bg-gray-200" />
++        ))}
++      </div>
++      <ul>
++        {[1, 2, 3, 4, 5].map(row => (
++          <li key={row} className="flex h-10 items-center gap-4">
++            <span className="h-4 w-24 rounded bg-gray-200" />
++            <span className="h-4 w-40 rounded bg-gray-200" />
++            <span className="h-4 w-16 rounded bg-gray-200" />
++          </li>
++        ))}
++      </ul>
++    </div>
++  )
++}
+diff --git a/src/modules/orders/orders-view.tsx b/src/modules/orders/orders-view.tsx
+new file mode 100644
+index 0000000..f5a7cbb
+--- /dev/null
++++ b/src/modules/orders/orders-view.tsx
+@@ -0,0 +1,43 @@
++import {useSuspenseQuery} from '@tanstack/react-query'
++import {useSearch} from '@tanstack/react-router'
++import {createContext, use, useDeferredValue, type ReactNode} from 'react'
++
++import type {Order, OrderStatus} from './order'
++
++import {ordersQuery} from './order-queries'
++
++interface OrdersView {
++  status: OrderStatus
++  orders: Order[]
++  selected: Order | undefined
++  stale: boolean
++  statusLink: typeof statusLink
++}
++
++const OrdersViewContext = createContext<OrdersView | null>(null)
++
++/** The link options that show the orders with one status. */
++function statusLink(status: OrderStatus) {
++  return {to: '/orders', search: {status}} as const
++}
++
++/** Gives the orders page its list, its selected order and its links, from the URL and the query cache. */
++export function OrdersViewProvider({children}: {children: ReactNode}) {
++  const search = useSearch({from: '/orders'})
++  const shown = useDeferredValue(search)
++  const {data: orders} = useSuspenseQuery(ordersQuery({status: shown.status}))
++  const selected = orders.find(order => order.id === search.selected)
++  const stale = shown.status !== search.status
++  return (
++    <OrdersViewContext value={{status: search.status, orders, selected, stale, statusLink}}>
++      {children}
++    </OrdersViewContext>
++  )
++}
++
++/** The orders view of the nearest provider. */
++export function useOrdersView() {
++  const view = use(OrdersViewContext)
++  if (!view) throw new Error('useOrdersView needs an OrdersViewProvider')
++  return view
++}
+diff --git a/src/modules/orders/status-tabs.tsx b/src/modules/orders/status-tabs.tsx
+new file mode 100644
+index 0000000..9b15758
+--- /dev/null
++++ b/src/modules/orders/status-tabs.tsx
+@@ -0,0 +1,18 @@
++import {Link} from '@tanstack/react-router'
++
++import {orderStatuses} from './order'
++import {useOrdersView} from './orders-view'
++
++/** One tab for each order status. */
++export function StatusTabs() {
++  const {status, statusLink} = useOrdersView()
++  return (
++    <nav className="flex gap-2">
++      {orderStatuses.map(tab => (
++        <Link key={tab} {...statusLink(tab)} aria-current={tab === status ? 'page' : undefined} className="h-8 w-20 capitalize">
++          {tab}
++        </Link>
++      ))}
++    </nav>
++  )
++}
+diff --git a/src/modules/reports/daily-totals-query.ts b/src/modules/reports/daily-totals-query.ts
+new file mode 100644
+index 0000000..f3e3bad
+--- /dev/null
++++ b/src/modules/reports/daily-totals-query.ts
+@@ -0,0 +1,20 @@
++import {queryOptions} from '@tanstack/react-query'
++
++import {http} from '../../lib/http'
++
++/** The totals of one day, as the shop API returns them. */
++export interface DailyTotals {
++  day: string
++  orders: number
++  revenueCents: number
++}
++
++/** Yesterday's totals, which the server computes once a night. */
++export function dailyTotalsQuery() {
++  return queryOptions({
++    queryKey: ['daily-totals'],
++    queryFn: () => http.get<DailyTotals>('/reports/daily'),
++    staleTime: 60 * 60 * 1000,
++    refetchOnWindowFocus: true,
++  })
++}
+diff --git a/src/modules/reports/daily-totals.tsx b/src/modules/reports/daily-totals.tsx
+new file mode 100644
+index 0000000..420272e
+--- /dev/null
++++ b/src/modules/reports/daily-totals.tsx
+@@ -0,0 +1,28 @@
++import {useSuspenseQuery} from '@tanstack/react-query'
++
++import {dailyTotalsQuery} from './daily-totals-query'
++
++/** Yesterday's order count and revenue. */
++export function DailyTotalsCard() {
++  const {data: totals} = useSuspenseQuery(dailyTotalsQuery())
++  return (
++    <dl className="grid h-20 grid-cols-2 gap-4">
++      <dt>Orders on {totals.day}</dt>
++      <dd>{totals.orders}</dd>
++      <dt>Revenue</dt>
++      <dd>{(totals.revenueCents / 100).toFixed(2)}</dd>
++    </dl>
++  )
++}
++
++/** The totals card, before the totals land. */
++export function DailyTotalsSkeleton() {
++  return (
++    <div aria-hidden className="grid h-20 grid-cols-2 gap-4">
++      <span className="h-4 w-32 rounded bg-gray-200" />
++      <span className="h-4 w-12 rounded bg-gray-200" />
++      <span className="h-4 w-32 rounded bg-gray-200" />
++      <span className="h-4 w-20 rounded bg-gray-200" />
++    </div>
++  )
++}
+diff --git a/src/modules/reports/main.ts b/src/modules/reports/main.ts
+new file mode 100644
+index 0000000..e8937e1
+--- /dev/null
++++ b/src/modules/reports/main.ts
+@@ -0,0 +1,4 @@
++import {DailyTotalsCard, DailyTotalsSkeleton} from './daily-totals'
++
++/** The shop's reports. */
++export const Reports = {DailyTotals: DailyTotalsCard, DailyTotalsSkeleton}
+diff --git a/src/routes/orders.tsx b/src/routes/orders.tsx
+new file mode 100644
+index 0000000..9810f55
+--- /dev/null
++++ b/src/routes/orders.tsx
+@@ -0,0 +1,33 @@
++import {createFileRoute} from '@tanstack/react-router'
++import {Suspense} from 'react'
++
++import {Orders, orderStatuses} from '../modules/orders/main'
++import {Reports} from '../modules/reports/main'
++
++/** Reads the status tab and the selected order from the URL. */
++function validateSearch(search: Record<string, unknown>) {
++  return {
++    status: orderStatuses.find(status => status === search.status) ?? 'open',
++    selected: typeof search.selected === 'string' ? search.selected : undefined,
++  }
++}
++
++/** The orders page: yesterday's totals, then the orders by status. */
++function OrdersPage() {
++  return (
++    <main>
++      <Suspense fallback={<Reports.DailyTotalsSkeleton />}>
++        <Reports.DailyTotals />
++      </Suspense>
++      <Suspense fallback={<Orders.Skeleton />}>
++        <Orders.View>
++          <Orders.Tabs />
++          <Orders.List />
++        </Orders.View>
++      </Suspense>
++    </main>
++  )
++}
++
++/** The orders route. */
++export const Route = createFileRoute('/orders')({validateSearch, component: OrdersPage})

@@ -1,0 +1,73 @@
+name: Agent review post
+description: Decide whether an agent review round posts, refuse a round whose pull request changed its round workflow, and build the input the post job runs the code-review Workflow with. Called only by the agent-review-post.yml reusable workflow.
+
+inputs:
+  github-token:
+    description: 'The App token, which posts a refusal. Deliberately not defaulted.'
+    required: true
+  bot-login:
+    description: 'The login the App posts as. The round must have planned as it.'
+    required: true
+  pr-number:
+    description: 'The pull request, from the workflow_run event, never from an artifact.'
+    required: true
+  head-sha:
+    description: 'The commit the round reviewed, from the workflow_run event.'
+    required: true
+  base-sha:
+    description: "The pull request's base commit when the round ran, from the workflow_run event."
+    required: true
+  default-branch:
+    description: "The repository's default branch, which the round workflow is compared with."
+    required: true
+  round-workflow:
+    description: "The round workflow's file, from the workflow_run event."
+    required: true
+  round-run-id:
+    description: 'The round run, from the workflow_run event, which names the Round.'
+    required: true
+  round-attempt:
+    description: "The round run's attempt, from the workflow_run event, which a re-run of its failed jobs raises."
+    required: true
+  approval:
+    description: "'true' when the round may approve: the AGENT_REVIEW_APPROVAL variable is on and this run is on the default branch."
+    required: true
+  review-team:
+    description: 'The slug of the team a pull request that needs a person asks. Empty asks no team.'
+    required: false
+    default: ''
+  plan-dir:
+    description: "The folder of the plan job's artifact, with input.json and operator-version. A missing folder means no round ran."
+    required: true
+
+outputs:
+  run:
+    description: "'true' when the round posts."
+    value: ${{ steps.publish.outputs.run }}
+  input:
+    description: 'The code-review input the post job runs with.'
+    value: ${{ steps.publish.outputs.input }}
+  version:
+    description: 'The operator release the round recorded, which the post job installs from JSR.'
+    value: ${{ steps.publish.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - id: publish
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        BOT_LOGIN: ${{ inputs.bot-login }}
+        PR_NUMBER: ${{ inputs.pr-number }}
+        HEAD_SHA: ${{ inputs.head-sha }}
+        BASE_SHA: ${{ inputs.base-sha }}
+        DEFAULT_BRANCH: ${{ inputs.default-branch }}
+        ROUND_WORKFLOW: ${{ inputs.round-workflow }}
+        ROUND_RUN_ID: ${{ inputs.round-run-id }}
+        ROUND_ATTEMPT: ${{ inputs.round-attempt }}
+        APPROVAL: ${{ inputs.approval }}
+        REVIEW_TEAM: ${{ inputs.review-team }}
+        TEAM_OWNER: ${{ github.repository_owner }}
+        PLAN_DIR: ${{ inputs.plan-dir }}
+      run: bash "$GITHUB_ACTION_PATH/publish.sh"
