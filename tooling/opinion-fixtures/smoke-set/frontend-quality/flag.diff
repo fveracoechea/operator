@@ -1,27 +1,26 @@
 diff --git a/src/modules/catalog/product-list.tsx b/src/modules/catalog/product-list.tsx
-index 053f5e1..4929027 100644
+index 053f5e1..009eb01 100644
 --- a/src/modules/catalog/product-list.tsx
 +++ b/src/modules/catalog/product-list.tsx
-@@ -1,4 +1,4 @@
+@@ -1,3 +1,4 @@
 -import {useState} from 'react'
 +import {useEffect, useState} from 'react'
  
++import {Cart} from '../cart/main'
  import type {Product} from './product'
- import {ProductCard} from './product-card'
-@@ -6,8 +6,14 @@ import {ProductCard} from './product-card'
- /** The product grid, filtered by the name the shopper types. */
- export function ProductList({products}: {products: Product[]}) {
+@@ -8,2 +9,9 @@ export function ProductList({products}: {products: Product[]}) {
    const [query, setQuery] = useState('')
--  const visible = products.filter(product =>
--    product.name.toLowerCase().includes(query.trim().toLowerCase())
-+  const [visible, setVisible] = useState(products)
++  const [productsToAdd, setProductsToAdd] = useState<Product[]>([])
 +  useEffect(
-+    function filterProducts() {
-+      setVisible(
-+        products.filter(product => product.name.toLowerCase().includes(query.trim().toLowerCase()))
-+      )
++    function addSearchResultsToCart() {
++      productsToAdd.forEach(Cart.add)
 +    },
-+    [products, query]
-   )
-   return (
-     <section>
++    [productsToAdd]
++  )
+   const visible = products.filter(product =>
+@@ -19,2 +27,5 @@ export function ProductList({products}: {products: Product[]}) {
+       />
++      <button type="button" onClick={() => setProductsToAdd([...visible])}>
++        Add results to cart
++      </button>
+       <ul>
