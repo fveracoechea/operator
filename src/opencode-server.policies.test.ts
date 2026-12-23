@@ -159,12 +159,18 @@ describe('the ADR grant', () => {
       effect: Effect.gen(function* () {
         const {calls} = yield* served({skills: ['adr']})
         const granted = yield* calls([
+          write('docs/adr/0098-before.md'),
           skill('adr'),
           write('docs/adr/0099-new.md'),
           shell('npm install'),
         ])
         const sibling = yield* calls([write('docs/adr/0100-other.md')])
-        expect(verdicts(granted.outcomes)).toEqual(['ran', 'ran', 'failed'])
+        expect(verdicts(granted.outcomes)).toEqual([
+          'failed',
+          'ran',
+          'ran',
+          'failed',
+        ])
         expect(reasons(granted.outcomes)).toContain(NPM_DENIAL)
         expect(verdicts(sibling.outcomes)).toEqual(['failed'])
         expect(reasons(sibling.outcomes)).toContain(ADR_DENIAL)

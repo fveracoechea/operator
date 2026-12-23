@@ -326,6 +326,23 @@ describe.skipIf(!opencode)(
     afterAll(() => unpack(tarball), TIMEOUT)
 
     test(
+      'the direct ADR critic can invoke the installed adr skill',
+      async () => {
+        const path = '.agents/skills/adr/SKILL.md'
+        const results = await session({
+          tarball,
+          agent: 'adr-critic',
+          calls: [{id: 'load-adr', tool: 'skill', args: {id: 'adr'}}],
+          files: {...SEED, [path]: await Bun.file(join(repo, path)).text()},
+        })
+        expect(results.get('load-adr')).toContain(
+          'The test for every sentence is the'
+        )
+      },
+      TIMEOUT
+    )
+
+    test(
       'the parity table: each row in one session',
       async () => {
         const decided = await pluginDecisions(

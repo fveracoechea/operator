@@ -43,7 +43,7 @@ export async function operator(input: OperatorInput): Promise<Ran> {
 export type HookEventName = 'PreToolUse' | 'PostToolUse' | 'SessionEnd'
 
 export interface HookEvent {
-  hook_event_name: HookEventName
+  hook_event_name: HookEventName | 'PostToolUseFailure'
   session_id: string
   tool_name?: string
   tool_input?: Record<string, string>
