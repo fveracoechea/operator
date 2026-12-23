@@ -1,4 +1,3 @@
-# The hook calls the operator on PATH, so a new release needs no new link.
 id = "operator"
 name = "Operator"
 version = "2.0.0"

@@ -1,5 +1,8 @@
 import {Schema} from 'effect'
 
+/** The one Herdr event this plugin prepares a worktree on. */
+export const CreatedEvent = Schema.Literal('worktree.created')
+
 /** The one field of a `worktree.created` event this plugin reads. */
 export const WorktreeCreated = Schema.Struct({
   data: Schema.Struct({worktree: Schema.Struct({path: Schema.String})}),
