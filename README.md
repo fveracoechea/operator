@@ -71,7 +71,7 @@ Link the skills from `$OPERATOR_PACKAGE/skills/` and the Plugin as [the upgrade 
 
 ### Wire the agents
 
-- **Claude Code.** `operator claude-hooks list` prints each Hook with its `settings.json` fragment. Write `operator claude-hooks <hook>` as the command, in place of the fragment's `bunx @fveracoechea/operator@<version>` launcher, because `bunx` cannot resolve the package from JSR.
+- **Claude Code.** `operator claude-hooks list` prints each Hook with its `settings.json` fragment, which runs `operator claude-hooks <hook>` through the `operator` on your PATH.
 - **OpenCode.** The Plugin file above loads the Policies, the agents and the Workflow tools. Add the `formatter` entry from [docs/opencode-setup.md](docs/opencode-setup.md), because the Plugin does not format.
 - **Herdr.** Run `operator herdr link` once. See [The Herdr plugin](#the-herdr-plugin).
 

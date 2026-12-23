@@ -9,13 +9,7 @@ import {mkdtempSync, symlinkSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 
-import {
-  operator,
-  packageJson,
-  project,
-  repo,
-  runHook,
-} from './fixtures/operator.ts'
+import {operator, project, repo, runHook} from './fixtures/operator.ts'
 
 const EDIT_TOOLS = 'Write|Edit|MultiEdit|NotebookEdit'
 
@@ -233,8 +227,8 @@ describe('claude-hooks list', () => {
     for (const {summary} of blocks) expect(summary).toMatch(/^ {2}\S/)
   })
 
-  test("each fragment is valid settings that runs the published bin's Hook at this version", async () => {
-    const launcher = `bunx @fveracoechea/operator@${packageJson.version}`
+  test('each fragment is valid settings that runs its Hook through the operator on PATH', async () => {
+    const launcher = 'operator'
     for (const [index, {name, settings}] of (await listed()).entries()) {
       const expected = HOOKS[index]
       const hooks: Record<string, unknown[]> = {}
@@ -260,7 +254,7 @@ describe('claude-hooks list', () => {
           entry.hooks.map(hook => hook.command)
         )
       )
-      const args = command.split(' ').slice(2)
+      const args = command.split(' ').slice(1)
       // oxlint-disable-next-line no-await-in-loop -- one Hook at a time keeps a failure readable
       const ran = await operator({
         args,

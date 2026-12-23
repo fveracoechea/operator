@@ -131,8 +131,7 @@ List each Hook with the `settings.json` fragment that wires it:
 operator claude-hooks list
 ```
 
-Each fragment runs `bunx @fveracoechea/operator@4.0.0 claude-hooks <hook>`.
-`bunx` resolves that name only from a registry that serves `@fveracoechea/operator` under it, and JSR does not, so write `operator claude-hooks <hook>` in place of the `bunx` launcher.
+Each fragment runs `operator claude-hooks <hook>` through the `operator` on your PATH, the one step 2 installs.
 Add the fragments you want to `~/.claude/settings.json`, or to `programs.claude-code.settings.hooks` on Nix.
 
 ## 5. Replace the OpenCode plugin and add the formatter

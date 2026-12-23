@@ -9,7 +9,7 @@ operator claude-hooks list
 ```
 
 `list` prints each Hook with the `settings.json` fragment that wires it.
-The fragment pins the running version, `bunx @fveracoechea/operator@<version>`, because an unpinned `bunx` re-checks the registry once a day and exits 1 offline when its cache is stale.
+The fragment runs `operator claude-hooks <hook>` through the `operator` on PATH, which the Nix package and the JSR launcher provide, since JSR's package has no `bin` for `bunx` to run.
 
 ## Hooks
 

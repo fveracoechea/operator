@@ -1,6 +1,6 @@
 import {describe, expect, test} from 'bun:test'
 
-import {manifest, operator} from './operator.ts'
+import {operator} from './operator.ts'
 
 const HOOKS = [
   'block-prettier',
@@ -33,8 +33,7 @@ function entries(stdout: string) {
 }
 
 describe('operator claude-hooks', () => {
-  test('list prints each Hook in order, with a fragment that runs it through the published package', async () => {
-    const {version} = await manifest()
+  test('list prints each Hook in order, with a fragment that runs it through the operator on PATH', async () => {
     const run = await operator(['claude-hooks', 'list'])
     expect(run.code).toBe(0)
     const listed = entries(run.stdout)
@@ -48,7 +47,7 @@ describe('operator claude-hooks', () => {
       for (const command of commands)
         expect(command).toEqual({
           type: 'command',
-          command: `bunx @fveracoechea/operator@${version} claude-hooks ${name}`,
+          command: `operator claude-hooks ${name}`,
         })
     }
   })

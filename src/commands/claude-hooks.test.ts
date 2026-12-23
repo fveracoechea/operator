@@ -7,7 +7,6 @@ import {TestConsole} from 'effect/testing'
 
 import {run, stdout} from '../fixtures/check-command.ts'
 import {EffectTest} from '../lib/effect-test.ts'
-import {PackageRoot} from '../lib/package-root.ts'
 import {Decision, Hook, HookOutput} from '../modules/hook/main.ts'
 import {claudeHooks} from './claude-hooks.ts'
 
@@ -60,12 +59,11 @@ const exitCode = Effect.fn('ClaudeHooksCommandTest.exitCode')(function* (
 })
 
 describe('operator claude-hooks list', () => {
-  test('prints each Hook in order, with the settings.json fragment that runs it through the pinned package', async () =>
+  test('prints each Hook in order, with the settings.json fragment that runs it through the operator on PATH', async () =>
     EffectTest.run({
       layer: withStdin(''),
       effect: Effect.gen(function* () {
-        const version = yield* PackageRoot.version
-        const launcher = `bunx @fveracoechea/operator@${version} claude-hooks`
+        const launcher = 'operator claude-hooks'
         yield* operator(['list'])
         const text = yield* stdout()
         expect(text).toBe(

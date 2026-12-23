@@ -3,7 +3,6 @@ import type {HookDefinition} from '../modules/hook/main.ts'
 import {Console, Effect, Option, Schema, Stdio, Stream} from 'effect'
 import {Argument, Command} from 'effect/cli'
 
-import {PackageRoot} from '../lib/package-root.ts'
 import {Hook} from '../modules/hook/main.ts'
 
 /** A group with no matcher drops the key, since `JSON.stringify` omits it. */
@@ -19,18 +18,12 @@ const encodeFragment = Schema.encodeEffect(
   Schema.fromJsonString(Schema.Unknown, {space: 2})
 )
 
-interface FragmentInput {
-  readonly hook: HookDefinition<unknown, unknown>
-  readonly launcher: string
-}
-
 /** The `settings.json` fragment that wires one Hook in a Consumer Project. */
-function fragment(input: FragmentInput) {
-  const {hook, launcher} = input
+function fragment(hook: HookDefinition<unknown, unknown>) {
   const hooks = [
     {
       type: 'command' as const,
-      command: `${launcher} claude-hooks ${hook.name}`,
+      command: `operator claude-hooks ${hook.name}`,
     },
   ]
   const events: Record<string, Group[]> = {}
@@ -59,10 +52,8 @@ export function claudeHooks<R>(input: ClaudeHooksInput<R>) {
   const {hooks} = input
 
   const list = Effect.gen(function* () {
-    const version = yield* PackageRoot.version
-    const launcher = `bunx @fveracoechea/operator@${version}`
     for (const hook of hooks) {
-      const text = yield* fragment({hook, launcher})
+      const text = yield* fragment(hook)
       yield* Console.log(`${hook.name}\n  ${hook.summary}`)
       yield* Console.log(`${text}\n`)
     }
