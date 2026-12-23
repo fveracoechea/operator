@@ -1,6 +1,6 @@
 {
   "name": "@fveracoechea/operator",
-  "version": "5.0.1",
+  "version": "5.0.2",
   "description": "Personal agent tooling: OpenCode Workflows, Domain-specific Agents, Policies, skills and the deep-module Oxlint rules",
   "private": false,
   "type": "module",
@@ -48,6 +48,7 @@
     "codeStyle": {
       "ignore": [
         "add-screenshots",
+        "operator-init",
         "react-best-practices",
         "react-composition",
         "tanstack-tools"

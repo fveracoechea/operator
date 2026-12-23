@@ -31,7 +31,7 @@ export interface RunnerExemption {
  * A skill whose subject is one runtime names it on every line, so the check
  * would fail it for doing its job.
  */
-const RUNNER_SUBJECT_SKILLS = new Set<string>()
+const RUNNER_SUBJECT_SKILLS = new Set(['operator-init'])
 
 /** A line carrying this token is exempt. */
 export const EXEMPT_MARKER = 'runner-ok'
