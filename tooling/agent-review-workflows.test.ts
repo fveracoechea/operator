@@ -78,7 +78,7 @@ test('no job of the round can write', () => {
   expect(writes).toEqual([])
 })
 
-test('only the post job and the weekly ledger mint an App token, and the post job always mints', () => {
+test('only the post job mints an App token, and it always mints', () => {
   const reviewFiles = [
     '.github/workflows/*review*.yml',
     '.github/actions/*review*/action.yml',
@@ -91,10 +91,7 @@ test('only the post job and the weekly ledger mint an App token, and the post jo
       'actions/create-github-app-token@'
     )
   )
-  expect(minters.sort()).toEqual([
-    '.github/workflows/agent-review-post.yml',
-    '.github/workflows/review-ledger.yml',
-  ])
+  expect(minters).toEqual(['.github/workflows/agent-review-post.yml'])
   expect(mint?.if).toBeUndefined()
 })
 

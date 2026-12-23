@@ -3,12 +3,10 @@ import {expect, test} from 'bun:test'
 
 /**
  * Every `operator/<rule>` id a Consumer Project may name in its oxlint config,
- * as of 2.7.0, less `no-module-factory`, which 3.0.0 retires as an accepted
- * break.
+ * as of 2.7.0, less `no-module-factory`, which 3.0.0 retires, and the three
+ * design system color rules, which 4.0.0 retires, each as an accepted break.
  */
 const RULE_IDS = [
-  'alpha-steps',
-  'badge-variant',
   'disable-reason',
   'env-through-schema',
   'jsdoc-only',
@@ -16,7 +14,6 @@ const RULE_IDS = [
   'named-select',
   'no-client-module-entry',
   'no-dom-expect-in-wait-for',
-  'no-numbered-palette',
   'no-route-import-in-module',
   'no-server-functions-in-ui',
   'no-time-zone',

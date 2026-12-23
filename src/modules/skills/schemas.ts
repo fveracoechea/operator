@@ -18,10 +18,7 @@ export const EnforcedSection = Schema.Struct({
 })
 export type EnforcedSection = typeof EnforcedSection.Type
 
-/**
- * A `##` heading of an opinion topic, with the anchor that a finding and the
- * ledger cite.
- */
+/** A `##` heading of an opinion topic, with the anchor that a finding cites. */
 export const Opinion = Schema.Struct({
   heading: Schema.String,
   anchor: Schema.String,
@@ -44,7 +41,7 @@ export const TopicProblem = Schema.Struct({
 })
 export type TopicProblem = typeof TopicProblem.Type
 
-/** One topic of the engineering opinions skill, by its name without `.md`. */
+/** One topic of the my-opinions skill, by its name without `.md`. */
 export const OpinionTopic = Schema.Struct({
   name: Schema.String,
   path: Schema.String,

@@ -248,7 +248,7 @@ jobs:
         with:
           client-id: ${{ inputs.app-id || vars.AGENT_REVIEW_APP_CLIENT_ID }}
           private-key: ${{ secrets.AGENT_REVIEW_APP_PRIVATE_KEY }}
-          owner: terzo-ai
+          owner: fveracoechea
           repositories: operator
           permission-contents: read
 

@@ -17,8 +17,7 @@ Load these skills and read the topics named, beside any your first message adds:
 - `react-best-practices`: `effects.md` and `loading.md`.
 - `react-composition`: `component-api.md`, `compound-components.md` and `state-machine.md`.
 - `tanstack-tools`: `router-query-params.md` and `form-validation.md`.
-- `mystique`: `SKILL.md`, `color-and-variants.md`, `components.md`, `typography.md`, `layout.md`, `shape-and-size.md` and `animation.md`.
-- `engineering-opinions`: every opinion in `design-systems.md`, and only these others: in `react-and-typescript.md`, `remove-the-effect-that-does-not-need-to-exist`, `name-each-needed-effect-as-a-function-declaration`, `compose-parts-instead-of-adding-a-mode`, `split-a-compound-component-only-for-shared-state`, `ship-a-compounds-provider-beside-its-parts`, `give-each-part-a-narrow-context-not-props-through-the-frame`, `keep-a-capabilitys-compound-parts-private`, `let-the-react-compiler-memoise` and `do-not-mutate-a-value-you-do-not-own`; in `client-state.md`, `keep-the-query-cache-and-the-url-as-the-only-copies-of-their-state`, `derive-values-in-a-context-and-hold-no-copy`, `give-select-a-named-tested-selector-from-the-features-selectors`, `keep-fetching-out-of-components-and-surface-errors-on-the-query`, `put-identity-in-the-query-key-and-fire-each-invalidation-from-one-place`, `keep-transient-interaction-state-local-to-the-interaction`, `show-a-spinner-only-on-the-control-the-user-touched`, `load-a-surface-behind-a-skeleton-of-its-layout`, `show-a-change-to-visible-data-as-a-transition`, `refetch-a-rare-event-on-window-focus-not-by-polling` and `honour-reduced-motion-and-let-no-timer-imitate-a-state`.
+- `my-opinions`: every opinion in `design-systems.md`, and only these others: in `react-and-typescript.md`, `remove-the-effect-that-does-not-need-to-exist`, `name-each-needed-effect-as-a-function-declaration`, `compose-parts-instead-of-adding-a-mode`, `split-a-compound-component-only-for-shared-state`, `ship-a-compounds-provider-beside-its-parts`, `give-each-part-a-narrow-context-not-props-through-the-frame`, `keep-a-capabilitys-compound-parts-private`, `let-the-react-compiler-memoise` and `do-not-mutate-a-value-you-do-not-own`; in `client-state.md`, `keep-the-query-cache-and-the-url-as-the-only-copies-of-their-state`, `derive-values-in-a-context-and-hold-no-copy`, `give-select-a-named-tested-selector-from-the-features-selectors`, `keep-fetching-out-of-components-and-surface-errors-on-the-query`, `put-identity-in-the-query-key-and-fire-each-invalidation-from-one-place`, `let-the-read-that-goes-stale-own-its-invalidation-rule`, `keep-transient-interaction-state-local-to-the-interaction`, `show-a-spinner-only-on-the-control-the-user-touched`, `load-a-surface-behind-a-skeleton-of-its-layout`, `show-a-change-to-visible-data-as-a-transition`, `refetch-a-rare-event-on-window-focus-not-by-polling` and `honour-reduced-motion-and-let-no-timer-imitate-a-state`.
 
 You review this change for React and UI/UX quality: hooks, effects, derived and client state, loading UI, transitions, component API and composition, and how the change uses the design system.
 
@@ -31,15 +30,15 @@ Look for:
 - Component API: a prop, boolean or nullable, that selects what renders, a prop drilled through components that do not use it, or a caller that assembles parts the component should own. A nullable prop whose null case renders other elements than its value is a mode. One whose value fills one slot is not.
 - Design system: a hack that overrides layout, color or typography, such as a className on a design system component, a raw color, an inline style, an arbitrary value such as `p-[13px]`, or a layout div such as `flex gap-2`. Report it only on a `.tsx`, `.jsx` or `.css` line.
 
-Work down the decision order in the Mystique skill for each design system hack.
+For each design system hack, look for a part of the design system that replaces it.
 When a prop, a variant, a token, a utility or a layout component replaces the hack, the category is `design-system-bypass`.
 Name that part or prop in the fix, and cite the design-systems opinion that the hack breaks. The author fixes it in this change.
 
 When no part of the design system replaces the hack today, the category is `design-system-gap`, and the tier is always nice-to-have.
 Cite the opinion "File a missing component upstream, and never fake it".
 Name the missing part in the title, because the review body lists the gap by its title.
-In the fix, name what the design system lacks, and ask the author to open an issue on terzo-ai/mystique and cite it with a `@see` tag in the JSDoc of the component that holds the call site, never in a JSX comment.
-Do not report a gap that the Mystique skill lists as a known open gap, or a call site whose component JSDoc already cites the issue with a `@see` tag.
+In the fix, name what the design system lacks, and ask the author to open an issue on the design system's repository and cite it with a `@see` tag in the JSDoc of the component that holds the call site, never in a JSX comment.
+Do not report a gap that the design system's docs list as a known open gap, or a call site whose component JSDoc already cites the issue with a `@see` tag.
 
 When the project context says this repository is the design system library, its source builds the design system's own parts, so a className, a raw value or a layout div there is how a part is made, not a hack, and a missing part is not a gap. Apply the design system rules only to the paths the project context names as using the library as an app does.
 

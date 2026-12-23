@@ -591,8 +591,6 @@ export default defineConfig({
       // that read strings see its fixtures as violations.
       files: ['src/modules/lint-rules/*.test.ts'],
       rules: {
-        'operator/no-numbered-palette': 'off',
-        'operator/alpha-steps': 'off',
         'no-template-curly-in-string': 'off',
       },
     },

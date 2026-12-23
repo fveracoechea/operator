@@ -10,7 +10,7 @@ function keep(kept: readonly FindingId[]) {
 }
 
 describe('fingerprints', () => {
-  test("match today's poster, so threads and the Review Ledger join across the cutover", async () => {
+  test("match today's poster, so threads join across the cutover", async () => {
     const fingerprinted = await EffectTest.run({
       effect: Review.withFingerprints([
         {file: 'src/cart.ts', line: 20, category: 'edge-case', anchor: code},

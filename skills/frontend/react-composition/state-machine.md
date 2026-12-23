@@ -4,7 +4,7 @@ When the parts of a compound share state with phases, such as closed and open, o
 This topic adds what a machine changes in a compound, so read [compound-components.md](compound-components.md) first.
 
 The general machine rules are when state is a machine, and how to write its states, its events and its transition function.
-They are in the repo's code style document, `CODE_STYLE.md` in most Terzo repos, because each repo has its own machine runner.
+They are in the repo's code style document, `CODE_STYLE.md` in most repos, because each repo has its own machine runner.
 This topic does not repeat them.
 
 The examples are a document search: a find field in the page bar, and a viewer that counts the matches.

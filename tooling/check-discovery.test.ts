@@ -21,9 +21,9 @@ const LISTING = [
   '\u2502',
   '\u25c7  Available Skills',
   '\u2502',
-  '\u2502    mystique',
+  '\u2502    tdd',
   '\u2502',
-  '\u2502      Use when building, changing or reviewing UI with @terzo-ai/mystique.',
+  '\u2502      Use when building a feature test-first.',
   '\u2502',
   '\u2502    adr',
   '\u2502',
@@ -32,7 +32,7 @@ const LISTING = [
 
 describe('parseSkillNames', () => {
   it('reads the names and not the descriptions', () => {
-    expect(parseSkillNames(LISTING)).toEqual(['mystique', 'adr'])
+    expect(parseSkillNames(LISTING)).toEqual(['tdd', 'adr'])
   })
 
   it('strips the cursor codes a CSI class with no `?` would miss', () => {
@@ -46,9 +46,7 @@ describe('parseSkillNames', () => {
 
 describe('checkDiscovered', () => {
   it('passes when every published skill is listed once', () => {
-    expect(
-      checkDiscovered(['adr', 'mystique'], ['adr', 'mystique'])
-    ).toBeUndefined()
+    expect(checkDiscovered(['adr', 'tdd'], ['adr', 'tdd'])).toBeUndefined()
   })
 
   it('names the ref, not the lockfile, as what can empty the list', () => {

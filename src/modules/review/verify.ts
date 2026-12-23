@@ -64,7 +64,7 @@ const HEADING_MARKS = /^#+\s+|\s+#*$/gu
 
 const DOC = /\.mdx?$/iu
 
-const OPINIONS = 'engineering-opinions'
+const OPINIONS = 'my-opinions'
 
 const ADRS = 'docs/adr/'
 

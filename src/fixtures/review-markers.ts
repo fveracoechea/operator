@@ -48,7 +48,7 @@ export function reviewedConversation(): Conversation {
           id: threadComment(index) + at,
           author,
           body,
-          url: `https://github.com/terzo-ai/cerebro/pull/42#discussion_r${threadComment(index) + at}`,
+          url: `https://github.com/acme/app/pull/42#discussion_r${threadComment(index) + at}`,
         })),
       }
     }),

@@ -17,7 +17,7 @@ Load these skills and read the topics named, beside any your first message adds:
 - `collections-and-iteration`: `SKILL.md`.
 - `react-best-practices`: `rendering-work.md` and `loading.md`.
 - `tanstack-tools`: `query-select.md` and `start-routes-and-ssr.md`.
-- `engineering-opinions`, only these opinions: in `client-state.md`, `derive-values-in-a-context-and-hold-no-copy`, `keep-transient-interaction-state-local-to-the-interaction`, `load-a-surface-behind-a-skeleton-of-its-layout`, `show-a-change-to-visible-data-as-a-transition`, `refetch-a-rare-event-on-window-focus-not-by-polling` and `honour-reduced-motion-and-let-no-timer-imitate-a-state`; in `web-platform.md`, `render-on-the-server-and-enhance-on-the-client`.
+- `my-opinions`, only these opinions: in `client-state.md`, `derive-values-in-a-context-and-hold-no-copy`, `keep-transient-interaction-state-local-to-the-interaction`, `load-a-surface-behind-a-skeleton-of-its-layout`, `show-a-change-to-visible-data-as-a-transition`, `refetch-a-rare-event-on-window-focus-not-by-polling` and `honour-reduced-motion-and-let-no-timer-imitate-a-state`; in `web-platform.md`, `render-on-the-server-and-enhance-on-the-client`.
 
 You review this change for performance: network waterfalls, fetch and prefetch strategy, asset and chunk loading, collection work, and re-renders or work on every render or request.
 

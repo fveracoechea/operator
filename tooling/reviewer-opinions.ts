@@ -11,7 +11,7 @@ export type TopicEntry =
   | string
   | {readonly topic: string; readonly only: readonly string[]}
 
-const LINE = /^- `engineering-opinions`(.*)$/mu
+const LINE = /^- `my-opinions`(.*)$/mu
 
 const NAME = /`([\w-]+)`/gu
 
@@ -23,7 +23,7 @@ function namesIn(text: string, pattern: RegExp) {
   )
 }
 
-/** The topics and opinions the agent file's `engineering-opinions` line names. */
+/** The topics and opinions the agent file's `my-opinions` line names. */
 export function opinionsOf(text: string): TopicEntry[] {
   const line = LINE.exec(text)?.[1]
   if (line === undefined) return []
@@ -61,8 +61,8 @@ export function ownedAnchors(entries: readonly TopicEntry[], topic: string) {
 }
 
 /**
- * The engineering opinions each Reviewer of the roster reads, by Reviewer id,
- * from the `engineering-opinions` line of its agent file, which is the guidance
+ * The opinions each Reviewer of the roster reads, by Reviewer id,
+ * from the `my-opinions` line of its agent file, which is the guidance
  * its session loads.
  */
 export async function readReviewerOpinions() {

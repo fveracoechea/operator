@@ -11,8 +11,8 @@ operator mutate [files...] [--since <ref> [--base <ref>] [--changed-only]] [--pr
 
 - A file is a source file, or a test file that stands for the unit beside it. `a.test.ts` stands for `a.ts`, and `a.dev-server.test.ts` for `a.dev-server.ts` or `a.ts`, through the same mapping that `operator structure` uses for `test-beside-unit`.
 - `--since <ref>` mutates the lines that changed between the merge base with `<ref>` and the working tree, so commits, staged and unstaged edits all count. An untracked file counts as a whole. A changed test file adds its whole unit, so an agent that changed a test sees whether that test can fail.
-- `--changed-only`, with `--since`, mutates only the changed lines: a changed test file adds nothing. The agent review round runs with it, because it answers only for the lines a pull request changes (terzo-ai/cerebro#2083).
-- `--base <ref>`, with `--since`, names the branch's base branch. Only the files the branch changes since its merge base with `<ref>` count, and the lines a merge of `<ref>` brought in after `--since` are left out, as the review bots read them. The agent review round runs with it, so merging the base branch into a reviewed pull request adds nothing to the next round (terzo-ai/jarvis#297).
+- `--changed-only`, with `--since`, mutates only the changed lines: a changed test file adds nothing. The agent review round runs with it, because it answers only for the lines a pull request changes.
+- `--base <ref>`, with `--since`, names the branch's base branch. Only the files the branch changes since its merge base with `<ref>` count, and the lines a merge of `<ref>` brought in after `--since` are left out, as the review bots read them. The agent review round runs with it, so merging the base branch into a reviewed pull request adds nothing to the next round.
 - Files and `--since` add up, and a unit named whole is mutated whole.
 - With no file and no `--since`, the Command exits 1. It never mutates the whole project.
 - `--shard <i>/<n>` mutates only shard `i` of `n`. Each unit goes, heaviest first by the lines it mutates, to the shard with the fewest lines so far, so every shard computes the same split. Run time also grows with the unit's beside tests, which the split cannot see. A shard with no unit prints `mutate: nothing to mutate.` and exits 0.
@@ -119,4 +119,4 @@ Add a script that agents run:
 
 Run time grows with the mutants on a unit times the run time of its beside tests.
 A unit with a fast suite takes a few seconds.
-On terzo-ai/cerebro#1952, `--since` its base mutated 15 units in 7.5 minutes on a laptop, and the 4 shards took 82, 68, 122 and 233 seconds.
+On one app's pull request, `--since` its base mutated 15 units in 7.5 minutes on a laptop, and the 4 shards took 82, 68, 122 and 233 seconds.

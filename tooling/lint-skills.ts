@@ -175,7 +175,7 @@ export function ownershipProblems(
         .filter(o => !owned.some(only => only?.includes(o.anchor) ?? true))
         .map(
           o =>
-            `"${o.heading}" in ${topic} has no reviewer that owns it. Name it on the \`engineering-opinions\` line of the agent file of a reviewer that reads ${topic}.`
+            `"${o.heading}" in ${topic} has no reviewer that owns it. Name it on the \`my-opinions\` line of the agent file of a reviewer that reads ${topic}.`
         ),
     ]
   })

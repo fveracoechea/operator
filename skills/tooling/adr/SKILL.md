@@ -55,7 +55,7 @@ Related: ADR-NNNN (<one clause on how it relates>).
 - **Title**: the decision, named so the filename slug reads as a sentence.
 - **Status**: the only home for dates, issue numbers and amendment clauses. `Decided in` names the issue or PR where the decision was made, when there is one.
 - **Context**: two to six sentences, past tense. The problem and the forces. Name what was wrong, described as behaviour a reader can recognise, without the files that had it.
-- **Decision**: present tense, generic, with the because. Technology and product names are the decision (Bun, Redis, Mystique, orval); file paths, exports, scripts, env vars and versions are the implementation. A symbol appears only when it is the decision's own vocabulary and is already how the team says it.
+- **Decision**: present tense, generic, with the because. Technology and product names are the decision (Bun, Redis, orval); file paths, exports, scripts, env vars and versions are the implementation. A symbol appears only when it is the decision's own vocabulary and is already how the team says it.
 - **Consequences**: only downstream effects a reader would not infer. Often two or three bullets. Omit the section when there are none.
 - **Alternatives considered**: only rejections that someone will propose again. Omit otherwise.
 - **Related**: one line, `ADR-NNNN` plus a clause. Cross-reference by number and make it reciprocal when the relation matters from both sides.
@@ -64,7 +64,7 @@ Related: ADR-NNNN (<one clause on how it relates>).
 
 Every fact the rename test removed that a developer would still miss gets a home before the ADR is saved, so the ADR never has to carry it:
 
-- A rule about how code is written: the code style document, `CODE_STYLE.md` in most Terzo repos, in the section for its area.
+- A rule about how code is written: the code style document, `CODE_STYLE.md` in most repos, in the section for its area.
 - A reason or gotcha bound to one place in the code: a comment at that place.
 - An operator fact (a probe, a port, a script): `README.md`.
 

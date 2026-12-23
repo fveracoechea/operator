@@ -8,7 +8,7 @@ import {NoConfig, Oxlint, OxlintRules} from '../src/modules/oxlint/main.ts'
 import {Skills} from '../src/modules/skills/main.ts'
 import {lintSkills} from './lint-skills.ts'
 
-const PATH = 'skills/tooling/engineering-opinions/no-reviewer-reads-this.md'
+const PATH = 'skills/tooling/my-opinions/no-reviewer-reads-this.md'
 
 const TOPIC = {
   name: 'no-reviewer-reads-this',

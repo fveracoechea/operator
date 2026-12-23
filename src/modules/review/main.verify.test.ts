@@ -72,7 +72,11 @@ const worktrees = Effect.fn('ReviewVerifyTest.worktrees')(function* () {
   const base = yield* Files.tempFolder
   yield* Files.writeText({path: `${head}/src/a.ts`, text: `${HEAD_A}\n`})
   yield* Files.writeText({
-    path: `${base}/.agents/skills/engineering-opinions/code-quality.md`,
+    path: `${base}/.agents/skills/my-opinions/code-quality.md`,
+    text: `${OPINIONS}\n`,
+  })
+  yield* Files.writeText({
+    path: `${base}/.agents/skills/team-opinions/code-quality.md`,
     text: `${OPINIONS}\n`,
   })
   yield* Files.writeText({
@@ -180,7 +184,7 @@ describe('Review.verify, the anchor check', () => {
 describe('Review.verify, the citation check', () => {
   const opinion = {
     kind: 'opinion',
-    file: '.agents/skills/engineering-opinions/code-quality.md',
+    file: '.agents/skills/my-opinions/code-quality.md',
     heading: 'Name the unit',
   } as const
 
@@ -194,7 +198,7 @@ describe('Review.verify, the citation check', () => {
         expect(verified.findings[0]?.rule).toEqual({
           kind: 'opinion',
           label: 'Name the unit',
-          path: '.agents/skills/engineering-opinions/code-quality.md',
+          path: '.agents/skills/my-opinions/code-quality.md',
         })
       }),
     }))
@@ -203,6 +207,10 @@ describe('Review.verify, the citation check', () => {
     ['a heading the file lacks', {...opinion, heading: 'Invented'}],
     ['a file the base lacks', {...opinion, file: 'docs/nope.md'}],
     ['an opinion cited as an ADR', {...opinion, kind: 'adr' as const}],
+    [
+      'an opinion outside my-opinions',
+      {...opinion, file: '.agents/skills/team-opinions/code-quality.md'},
+    ],
     [
       'a pattern in a doc',
       {kind: 'pattern' as const, file: 'docs/adr/0001-sums.md', line: 1},

@@ -111,7 +111,7 @@ describe('finding markers', () => {
           rule: {
             kind: 'opinion',
             label: 'Ship the finished use case from the module that owns it',
-            url: 'https://github.com/fveracoechea/operator/blob/main/skills/tooling/engineering-opinions/architecture.md#ship-the-finished-use-case-from-the-module-that-owns-it',
+            url: 'https://github.com/fveracoechea/operator/blob/main/skills/tooling/my-opinions/architecture.md#ship-the-finished-use-case-from-the-module-that-owns-it',
           },
           escalation: 'principle',
         }),
@@ -132,7 +132,7 @@ describe('finding markers', () => {
           rule: {
             kind: 'pattern',
             label: 'src/view.tsx:1',
-            url: 'https://github.com/terzo-ai/cerebro/blob/ba5e0a1c7d4e9f2b3c6a8d0e1f4b7c9a2d5e8f03/src/view.tsx#L1',
+            url: 'https://github.com/acme/app/blob/ba5e0a1c7d4e9f2b3c6a8d0e1f4b7c9a2d5e8f03/src/view.tsx#L1',
           },
         }),
       ]

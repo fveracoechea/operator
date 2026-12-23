@@ -195,10 +195,10 @@ describe('operator/module-qualified-names, in a project with an unscoped name', 
     const project = await consumerProject({
       config: spreadConfig(),
       files: {
-        'package.json': '{"name": "cerebro", "type": "module"}\n',
+        'package.json': '{"name": "shop", "type": "module"}\n',
         'src/modules/chat/main.server.ts': service(
           'ServerChat',
-          'cerebro/modules/chat/ServerChat'
+          'shop/modules/chat/ServerChat'
         ),
         'src/modules/auth/main.ts': service(
           'Auth',
@@ -212,6 +212,6 @@ describe('operator/module-qualified-names, in a project with an unscoped name', 
     ).toEqual([])
     const messages = messagesFor(diagnostics, 'src/modules/auth/main.ts', RULE)
     expect(messages).toHaveLength(1)
-    expect(messages.at(0)).toContain('key `cerebro/modules/auth/Auth`')
+    expect(messages.at(0)).toContain('key `shop/modules/auth/Auth`')
   })
 })

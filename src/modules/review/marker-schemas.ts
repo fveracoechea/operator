@@ -35,7 +35,7 @@ export const RoundMarker = Schema.Struct({
 export type RoundMarker = typeof RoundMarker.Type
 
 /**
- * The rule a posted finding cites, which the Review Ledger counts outcomes for:
+ * The rule a posted finding cites:
  * today's poster linked it by `url`, and a Round names its file at the base by
  * `path`.
  */

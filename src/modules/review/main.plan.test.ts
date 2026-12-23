@@ -35,7 +35,8 @@ const FILES = [
 const SETTINGS: Settings = {
   vendored: ['repos'],
   'project-context': 'A TanStack Start app.',
-  'accessibility-project-context': 'Every control is a Mystique component.',
+  'accessibility-project-context':
+    'Every control is a design system component.',
   'review-correctness': {skills: ['unthrown'], docs: ['docs/errors.md']},
   'review-architecture': {docs: ['CODE_STYLE.md']},
   adrs: {
@@ -98,7 +99,7 @@ describe('Review.plan', () => {
       effect: Effect.gen(function* () {
         const planned = yield* plan(SETTINGS)
         expect(planned.reviewers[4]?.context).toBe(
-          'Every control is a Mystique component.'
+          'Every control is a design system component.'
         )
       }),
     }))

@@ -1,6 +1,6 @@
 # Vendor
 
-Skills that operator re-publishes to the Frontend team, unchanged: upstream ones, and Terzo ones another repo owns.
+Skills that operator re-publishes unchanged from upstream sources.
 
 **This tree is generated. A hand edit is lost on the next sync.**
 `bun run sync:skills` deletes each `<slug>/` directory and writes it again from a pinned ref, so the only durable change is a change to `tooling/vendor-sources.ts`.
@@ -8,7 +8,7 @@ Skills that operator re-publishes to the Frontend team, unchanged: upstream ones
 Each source gets one **slug** directory, and each skill sits at `<slug>/<name>/`.
 That path is at the depth ceiling the skills CLI walks, so a deeper one would be invisible.
 
-To change a vendored skill for Terzo, drop its name from the source's allowlist and author a skill of that name under `tooling/` or `frontend/`.
+To change a vendored skill, drop its name from the source's allowlist and author a skill of that name under `tooling/` or `frontend/`.
 Every skill has exactly one home, so the upstream copy goes away in the same commit.
 That move changes the skill's published path, which a consumer project reads as a deletion, so it ships as a declared breaking change.
 

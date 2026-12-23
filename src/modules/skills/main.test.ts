@@ -311,7 +311,7 @@ describe("operator's own skills", () => {
       }),
     }))
 
-  test('opinionTopics reads each topic of the engineering opinions, sorted, without its router', async () =>
+  test('opinionTopics reads each topic of my-opinions, sorted, without its router', async () =>
     EffectTest.run({
       layer,
       effect: Effect.gen(function* () {
@@ -323,7 +323,7 @@ describe("operator's own skills", () => {
         expect(names).toEqual(names.toSorted())
         const architecture = topics.find(found => found.name === 'architecture')
         expect(architecture?.path).toBe(
-          'skills/tooling/engineering-opinions/architecture.md'
+          'skills/tooling/my-opinions/architecture.md'
         )
         expect(architecture?.text).toStartWith('# ')
       }),

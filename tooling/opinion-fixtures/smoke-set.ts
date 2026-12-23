@@ -30,7 +30,7 @@ const ENTRIES: readonly Entry[] = [
   {
     reviewer: 'review-architecture',
     topic: 'architecture',
-    anchor: 'import-from-the-file-that-defines-the-code-not-through-a-barrel',
+    anchor: 'apply-the-deletion-test-to-new-machinery',
   },
   {
     reviewer: 'review-performance',
@@ -74,7 +74,7 @@ const headingOf = Effect.fn('SmokeSet.headingOf')(function* (entry: Entry) {
   if (opinion === undefined)
     return yield* Effect.die(
       new Error(
-        `The smoke set names ${entry.topic}#${entry.anchor}, which is no opinion in the engineering-opinions skill.`
+        `The smoke set names ${entry.topic}#${entry.anchor}, which is no opinion in the my-opinions skill.`
       )
     )
   return opinion.heading

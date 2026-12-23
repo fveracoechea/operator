@@ -17,8 +17,7 @@ import {OpinionFixtures} from './opinion-fixtures.ts'
 
 const REPORT = 'architecture_report'
 
-const OPINION =
-  'Import from the file that defines the code, not through a barrel'
+const OPINION = 'Apply the deletion test to new machinery'
 
 const layer = Layer.mergeAll(
   Workflow.layer,
@@ -32,7 +31,8 @@ const BASE = /The base folder `([^`]+)`/u
 
 /**
  * A model that reads the architecture topic from the base worktree's synced
- * skills, then cites the barrel opinion when the change adds the barrel file.
+ * skills, then cites the deletion test opinion when the change adds the barrel
+ * file.
  */
 function respond(request: Request): Response {
   if (!request.tools.some(tool => tool.name === REPORT))
@@ -52,7 +52,7 @@ function respond(request: Request): Response {
             problem: 'The route imports sendInvoice through a barrel.',
             source: {
               kind: 'opinion',
-              file: '.agents/skills/engineering-opinions/architecture.md',
+              file: '.agents/skills/my-opinions/architecture.md',
               heading: OPINION,
             },
           },
@@ -62,7 +62,7 @@ function respond(request: Request): Response {
   }
   const [, base] = BASE.exec(seen) ?? []
   return OpencodeTest.toolCall('call-read', 'read', {
-    path: `${base}/.agents/skills/engineering-opinions/architecture.md`,
+    path: `${base}/.agents/skills/my-opinions/architecture.md`,
   })
 }
 
@@ -104,12 +104,12 @@ describe('OpinionFixtures on a real host', () => {
           ['architecture:pass', 1],
         ])
         expect(primary[0]).toContain(
-          "Use when you write or review code against the team's engineering opinions"
+          'Use when making a design or architecture decision, reviewing code or a PR'
         )
         expect(read).toHaveLength(2)
         for (const text of read)
           expect(text).toContain(
-            'Evidence: the diff adds an `index.ts` that only re-exports'
+            'Evidence: the new file forwards what it receives, or groups existing exports under one name'
           )
         expect(
           yield* Files.glob({cwd: `${cwd}/.operator/sessions`, pattern: '*'})

@@ -17,4 +17,3 @@ A line that must name one, such as a demo of an npm-only package, carries `runne
 
 `react-best-practices` tells an agent to write a real effect as `useEffect(function subscribeToResizeEvent() {}, [])`.
 A consumer whose lint preset enables oxlint's `prefer-arrow-callback` sets `allowNamedFunctions: true`, because the fixer of that rule rewrites the name away.
-Cerebro does not enable the rule.

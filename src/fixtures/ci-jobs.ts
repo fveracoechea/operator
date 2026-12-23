@@ -42,7 +42,7 @@ export function layerFor(recorded: Recorded) {
   )
 }
 
-export const INPUT = `{"target": {"_tag": "PullRequest", "number": 7}, "round": {"run": 7001, "bot": "${roundOf(7001).bot}", "approval": true, "team": "terzo-ai/frontend"}}`
+export const INPUT = `{"target": {"_tag": "PullRequest", "number": 7}, "round": {"run": 7001, "bot": "${roundOf(7001).bot}", "approval": true, "team": "acme/frontend"}}`
 
 export const REVIEWERS = Review.roster.map(({id}) => id).join(',')
 

@@ -9,7 +9,7 @@ describe('opinionsOf', () => {
   test('reads the opinions an agent file names, topic by topic', () => {
     expect(
       opinionsOf(
-        '- `engineering-opinions`, only these opinions: in `testing.md`, `a-one`, `a-two` and `a-three`; in `web-platform.md`, `b-one`.\n'
+        '- `my-opinions`, only these opinions: in `testing.md`, `a-one`, `a-two` and `a-three`; in `web-platform.md`, `b-one`.\n'
       )
     ).toEqual([
       {topic: 'testing', only: ['a-one', 'a-two', 'a-three']},
@@ -20,7 +20,7 @@ describe('opinionsOf', () => {
   test('reads one opinion of one topic', () => {
     expect(
       opinionsOf(
-        '- `engineering-opinions`, only `never-let-color-carry-meaning-alone` in `design-systems.md`.\n'
+        '- `my-opinions`, only `never-let-color-carry-meaning-alone` in `design-systems.md`.\n'
       )
     ).toEqual([
       {topic: 'design-systems', only: ['never-let-color-carry-meaning-alone']},
@@ -30,7 +30,7 @@ describe('opinionsOf', () => {
   test('reads whole topics before the others', () => {
     expect(
       opinionsOf(
-        '- `engineering-opinions`: every opinion in `architecture.md` and `code-quality.md`, and only these others: in `testing.md`, `put-a-test-beside-its-unit`.\n'
+        '- `my-opinions`: every opinion in `architecture.md` and `code-quality.md`, and only these others: in `testing.md`, `put-a-test-beside-its-unit`.\n'
       )
     ).toEqual([
       'architecture',
@@ -64,7 +64,7 @@ test('no topic or opinion an agent file names on its line is dropped', async () 
       const text = await Bun.file(
         join(repoRoot, 'opencode/agents', `${agent}.md`)
       ).text()
-      const line = /^- `engineering-opinions`(.*)$/mu.exec(text)?.[1] ?? ''
+      const line = /^- `my-opinions`(.*)$/mu.exec(text)?.[1] ?? ''
       const written = [...line.matchAll(/`([\w.-]+)`/gu)].map(
         ([, name = '']) => name
       )

@@ -35,10 +35,7 @@ describe('SmokeSet', () => {
             'review-frontend-quality',
             'Remove the effect that does not need to exist',
           ],
-          [
-            'review-architecture',
-            'Import from the file that defines the code, not through a barrel',
-          ],
+          ['review-architecture', 'Apply the deletion test to new machinery'],
           [
             'review-performance',
             'Refetch a rare event on window focus, not by polling',

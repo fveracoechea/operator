@@ -3,10 +3,7 @@ import {Schema} from 'effect'
 import {Judged} from '../comment-sicko/main.ts'
 import {NonEmpty, PositiveInt, Text} from './primitive-schemas.ts'
 
-/**
- * A finding's fingerprint, which keys its thread across Rounds and the Review
- * Ledger's tables.
- */
+/** A finding's fingerprint, which keys its thread across Rounds. */
 export const FindingId = Schema.String.check(
   Schema.isPattern(/^[0-9a-f]{12}$/u)
 ).pipe(Schema.brand('Review.FindingId'))
@@ -47,8 +44,8 @@ export const RosterId = Schema.Literals([
 export type RosterId = typeof RosterId.Type
 
 /**
- * Each Reviewer's closed category list, so the fingerprint and the Review
- * Ledger group findings the same way on every run.
+ * Each Reviewer's closed category list, so the fingerprint groups findings the
+ * same way on every run.
  */
 export const CATEGORIES = {
   'review-correctness': [

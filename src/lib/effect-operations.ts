@@ -20,8 +20,6 @@ type Requirements<Ops extends Record<string, Operation>> = Effect.Services<
 /**
  * Turns a sub-module's `Effect.fn` operations into methods that require
  * nothing, by capturing the context once and providing it to every call.
- *
- * @see https://github.com/terzo-ai/jarvis/issues/328#issuecomment-7626984957
  */
 export const EffectOperations = {
   provide: <Ops extends Record<string, Operation>>(

@@ -420,7 +420,7 @@ describe('the post job decides what a round posts', () => {
         ROUND_ATTEMPT: '2',
         APPROVAL: 'false',
         REVIEW_TEAM: 'frontend',
-        TEAM_OWNER: 'terzo-ai',
+        TEAM_OWNER: 'acme',
         PLAN_DIR: input.plan ?? planDir(PLANNED),
         ...env,
       },
@@ -444,7 +444,7 @@ describe('the post job decides what a round posts', () => {
         bot: 'bot[bot]',
         approval: false,
         attempt: 2,
-        team: 'terzo-ai/frontend',
+        team: 'acme/frontend',
       },
       ci: {'wait-for-checks': false},
     })
@@ -499,7 +499,7 @@ describe('the post job decides what a round posts', () => {
     ])
     const body = readFileSync(join(result.temp, 'body.md'), 'utf8')
     expect(body).toContain(
-      'changes its round workflow, `.github/workflows/agent-review.yml`, so the round is not posted. A person reviews it. @terzo-ai/frontend, please review it.'
+      'changes its round workflow, `.github/workflows/agent-review.yml`, so the round is not posted. A person reviews it. @acme/frontend, please review it.'
     )
     const refusal = Review.readRefusalMarker(body)
     expect(String(Option.getOrThrow(refusal).commit)).toBe(pull.head)

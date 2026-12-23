@@ -51,12 +51,12 @@ const VALID: Record<string, string> = {
   'vitest-line.ts': '// @vitest-environment jsdom\nexport const a = 1\n',
   'triple-slash.ts':
     '/// <reference types="vite/client" />\nexport const a = 1\n',
-  'legal-bang.ts': '/*! (c) Terzo, MIT */\nexport const a = 1\n',
+  'legal-bang.ts': '/*! (c) Acme, MIT */\nexport const a = 1\n',
   'legal-license.ts':
     'export function f() {\n  /* @license MIT */\n  return 1\n}\n',
   'legal-jsdoc-license.ts':
     'export function f() {\n  /** @license MIT */\n  return 1\n}\n',
-  'legal-line-bang.ts': '//! (c) Terzo, MIT\nexport const a = 1\n',
+  'legal-line-bang.ts': '//! (c) Acme, MIT\nexport const a = 1\n',
   'jsx-prettier.tsx':
     'export function Row() {\n  return (\n    <p>\n      {/* prettier-ignore */}\n      <b>x</b>\n    </p>\n  )\n}\n',
   'see.ts':
@@ -67,7 +67,7 @@ const VALID: Record<string, string> = {
   'vitest-multiline.ts':
     '/**\n * @vitest-environment jsdom\n */\nconsole.log(1)\nexport const a = 1\n',
   'license-multiline.ts':
-    'export function f() {\n  /**\n   * @license MIT\n   * Copyright Terzo\n   */\n  return 1\n}\n',
+    'export function f() {\n  /**\n   * @license MIT\n   * Copyright Acme\n   */\n  return 1\n}\n',
   'jsdoc-mentions-run.ts':
     '/** Compares with `===`, never `==`. */\nexport const eq = 1\n',
   'jsdoc-scoped-package.ts':
@@ -101,7 +101,7 @@ const VALID: Record<string, string> = {
   'biome-ignore.ts':
     'export function f() {\n  // biome-ignore lint/suspicious/noConsole: the CLI prints\n  console.log(1)\n}\n',
   'blank-before-tags.ts':
-    '/**\n * The limit.\n *\n * @see https://github.com/terzo-ai/mystique/issues/1\n */\nexport const LIMIT = 3\n',
+    '/**\n * The limit.\n *\n * @see https://github.com/acme/design-system/issues/1\n */\nexport const LIMIT = 3\n',
 }
 
 const JSDOC_ONLY_INVALID: Record<string, string> = {

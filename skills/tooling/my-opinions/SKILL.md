@@ -7,6 +7,19 @@ description: Use when making a design or architecture decision, reviewing code o
 
 Each rule carries its reason, so you can argue with it.
 
+## Read an opinion
+
+Each topic file holds one `##` heading per opinion, and a `#` heading groups the opinions below it.
+The first line under the heading is the opinion, and these lines follow it:
+
+- `Evidence:` the sign in a change that triggers the opinion.
+- `Not a finding:` the case where the opinion stops.
+- `Strength: principle` or `Strength: opinion`. Only a breach of a principle can send a pull request to a person. A breach of an opinion is a nice to have, unless it is also a defect or crosses a boundary.
+
+The heading is the opinion's anchor, and a review finding cites it.
+An opinion that a lint rule enforces names the rule with `Enforced by:` in its heading. No Reviewer reads it, because the lint message already steers the author.
+A Reviewer agent file names the opinions it reads on its `my-opinions` line. After you change a topic, run the operator `lint:skills` script and fix what it reports.
+
 ## Judgment matters more than building
 
 These apply to every task.

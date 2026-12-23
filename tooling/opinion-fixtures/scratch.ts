@@ -24,10 +24,10 @@ const AGENTS = 'opencode'
 /** A fixed author and date, so the same fixture gives the same commits. */
 const IDENTITY = {
   GIT_AUTHOR_NAME: 'opinion-fixtures',
-  GIT_AUTHOR_EMAIL: 'opinion-fixtures@terzo.ai',
+  GIT_AUTHOR_EMAIL: 'opinion-fixtures@example.com',
   GIT_AUTHOR_DATE: '@0 +0000',
   GIT_COMMITTER_NAME: 'opinion-fixtures',
-  GIT_COMMITTER_EMAIL: 'opinion-fixtures@terzo.ai',
+  GIT_COMMITTER_EMAIL: 'opinion-fixtures@example.com',
   GIT_COMMITTER_DATE: '@0 +0000',
 }
 

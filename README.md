@@ -1,7 +1,7 @@
 # Operator
 
 Operator is the Frontend team's shared repo for agent skills, scripts, and utilities.
-It publishes one curated set of skills that every Terzo Frontend project installs, so the team maintains the prose once instead of once per repo.
+It publishes one curated set of skills that every project installs, so the prose is maintained once instead of once per repo.
 
 ## Get the skills into your project
 
@@ -63,7 +63,7 @@ Third-party actions are pinned by commit SHA, because a tag is a name its owner 
 
 Three one-time steps in your repo:
 
-1. Ask an org **owner** for two things: install the **terzo-frontend-automation** app on your repo, and add your repo to the access lists for `CRON_APP_ID` and `CRON_APP_PRIVATE_KEY`. Both are needed, and org admin is not enough for the first. Nothing else grants the action a way to open its pull request; the **Allow GitHub Actions to create and approve pull requests** setting is blocked at the org level and will not help.
+1. Ask an org **owner** for two things: install the automation app on your repo, and add your repo to the access lists for `CRON_APP_ID` and `CRON_APP_PRIVATE_KEY`. Both are needed, and org admin is not enough for the first. Nothing else grants the action a way to open its pull request; the **Allow GitHub Actions to create and approve pull requests** setting is blocked at the org level and will not help.
 2. Tell your formatter and linter to skip `.claude/**` and `.agents/**`. A formatter that rewrites the copied prose fights the action on every run. The [shared oxfmt config](#use-the-formatter-config) does this for you.
 3. Commit the two skill directories. They are copies, so your repo owns them and a fresh clone works with no install step.
 
@@ -78,7 +78,7 @@ A repo that holds the canonical copy of a skill operator also publishes names it
 - uses: fveracoechea/operator/.github/actions/sync-skills@main
   with:
     token: ${{ steps.app-token.outputs.token }}
-    skip: mystique
+    skip: my-skill
 ```
 
 Comma separated, for more than one.
@@ -241,9 +241,6 @@ Each rule comes from the operator oxlint plugin, `@fveracoechea/operator/oxlint-
 | `operator/named-select`               | A `select` takes a named selector, not an inline function.                                                                                                                         |
 | `operator/suspending-query`           | `useQuery` and `useInfiniteQuery` need an inline disable that gives the reason.                                                                                                    |
 | `operator/query-client-methods`       | `ensureQueryData` and the `prefetch*` methods become `queryClient.query` and `infiniteQuery`.                                                                                      |
-| `operator/no-numbered-palette`        | No numbered Tailwind palette class, such as `bg-emerald-500`.                                                                                                                      |
-| `operator/alpha-steps`                | A token color takes only the allowed alpha steps.                                                                                                                                  |
-| `operator/badge-variant`              | A `MonoTag`, `StatusTag`, `CountPill` or `Badge` gets its color from its own prop, never from color classes.                                                                       |
 | `operator/no-dom-expect-in-wait-for`  | No `expect` inside `waitFor` receives a DOM node.                                                                                                                                  |
 | `operator/no-time-zone`               | A date formatter takes no `timeZone`, outside the files a project lists.                                                                                                           |
 | `operator/jsdoc-only`                 | A comment is a JSDoc block directly above a top-level function, constant, class, type or interface, or a directive that a tool reads.                                              |
@@ -268,7 +265,6 @@ A project sets its own options on the rules that take them:
 | Rule                          | Option       | Default                        |
 | ----------------------------- | ------------ | ------------------------------ |
 | `operator/env-through-schema` | `allowFiles` | `['**/env.ts', '**/env.*.ts']` |
-| `operator/alpha-steps`        | `steps`      | `[10, 20]`                     |
 | `operator/no-time-zone`       | `allowFiles` | `[]`                           |
 
 `allowFiles` takes globs relative to the project root.

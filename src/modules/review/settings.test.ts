@@ -7,7 +7,7 @@ import {Review} from './main.ts'
 /** Every setting the file holds, as a Consumer Project writes it. */
 const FULL = {
   'project-context': 'A TanStack Start app with Effect on the server.',
-  'accessibility-project-context': 'The app uses Mystique components.',
+  'accessibility-project-context': 'The app uses design system components.',
   'mutation-testing': true,
   'mutation-install': 'bun install --frozen-lockfile',
   'mutation-time-limit': 15,
@@ -21,7 +21,7 @@ const FULL = {
   'review-frontend-quality': {docs: ['docs/code-style/loading.md']},
   'review-architecture': {skills: ['deep-modules'], docs: ['CODE_STYLE.md']},
   'review-performance': {docs: ['docs/code-style/loading.md']},
-  'review-accessibility': {skills: ['mystique']},
+  'review-accessibility': {skills: ['design-system']},
   adrs: {
     'docs/adr/0030-phased-local-state-is-a-state-machine.md': {
       paths: ['**/*.tsx'],

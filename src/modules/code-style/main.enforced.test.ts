@@ -62,7 +62,7 @@ describe('the enforced sections', () => {
         router: [
           '## Equality (Enforced by: `eqeqeq`)',
           '## Misspelled (Enforced by: eqeqeqq)',
-          '## Palette (Enforced by: `operator/no-numbered-palette`)',
+          '## Select (Enforced by: `operator/named-select`)',
           '## Dates (Enforced by: `operator/no-time-zone`)',
           '## Unused (Enforced by: `typescript/no-unused-vars`)',
           '## Any (Enforced by: `@typescript-eslint/no-explicit-any`)',
@@ -70,7 +70,7 @@ describe('the enforced sections', () => {
         own: {
           rules: {
             eqeqeq: 'off',
-            'operator/no-numbered-palette': 'off',
+            'operator/named-select': 'off',
             'typescript/no-explicit-any': 'error',
           },
         },
@@ -123,7 +123,7 @@ describe('the enforced sections', () => {
           '## Entry files (Enforced by: `operator/module-entry-imports`)',
           '## Equality (Enforced by: `eqeqeq`)',
           '## Dates (Enforced by: `operator/no-time-zone`)',
-          '## Alpha (Enforced by: `operator/alpha-steps`)',
+          '## Suspense (Enforced by: `operator/suspending-query`)',
         ].join('\n'),
         own: {
           rules: {eqeqeq: 'error'},
@@ -131,7 +131,7 @@ describe('the enforced sections', () => {
             {files: ['a/**'], rules: {'operator/module-entry-imports': 'off'}},
             {files: ['b/**'], rules: {eqeqeq: 0}},
             {files: ['c/**'], rules: {'operator/no-time-zone': 'allow'}},
-            {files: ['d/**'], rules: {'operator/alpha-steps': ['off']}},
+            {files: ['d/**'], rules: {'operator/suspending-query': ['off']}},
           ],
         },
       })

@@ -10,10 +10,6 @@
     "type": "git",
     "url": "git+https://github.com/fveracoechea/operator.git"
   },
-  "publishConfig": {
-    "registry": "https://npm.pkg.github.com",
-    "access": "restricted"
-  },
   "reviewed-oxlint-version": "1.96.0",
   "operator": {
     "structure": {
@@ -53,7 +49,6 @@
       "ignore": [
         "add-screenshots",
         "chief-of-staff",
-        "performance-highlights",
         "react-best-practices",
         "react-composition",
         "tanstack-tools"

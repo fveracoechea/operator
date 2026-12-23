@@ -73,6 +73,5 @@ Matcher: `Write|Edit|MultiEdit|NotebookEdit` on `PostToolUse`.
 ## Wire a consumer project
 
 Run `operator claude-hooks list` and paste the fragment for each Hook into `.claude/settings.json`.
-A machine that runs `bunx @fveracoechea/operator` needs both the token line and the `@terzo-ai` scope line in `~/.npmrc`; see the root README.
 
 Operator itself runs every Hook from source through its committed `.claude/settings.json`.

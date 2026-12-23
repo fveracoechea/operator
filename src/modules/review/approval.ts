@@ -4,12 +4,7 @@
  *
  * @see docs/adr/0018-the-code-review-workflow-runs-the-review-and-its-ci-jobs-keep-a-trust-split.md
  */
-export const APPROVAL_AUTHORS: readonly string[] = [
-  'dustinryerson',
-  'fveracoechea',
-  'niranjanterzo',
-  'aaron-terzo',
-]
+export const APPROVAL_AUTHORS: readonly string[] = ['fveracoechea']
 
 /** Whether the approval list names a pull request's author. */
 export function listedAuthor(author: string) {

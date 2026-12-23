@@ -23,8 +23,7 @@ Operator uses Domain-Driven Design for its strategic half.
 - Fixing a lint error whose obvious fix is wrong: `/lint-fixing`.
 - Writing or changing an oxlint rule in the `operator` plugin: `/lint-fixing`, and the Oxc docs below.
 - Recording a decision, or changing code an ADR in `docs/adr/` covers: `/adr`.
-- Reviewing code, or citing an opinion: `/engineering-opinions`.
-- Making a design or architecture decision, or choosing a tool: `/my-opinions`.
+- Reviewing code, citing an opinion, making a design or architecture decision, or choosing a tool: `/my-opinions`.
 - Reviewing a pull request by number or URL: `/pr-review`.
 - Changing what a Reviewer reports in its findings: `/review-rules`.
 

@@ -25,7 +25,7 @@
 #         ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
 #
 # bot-login is the login the post job's App posts as, such as
-# "terzo-frontend-automation[bot]". A round reads the Rounds that login
+# "my-app[bot]". A round reads the Rounds that login
 # posted, so a round with no bot-login fails its plan job.
 #
 # The jobs keep the trust split:
@@ -76,9 +76,8 @@
 # settings, quality-checks, wait-for-checks, each Reviewer's skills and docs,
 # the adrs map, and reviewers. An input below that a caller sets to other than
 # its default wins over the file, with a warning that asks to move it into the
-# file. An input left at its default is not passed, so the accessibility
-# Reviewer gets the Mystique facts only from the file or a caller that passes
-# them. Name the checks, or turn the wait off, with:
+# file. An input left at its default is not passed. Name the checks, or turn
+# the wait off, with:
 #
 #       with:
 #         quality-checks: Lint, Format, Typecheck
@@ -96,7 +95,7 @@ on:
   workflow_call:
     inputs:
       bot-login:
-        description: 'The login the post job writes as, for example "terzo-frontend-automation[bot]". Only its reviews and comments hold round state. A round with none fails its plan job.'
+        description: 'The login the post job writes as, for example "my-app[bot]". Only its reviews and comments hold round state. A round with none fails its plan job.'
         type: string
         required: false
         default: ''
@@ -106,18 +105,10 @@ on:
         required: false
         default: ''
       accessibility-project-context:
-        description: Project facts for the accessibility reviewer. Other text than this default wins over .github/agent-review.json. The default reaches no Reviewer, so a project that wants the Mystique facts puts them in the file.
+        description: Project facts for the accessibility reviewer.
         type: string
         required: false
-        default: |-
-          This project uses the Mystique component library (built on shadcn
-          and Base UI), which already bakes in ARIA roles, keyboard
-          navigation, and focus management for its components. Your
-          highest-value job is catching custom or raw HTML markup that
-          bypasses Mystique and loses that built-in accessibility, not
-          re-deriving accessibility rules a Mystique component would have
-          handled for free. When you flag this, say so explicitly and
-          suggest the Mystique component that would have covered it.
+        default: ''
       wait-for-checks:
         description: 'Wait for the quality checks on the head commit to pass before the round plans. A failed or cancelled check runs no round. The caller grants checks read whether or not this is on.'
         type: boolean

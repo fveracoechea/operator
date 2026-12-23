@@ -55,8 +55,8 @@ describe('ToolDirectives', () => {
       [
         ' oxlint-disable-next-line no-console -- the CLI prints',
         'see the note. @ts-expect-error the test passes a string',
-        '! (c) Terzo',
-        '/*! (c) Terzo */',
+        '! (c) Acme',
+        '/*! (c) Acme */',
         '* @internal',
         ' webpackPrefetch: true ',
         ' the retry limit',

@@ -11,13 +11,3 @@ bun = true
 # `repos/` holds upstream source vendored as `git subtree`, with its own tests
 # on its own runner.
 pathIgnorePatterns = ["repos/**"]
-
-[install.scopes]
-# @terzo-ai packages come from GitHub Packages. Deliberately no token: a
-# developer's credentials stay in ~/.npmrc (which Bun reads too), and CI's
-# publish authenticates with NPM_TOKEN against the registry in package.json
-# `publishConfig`.
-#
-# This applies to `bun install` only. `bunx` ignores project config completely
-# and reads ~/.npmrc, so a consumer configures the registry per machine (#27).
-"@terzo-ai" = "https://npm.pkg.github.com/"

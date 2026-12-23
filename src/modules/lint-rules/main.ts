@@ -17,7 +17,6 @@ import {moduleEntryImports} from './module-entry-imports.ts'
 import {moduleInterface} from './module-interface.ts'
 import {projectLayout, resolveImport} from './module-layout.ts'
 import {moduleQualifiedNames} from './module-qualified-names.ts'
-import {alphaSteps, badgeVariant, noNumberedPalette} from './mystique-color.ts'
 import {noInlineObjectType} from './no-inline-object-type.ts'
 import {noParameterDestructuring} from './no-parameter-destructuring.ts'
 import {noServiceMake} from './no-service-make.ts'
@@ -56,9 +55,6 @@ const rules = {
   'named-select': namedSelect,
   'suspending-query': suspendingQuery,
   'query-client-methods': queryClientMethods,
-  'no-numbered-palette': noNumberedPalette,
-  'alpha-steps': alphaSteps,
-  'badge-variant': badgeVariant,
   'no-dom-expect-in-wait-for': noDomExpectInWaitFor,
   'no-time-zone': noTimeZone,
   'jsdoc-only': jsdocOnly,

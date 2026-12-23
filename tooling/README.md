@@ -241,68 +241,6 @@ The agent review jobs each install one published operator release, and the post 
 
 The ADR review job script, as the review and post jobs run it, with a fake bun that records what operator was asked to run.
 
-## Review ledger
-
-### `review-ledger/ledger.ts`
-
-The review ledger is the outcome of each agent review finding, rebuilt from the finding markers and the threads that GitHub stores.
-It counts each outcome under its reviewer and category, and under the rule that the finding cites.
-An operator rule that people fix again and again gets a proposal for a lint rule, and one that people dispute again and again gets a proposal for a rewrite.
-
-Fields whose names do not say everything:
-
-- `LedgerThread.resolvedBy` is the login that resolved the thread, when GitHub reports it.
-- `LedgerPull.closed` says whether the pull request is closed, merged or not.
-- `LedgerPull.labeled` holds each label that was added to the pull request, as its timeline shows.
-- `RuleRecord.key` is the repository and the path of the rule, with its anchor.
-- `RuleRecord.operator` says whether the rule lives in operator, where the job can propose a change.
-- `RuleRecord.disputed` holds disputed answers, and escalations decided for the author.
-- `RuleRecord.forAuthor` counts escalations that a person decided for the author.
-
-### `review-ledger/outcomes.ts`
-
-The outcome of one agent review finding, rebuilt from its finding marker and its thread: fixed, disputed, decided for the author, or ignored.
-
-A fixed answer counts as a fix, also when no later round resolved the thread.
-The exception is a thread where the poster replied after the answer that the finding stays open, and no later round resolved it.
-
-A thread is ignored when its pull request merged or closed with it open, and the poster's last comment got no answer and no reply from the author.
-So a rejected fix that the author left is ignored.
-
-### `review-ledger/reviewers.ts`
-
-Every agent review finding of the ledger's window, counted by its reviewer, its category and its outcome.
-The count includes a finding that cites no rule, such as a correctness defect.
-
-- `Counts.ignored` counts findings left open with no answer, on a pull request that merged or closed.
-- `ReviewerRow.category` is the finding's category, or `UNKNOWN` when its marker has none.
-- `ReviewerRow.rule` says whether the findings cite a checked rule.
-
-### `review-ledger/rules.ts`
-
-- `RuleOfInput.repo` is the repository of the pull request the finding is on, as owner/name.
-- `Known.folders` maps each operator skill's name to its folder in operator.
-- `Known.files` holds every file of operator's skills, from the root of operator.
-- `Known.anchors` holds the anchor GitHub gives each cited heading.
-
-### `review-ledger/github.ts`
-
-- `ReadPullsInput.repo` is the repository, as owner/name, and `since` is the first day of the window, as YYYY-MM-DD.
-- `Publish.repo` is the operator repository, as owner/name.
-- `Publish.jobLogin` is the login that the job's commits carry, such as `operator-cron[bot]`.
-- `Publish.since` is the first day of the ledger window, as YYYY-MM-DD.
-
-A branch that holds a commit by anyone else keeps its commits, and its pull request gets the new counts as a comment.
-
-### `review-ledger/main.ts`
-
-`ReviewLedgerInput.publish` says whether to open and update the proposal pull requests.
-In `main.reads.test.ts`, `CountInput.wait` is how long the run may wait, on the test clock.
-
-### `review-ledger/fixture.ts`
-
-Builders of the pull requests, threads and finding comments that the ledger tests read.
-
 ## OpenCode tests
 
 ### `contract/policy-parity.test.ts`

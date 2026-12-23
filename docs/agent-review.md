@@ -20,7 +20,7 @@ Each Reviewer is a Domain-specific Agent with an agent file in [`opencode/agents
 | `comment-sicko`, opt-in   | `comment-sicko.md`             | comments the change adds that its code should say instead         |
 
 The roster, in [`src/modules/review/roster.ts`](../src/modules/review/roster.ts), maps each id to its agent file.
-Each agent file names the operator skills and the [`engineering-opinions`](../skills/tooling/engineering-opinions/SKILL.md) it reads, and `bun run lint:skills` checks that every reviewed opinion has one Reviewer that owns it.
+Each agent file names the operator skills and the [`my-opinions`](../skills/tooling/my-opinions/SKILL.md) it reads, and `bun run lint:skills` checks that every reviewed opinion has one Reviewer that owns it.
 
 A Reviewer reads the code from a detached worktree of the head, and loads skills, docs, ADRs, `AGENTS.md` and `CODE_STYLE.md` from a second worktree at the merge-base, so a pull request cannot weaken its own review by editing them.
 A head `opencode.json` cannot add MCP servers, plugins or permissions to it.
@@ -71,7 +71,7 @@ Set `wait-for-checks` to `false` to run the Round at once.
 
 ### `bot-login`
 
-Set the round caller's `bot-login` input to the login the post job's App posts as, such as `terzo-frontend-automation[bot]`.
+Set the round caller's `bot-login` input to the login the post job's App posts as, such as `my-app[bot]`.
 A Round reads only the Rounds that login posted, so a Round with no `bot-login` fails its plan job, and the post job fails a Round planned as another login than its App.
 
 ### Permissions
@@ -130,12 +130,12 @@ A pull request that changes its round workflow gets one comment review, `needs-h
 ## Settings
 
 Review settings live in `.github/agent-review.json`, read at the merge-base, so a CI run and a local run read the same values and a pull request cannot change its own settings.
-The file decodes strictly: a key it does not know fails the run. [`docs/upgrading-to-3.md`](upgrading-to-3.md) rewrites a 2.x file.
+The file decodes strictly: a key it does not know fails the run.
 
 | Key                                              | Value                                                                                                |
 | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
 | `project-context`                                | Project facts for every Reviewer but accessibility.                                                  |
-| `accessibility-project-context`                  | Project facts for the accessibility Reviewer, such as the Mystique facts.                            |
+| `accessibility-project-context`                  | Project facts for the accessibility Reviewer.                                                        |
 | `quality-checks`                                 | The checks a Round waits for, as a list of names. Unset waits for the default match.                 |
 | `wait-for-checks`                                | `false` runs a Round without waiting for the checks.                                                 |
 | `gate.commands`                                  | The commands a local run runs before any Reviewer, in order.                                         |
@@ -166,7 +166,7 @@ The file decodes strictly: a key it does not know fails the run. [`docs/upgradin
 ```
 
 A Reviewer loads its guidance from the merge-base as pointers its first message lists, never as a bundle, so there is no size limit and nothing to exclude.
-A round caller input that duplicates a setting still wins over the file, with a warning annotation that asks you to move it into the file. An input left at its default is not passed, so the accessibility Reviewer gets the Mystique facts only from `accessibility-project-context` in the file, or from a caller that passes them.
+A round caller input that duplicates a setting still wins over the file, with a warning annotation that asks you to move it into the file. An input left at its default is not passed.
 
 ### ADRs
 
@@ -229,15 +229,10 @@ It needs Claude Code 2.1.248 or later and `claude auth login`, and nothing else:
 `--model-source api-key`, or `OPERATOR_MODEL_SOURCE=api-key`, runs on `ANTHROPIC_API_KEY` instead, and `--model-source subscription` puts a `--profile ci` run, such as a comparison with CI, on your subscription.
 A CI job passes `--profile ci`, so it always runs on the model key.
 
-## Opinion fixtures and the review ledger
+## Opinion fixtures
 
 The opinion fixtures are a smoke set in `tooling/opinion-fixtures/smoke-set`: one flag diff and one pass diff for each Reviewer, each pair about one opinion.
 On an operator pull request that changes a Reviewer agent file, a skill or the Reviewer Step code, the `opinion-fixtures` label runs the smoke set through the Reviewers on OpenCode, with up to 2 attempts for each fixture: a fixture passes on its first hit and fails when both attempts miss.
 The 80% bar applies only to `--samples`, where a fixture passes when it hits in at least 80% of its samples.
 `bun run tooling/opinion-fixtures/main.ts --fixtures <id> --samples 5` measures one fixture's hit rate locally, on `ANTHROPIC_API_KEY` as the job runs, or on your Claude subscription with `OPERATOR_MODEL_SOURCE=subscription`.
 "Re-run failed jobs" on that run replays every attempt that finished, a miss included, and reviews only what did not finish: remove the label and add it again for fresh attempts.
-
-Every Monday, the [review ledger](../.github/workflows/review-ledger.yml) reads the finding threads in the repositories that the `AGENT_REVIEW_LEDGER_REPOS` variable names.
-It counts the outcomes under each cited rule, and counts every finding by Reviewer in the job summary.
-It opens an operator pull request that proposes a lint rule for a rule that people fix again and again, or a rewrite for a rule that people dispute again and again, and opens them only with `--publish`.
-To count locally with your own `gh` login, run `BOT_LOGIN=<bot login> LEDGER_REPOS=<owner/name> bun run tooling/review-ledger/main.ts`.

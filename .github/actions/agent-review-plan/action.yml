@@ -3,7 +3,7 @@ description: Build the code-review input every job of an agent review round pass
 
 inputs:
   bot-login:
-    description: 'The login the post job writes as, such as "terzo-frontend-automation[bot]". Only its reviews and comments hold Round state.'
+    description: 'The login the post job writes as, such as "my-app[bot]". Only its reviews and comments hold Round state.'
     required: false
     default: ''
   pr-number:

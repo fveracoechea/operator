@@ -107,7 +107,7 @@ describe('needs-human on a Round', () => {
           input: {cwd, number: 7, team: 'frontend'},
         })
         const [review] = reviewsIn(writes)
-        expect(review?.body).toContain('@terzo-ai/frontend, please review it.')
+        expect(review?.body).toContain('@acme/frontend, please review it.')
         expect(review?.body).toContain('so the Rounds stop here')
       }),
     })

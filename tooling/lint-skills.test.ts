@@ -139,7 +139,7 @@ describe('ownershipProblems', () => {
       )
     ).toEqual([
       'review-architecture owns import-shallow in architecture, which names no opinion there.',
-      '"Ship the finished use case" in architecture has no reviewer that owns it. Name it on the `engineering-opinions` line of the agent file of a reviewer that reads architecture.',
+      '"Ship the finished use case" in architecture has no reviewer that owns it. Name it on the `my-opinions` line of the agent file of a reviewer that reads architecture.',
     ])
   })
 })

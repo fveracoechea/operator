@@ -41,11 +41,11 @@ describe('Scratch.repo', () => {
             return GitTest.shell({cwd: repo.cwd, script})
           }
           const skill = yield* read(
-            `${PackageRoot.path}/skills/tooling/engineering-opinions/SKILL.md`
+            `${PackageRoot.path}/skills/tooling/my-opinions/SKILL.md`
           )
           expect(
             yield* git(
-              `git show ${repo.base}:.agents/skills/engineering-opinions/SKILL.md`
+              `git show ${repo.base}:.agents/skills/my-opinions/SKILL.md`
             )
           ).toBe(skill.trim())
           expect(

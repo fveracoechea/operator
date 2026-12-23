@@ -4,7 +4,7 @@
 Nothing with a scale or an axis is hand-rolled out of boxes.
 The package ships twelve skills of its own and they own the grammar.
 This file owns what the package cannot know: how a chart in one of the team's apps is painted, formatted, memoised and tested.
-In cerebro the decision is ADR-0014, the paint module is `@/lib/chart/paint`, the motion is `@/lib/chart/animation`, the formatter is `@/lib/format/figure`, the legend is `ChartLegend` in `src/components/chart/`, and the tokens are in `src/styles.css`.
+For example, the paint module is `@/lib/chart/paint`, the motion is `@/lib/chart/animation`, the formatter is `@/lib/format/figure`, the legend is `ChartLegend` in `src/components/chart/`, and the tokens are in `src/styles.css`.
 
 ## Load the package skill for the grammar, and this file for the paint
 
@@ -19,7 +19,7 @@ The app's stylesheet aliases its popover tokens onto the library's tooltip varia
 Series color has no such bridge: the library's default palette is six slots deep and neither of the design system's chart sets is, so a bridge would reach past the last slot for a color nobody chose.
 Every chart names its paint, so a chart that shows the library's own hexes is a break a reviewer can see.
 The app's chart paint module is the one place a color string may exist, each entry is a `var(--token)` reference, and it is the only TypeScript that names a series token.
-The app hard-codes no series value of its own; the sets are mystique's chart tokens.
+The app hard-codes no series value of its own; the sets are the design system's chart tokens.
 
 A chart takes its whole paint from one of the module's three entry points, plus the neutral for a folded tail (next section).
 The ranked ramp and the categorical set never meet in one chart, because a rank drawn in category colors reads as unrelated things, and unrelated things drawn in one ramp read as a rank:
@@ -61,7 +61,7 @@ defineChart({marks: [barY(rows, {x: 'window', y: 'amount', z: 'kind', color: 'ki
 A bar is rounded at its value end and square at its baseline, whichever way it points: a vertical bar has no radius at the bottom, a horizontal bar none at the left.
 Its thickness is whatever its band leaves after the band padding, so bars on a wide chart are wider than bars on a narrow one and no thickness cap fights the band.
 Every bar chart keeps the same band padding and the same group padding, so two bar charts on one page read as one family.
-In cerebro `@/lib/chart/bars` holds that shape: `barShape` is spread into every `barX` or `barY` mark, `barBand` is the band scale of every bar chart, and `barGroup` is the layout of grouped bars.
+For example, `@/lib/chart/bars` holds that shape: `barShape` is spread into every `barX` or `barY` mark, `barBand` is the band scale of every bar chart, and `barGroup` is the layout of grouped bars.
 A stacked proportion bar is a `rect` mark over rows that carry their own start and end, spread with `segmentShape`: `rect` is the one mark that insets along the stack axis, so the gap between segments is a real gap and the same in both themes, and only the two outer ends round.
 A stroke in the card's color is not a gap; it paints an outline wherever the card is translucent, which the dark theme's card is.
 
@@ -90,7 +90,7 @@ Give every mark an `id`, because the library keys animation and focus on it and 
 
 ## Move on the motion tokens
 
-Every chart's `svgAnimation` is the app's one chart animation object; in cerebro that is `chartAnimation` from `@/lib/chart/animation`.
+Every chart's `svgAnimation` is the app's one chart animation object; for example `chartAnimation` from `@/lib/chart/animation`.
 
 ## Give the server its inputs
 
@@ -100,7 +100,7 @@ SVG is the default renderer and stays so; Canvas is an opt-in per chart, justifi
 
 ## Format a figure once
 
-The card headline, the axis `ticks.format` and the tooltip `format` read the same value through the app's figure formatter, with its unit and currency; in cerebro that is `compactCurrency` and `wholeCount` from `@/lib/format/figure`.
+The card headline, the axis `ticks.format` and the tooltip `format` read the same value through the app's figure formatter, with its unit and currency; for example `compactCurrency` and `wholeCount` from `@/lib/format/figure`.
 The tooltip `format` callback hands a typed point, so the formatter takes the datum's own field and no coercion sits beside a chart.
 
 ## Test the scene, not the pixels
@@ -110,7 +110,7 @@ No browser, no snapshot image, and no assertion that an element merely exists.
 A route test that reads bars out of the mounted SVG selects `.ts-chart__bar > [fill]` (`.ts-chart__rect` for a proportion bar), because a bar rounded at one end is a `path` and a square one is a `rect`.
 The selector lives in one helper per test file, so a bump that moves a class name is a fix in that helper.
 A unit test on a bar's shape walks the scene's nodes for `rect` kinds and asserts on `cornerRadii`, `x` and `width`, not on the SVG string.
-In cerebro `src/lib/chart/paint.test.ts` is the shape to copy, and `/dev-only/charts` (dev server only) draws the card prototypes and every paint path on the hub surface for a look in both themes.
+For example, `src/lib/chart/paint.test.ts` is the shape to copy, and `/dev-only/charts` (dev server only) draws the card prototypes and every paint path on the hub surface for a look in both themes.
 
 ## Pin the exact version
 

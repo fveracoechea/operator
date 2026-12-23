@@ -170,7 +170,7 @@ export function roundOf(
     run,
     bot: BOT,
     approval: true,
-    team: 'terzo-ai/frontend',
+    team: 'acme/frontend',
     ...overrides,
   }
 }

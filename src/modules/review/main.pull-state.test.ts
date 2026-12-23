@@ -75,7 +75,7 @@ describe('Review.readPullState', () => {
           {
             thread: 'PRRT_1',
             commentId: threadComment(0),
-            url: `https://github.com/terzo-ai/cerebro/pull/42#discussion_r${threadComment(0)}`,
+            url: `https://github.com/acme/app/pull/42#discussion_r${threadComment(0)}`,
             reviewer: 'review-architecture',
             fingerprint: FindingId.make('c1f08dd36661'),
             tier: 'blocker',
@@ -88,7 +88,7 @@ describe('Review.readPullState', () => {
           {
             thread: 'PRRT_2',
             commentId: threadComment(1),
-            url: `https://github.com/terzo-ai/cerebro/pull/42#discussion_r${threadComment(1)}`,
+            url: `https://github.com/acme/app/pull/42#discussion_r${threadComment(1)}`,
             reviewer: 'review-correctness',
             fingerprint: FindingId.make('1d3629ab03df'),
             tier: 'blocker',
@@ -106,7 +106,7 @@ describe('Review.readPullState', () => {
           {
             thread: 'PRRT_3',
             commentId: threadComment(2),
-            url: `https://github.com/terzo-ai/cerebro/pull/42#discussion_r${threadComment(2)}`,
+            url: `https://github.com/acme/app/pull/42#discussion_r${threadComment(2)}`,
             reviewer: 'review-performance',
             fingerprint: FindingId.make('d0e99bfcab45'),
             tier: 'nice-to-have',
@@ -193,7 +193,7 @@ describe('Review.readPullState', () => {
             resolvedBy: AUTHOR,
           })),
           1,
-          thread => ({...thread, resolvedBy: 'terzo-frontend-automation'})
+          thread => ({...thread, resolvedBy: 'acme-automation'})
         )
       ),
       effect: Effect.gen(function* () {

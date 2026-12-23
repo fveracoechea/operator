@@ -27,7 +27,7 @@ export type Answer = 'cite' | 'quiet' | 'incomplete' | 'fail' | 'die' | 'hang'
 const OPINIONS: Readonly<Record<string, readonly [string, string]>> = {
   'architecture-reviewer': [
     'misplaced-code',
-    'Import from the file that defines the code, not through a barrel',
+    'Apply the deletion test to new machinery',
   ],
   'performance-reviewer': [
     're-render',

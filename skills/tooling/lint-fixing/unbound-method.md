@@ -10,7 +10,7 @@ That silences the rule, but it adds a parameter that is not an argument, and it 
 An arrow member has no `this`, so it passes as a value with no binding, and its signature shows only its real parameters.
 Fix the member once, not each call site with a wrapper or a `.bind`.
 
-Cerebro's `home` selectors pass `lanes` as a value, in `useSectionScope(Selector.home.lanes)`.
+For example, `home` selectors pass `lanes` as a value, in `useSectionScope(Selector.home.lanes)`.
 
 Before.
 

@@ -26,7 +26,7 @@ const CALLERS: Caller[] = [
     inputs: {
       'bot-login': {type: 'string', default: ''},
       'project-context': {type: 'string', default: ''},
-      'accessibility-project-context': {type: 'string'},
+      'accessibility-project-context': {type: 'string', default: ''},
       'wait-for-checks': {type: 'boolean', default: true},
       'quality-checks': {type: 'string', default: ''},
       'mutation-testing': {type: 'boolean', default: false},
@@ -100,15 +100,6 @@ test.each(CALLERS)(
     expect(kept).toEqual(inputs)
   }
 )
-
-test('the accessibility reviewer keeps its Mystique facts as the default project context', () => {
-  const input = treeOf(
-    inputsOf('.github/workflows/agent-review.yml')[
-      'accessibility-project-context'
-    ]
-  )
-  expect(String(input.default)).toContain('Mystique')
-})
 
 test.each(CALLERS)(
   '$path requires no input, so a caller that passes none still runs',

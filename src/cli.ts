@@ -49,7 +49,7 @@ import {CommentCleanup} from './workflows/comment-cleanup.ts'
 import {RuleChanges} from './workflows/rule-changes.ts'
 
 const operator = Command.make('operator').pipe(
-  Command.withDescription('Terzo frontend tooling'),
+  Command.withDescription('Personal agent tooling'),
   Command.withSubcommands([
     claudeHooks({hooks}),
     codeStyle,

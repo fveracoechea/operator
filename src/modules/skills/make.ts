@@ -19,7 +19,7 @@ export const AGENT_DIRECTORIES = ['.claude/skills', '.agents/skills'] as const
 /** The Categories of operator's skills that a Consumer Project syncs. */
 export const SYNCED_CATEGORIES = ['tooling', 'frontend'] as const
 
-const OPINIONS = 'skills/tooling/engineering-opinions'
+const OPINIONS = 'skills/tooling/my-opinions'
 
 interface PackagedInput {
   readonly folder: string

@@ -78,7 +78,7 @@ const publish = Effect.fn('ReviewPublishRoundTest.publish')(function* (
     number: 7,
     head: HEAD,
     outcome,
-    context: {run: 7002, bot: BOT, approval: true, team: 'terzo-ai/frontend'},
+    context: {run: 7002, bot: BOT, approval: true, team: 'acme/frontend'},
   })
 })
 

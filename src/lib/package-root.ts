@@ -37,8 +37,6 @@ const buildAt = Effect.fnUntraced(function* (root: string) {
 /**
  * The one place that finds operator's own package root, so no other file climbs
  * out of its folder with `import.meta`.
- *
- * @see https://github.com/terzo-ai/jarvis/issues/371#issuecomment-7360447808
  */
 export const PackageRoot = {
   path,

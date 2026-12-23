@@ -11,7 +11,7 @@ import {
 
 const CONTEXT: RunContext = {
   trigger: 'schedule',
-  actor: 'terzo-frontend-automation',
+  actor: 'acme-automation',
   runUrl: 'https://github.com/fveracoechea/operator/actions/runs/1',
 }
 
