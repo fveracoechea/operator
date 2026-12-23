@@ -48,7 +48,6 @@
     "codeStyle": {
       "ignore": [
         "add-screenshots",
-        "chief-of-staff",
         "react-best-practices",
         "react-composition",
         "tanstack-tools"
@@ -128,7 +127,7 @@
     "prepare": "husky"
   },
   "devDependencies": {
-    "@changesets/cli": "^3.0.3",
+    "@changesets/cli": "^3.2.0",
     "@effect/tsgo": "0.76.2",
     "@opencode/ai": "2.5.1",
     "@opencode/core": "2.5.1",
@@ -137,11 +136,11 @@
     "@types/bun": "1.4.4",
     "husky": "^9.1.7",
     "jsr": "0.16.1",
-    "lint-staged": "^17.6.0",
+    "lint-staged": "^17.7.1",
     "oxfmt": "^0.75.0",
     "oxlint": "1.96.0",
     "oxlint-tsgolint": "7.0.2009",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "0.3.301",
