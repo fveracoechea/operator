@@ -1,5 +1,11 @@
 # @fveracoechea/operator
 
+## 6.0.4
+
+### Patch Changes
+
+- d3e0a75: Limit Herdr worktree preparation to Git-ignored `.env` and `.env.*` files at the checkout root. Existing worktree copies are preserved.
+
 ## 6.0.3
 
 ### Patch Changes
