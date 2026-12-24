@@ -1,16 +1,22 @@
 # Write project-specific agent instructions
 
-## Give agents one starting point
+## Write `AGENTS.md` as a flat list
 
-Merge the following into `AGENTS.md` once, adapting commands to the verified project setup:
+Follow Operator's root `AGENTS.md` format: one short bullet per instruction, with no headings or nested lists.
+Start each bullet with the action. Link to a local file when the details belong there.
+Use the format for new instructions and preserve existing project guidance when merging.
 
-- Read `CODE_STYLE.md` before writing or reviewing code.
-- Run `operator --help` as needed to discover available Operator commands.
+For example, when the project has these files and scripts:
+
+```md
+- Read [`CODE_STYLE.md`](CODE_STYLE.md) before writing or reviewing code.
 - Run `bun run verify` before handing back changes.
+- Run `bun run test` to check behavior changes.
+```
 
-Name the project's test command and any workspace-specific checks.
-Point tasks to relevant globally available skills by name here.
-Keep constraints learned from the project, such as which paths are generated.
+Use the project's actual commands and link paths. Add workspace checks and constraints such as generated paths only when they apply.
+Point to `operator --help` if contributors need to discover Operator commands.
+Name an available skill only when it applies to a specific project task.
 Have `CLAUDE.md` import `@AGENTS.md`; preserve existing instructions and avoid circular imports.
 
 ## Route tasks through Code Style
