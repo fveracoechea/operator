@@ -23,7 +23,7 @@ operator --help
 | Add skills to a repo        | Copy them with the command below or [sync them by pull request](https://github.com/fveracoechea/operator/blob/main/LLMS.md#sync-skills-in-github-actions).           |
 | Enable agent checks         | Follow the [OpenCode setup](https://github.com/fveracoechea/operator/blob/main/docs/opencode-setup.md) or run `operator claude-hooks list` for Claude Code settings. |
 | Share lint and format rules | Use the [oxlint and oxfmt configs](https://github.com/fveracoechea/operator/blob/main/LLMS.md#shared-lint-and-format-config).                                        |
-| Prepare new Herdr worktrees | Run `operator herdr link`. It copies missing ignored env files and installs dependencies when a Bun lockfile exists.                                                 |
+| Prepare new Herdr worktrees | Run `operator herdr link`. It copies missing ignored root `.env` and `.env.*` files and installs dependencies when a Bun lockfile exists.                            |
 
 To copy skills into a project without installing the CLI, run this from its root:
 

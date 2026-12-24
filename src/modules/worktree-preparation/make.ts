@@ -38,8 +38,7 @@ interface PathsInput {
   readonly outcome: CopyOutcome
 }
 
-/** Every env file in the tree, never one inside an installed dependency. */
-const ENV_FILES = [':(glob)**/.env*', ':(exclude,glob)**/node_modules/**']
+const ROOT_ENV_FILES = [':(top,glob).env', ':(top,glob).env.*']
 
 const INSTALL_TIMEOUT = '10 minutes'
 
@@ -119,7 +118,7 @@ const copyEnvFiles = Effect.fnUntraced(function* (input: CheckoutsInput) {
       '--ignored',
       '--exclude-standard',
       '--',
-      ...ENV_FILES,
+      ...ROOT_ENV_FILES,
     ],
   })
   const paths = listed

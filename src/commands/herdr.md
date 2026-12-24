@@ -25,7 +25,7 @@ Only `worktree.created` does anything, and only `data.worktree.path` is read.
 Worktree Preparation then:
 
 1. Finds the checkout that controls the worktree: the folder that holds the worktree's git common dir as its `.git`. A bare repo, a git dir kept apart from its checkout, or the main checkout itself, is left alone.
-2. Copies each env file git ignores in that checkout (`.env*`, outside `node_modules`) that the worktree lacks. A file the worktree already has is never replaced, and an env path that is not a regular file is refused.
+2. Copies Git-ignored `.env` and `.env.*` files from the root of that checkout when the worktree lacks them. An existing destination is never replaced. A source file must resolve to a regular file.
 3. Runs `bun install --frozen-lockfile` in the worktree when it has a `bun.lock`, with the Bun that runs Operator.
 
 It fails open: whatever goes wrong, from a malformed event to a failed install, is one line on stderr, and the command exits 0, so Herdr never sees a failed hook.

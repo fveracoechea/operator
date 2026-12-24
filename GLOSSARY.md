@@ -207,7 +207,7 @@ A git worktree the developer adds beside their checkout, as `git worktree add` o
 _Avoid_: Worktree (a Workflow's detached worktree of a Snapshot)
 
 **Worktree Preparation**:
-Readying a Linked Worktree from the checkout that controls it, the folder whose `.git` is the worktree's git common dir: it copies each env file git ignores there (`.env*`) that the worktree lacks, then runs `bun install --frozen-lockfile` when the worktree has a `bun.lock`.
+Readying a Linked Worktree from the checkout that controls it, the folder whose `.git` is the worktree's git common dir: it copies missing Git-ignored `.env` and `.env.*` files from the checkout root, then runs `bun install --frozen-lockfile` when the worktree has a `bun.lock`.
 _Avoid_: setup, bootstrap
 
 ### Agent review
