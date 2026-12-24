@@ -1,5 +1,6 @@
-import {Effect} from 'effect'
+import {Effect, Option} from 'effect'
 
+import {Files} from '../../lib/files.ts'
 import {PackageRoot} from '../../lib/package-root.ts'
 import {GuidanceUnavailable} from './errors.ts'
 
@@ -11,12 +12,11 @@ const DOMAIN_MODELING = `skills/vendor/mattpocock/${ADR_SKILL}`
 const readTrusted = Effect.fnUntraced(function* (relative: string) {
   const path = `${PackageRoot.path}/${relative}`
   const missing = new GuidanceUnavailable({path})
-  const text = yield* Effect.tryPromise({
-    try: () => Bun.file(path).text(),
-    catch: () => missing,
-  })
-  if (text.trim() === '') return yield* missing
-  return text
+  const text = yield* Files.readText(path).pipe(
+    Effect.catchDefect(() => Effect.fail(missing))
+  )
+  if (Option.isNone(text) || text.value.trim() === '') return yield* missing
+  return text.value
 })
 
 export const reviewGuidance = Effect.gen(function* () {

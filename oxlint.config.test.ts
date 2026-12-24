@@ -4,6 +4,8 @@ import {cp, mkdtemp, rm, symlink} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 
+import {guidanceTopic} from './src/fixtures/lint-project.ts'
+
 const REPO = import.meta.dir
 
 const Report = Schema.Struct({
@@ -89,6 +91,7 @@ const COMPLETE_LAYER = `${ROOT_LAYER}${MOCK_SERVICE}\nexport const layerTest = L
 const LAYER_MOCK_RULE = 'operator(no-production-layer-mock)'
 const LAYER_MOCK_PROBE = at.src('partial-layer.ts')
 const COMPLETE_LAYER_PROBE = at.src('make-test.ts')
+const DEFAULT_LAYER_PROBE = at.src('parameter-default.ts')
 
 const MOCK_VIOLATIONS = {
   [at.src('alias.ts')]:
@@ -101,8 +104,12 @@ const MOCK_VIOLATIONS = {
     `import {Context} from 'effect'\nimport {mock} from 'effect/Layer'\n${MOCK_SERVICE}\nexport const fake = mock(Reader, {})\n`,
   [at.src('named-alias.mts')]:
     `import {Context} from 'effect'\nimport {mock as makePartial} from 'effect/Layer'\n${MOCK_SERVICE}\nexport const fake = makePartial(Reader, {})\n`,
-  [at.src('parameter-default.ts')]:
-    `${ROOT_LAYER}${MOCK_SERVICE}\nexport function make(partial = Layer.mock(Reader, {})) {\n  const Layer = {mock: () => 3}\n  return {partial, local: Layer.mock()}\n}\n`,
+  [DEFAULT_LAYER_PROBE]: `${ROOT_LAYER}${MOCK_SERVICE}
+export function call(value = Layer.mock(Reader, {})) {
+  const Layer = {mock: () => 3}
+  return [value, Layer.mock()]
+}
+`,
   [at.src('adapter/make-test.ts')]: PARTIAL_LAYER,
   [at.src('adapter.fixture.ts')]: PARTIAL_LAYER,
 }
@@ -294,13 +301,18 @@ describe("operator's own oxlint config", () => {
       labels: [{span: {line: 9, column: 26}}],
     })
     expect(diagnostic?.message).toContain('`Layer.mock`')
-    expect(diagnostic?.message).toContain('`deep-modules`')
-    expect(diagnostic?.message).toContain('`effect.md`')
-    const guidance = await Bun.file(
-      join(REPO, '.agents/skills/deep-modules/effect.md')
-    ).text()
-    expect(guidance).toContain('## Fake an edge with `Layer.mock`')
+    expect(await guidanceTopic(diagnostic?.message)).toBe(
+      'deep-modules/effect.md'
+    )
     expect(codesFor(COMPLETE_LAYER_PROBE)).toEqual([])
+  })
+
+  test('a partial Layer in a parameter default resolves even when the body shadows the import', () => {
+    const diagnostics = localDiagnostics.filter(
+      item =>
+        item.filename === DEFAULT_LAYER_PROBE && item.code === LAYER_MOCK_RULE
+    )
+    expect(diagnostics.map(({labels}) => labels[0]?.span.line)).toEqual([9])
   })
 
   test.each(Object.keys(MOCK_VIOLATIONS))(

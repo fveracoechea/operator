@@ -3,6 +3,7 @@ import {expect, test} from 'bun:test'
 import {
   consumerProject,
   fix,
+  guidanceTopic,
   lint,
   spreadConfig,
 } from '../../fixtures/lint-project.ts'
@@ -33,10 +34,8 @@ export {Room}
   expect(diagnostic?.labels).toEqual([
     {span: {offset: 64, length: 15, line: 5, column: 13}},
   ])
-  expect(diagnostic?.message).toStartWith('Is this effect necessary?')
-  expect(diagnostic?.message).toContain('named function expression')
-  expect(diagnostic?.message).toEndWith(
-    'See the `react-best-practices` skill, topic `effects.md`.'
+  expect(await guidanceTopic(diagnostic?.message)).toBe(
+    'react-best-practices/effects.md'
   )
   expect(await fix(project)).toEqual({[file]: source})
 })

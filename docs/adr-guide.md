@@ -7,15 +7,19 @@ Keep superseded records in place, overriding the upstream advice to delete them.
 
 ## Choose the operation
 
-- **New decision.** When the decision meets all three criteria, add the next numbered file, `NNNN-kebab-slug.md`, under `docs/adr/`.
+- **New decision.**
+  When the decision meets all three criteria, add the next numbered file, `NNNN-kebab-slug.md`, under `docs/adr/`.
   Start at `0001` and keep the sequence gap-free.
-- **Scope amendment.** Append `Amended YYYY-MM-DD: <what changed about the decision>.` to Status and update the body to describe the decision as it stands.
+- **Scope amendment.**
+  Append `Amended YYYY-MM-DD: <what changed about the decision>.` to Status and update the body to describe the decision as it stands.
   Keep the same number and path.
-- **Supersession.** Add the replacement as the next numbered record.
+- **Supersession.**
+  Add the replacement as the next numbered record.
   Change only the predecessor's Status to `Superseded by ADR-NNNN.`
   Keep the predecessor's path, number and body.
   Never delete or renumber it, so old references keep working.
-- **Implementation-only change.** Leave the ADR alone when the decision still holds.
+- **Implementation-only change.**
+  Leave the ADR alone when the decision still holds.
   Put changes to a filename, tool flag or implementation mechanism where developers already look for them.
 
 For example, `ADR-0007` chooses to cache decoded work on each request worker to avoid a network round trip.
@@ -44,18 +48,25 @@ Accepted - YYYY-MM-DD. Decided in #NNN. Amended YYYY-MM-DD: <one clause>.
 Related: ADR-NNNN (<how it relates>).
 ```
 
-- **Title.** State the decision and match the number in the filename.
-- **Status.** Keep dates, issue or PR numbers, and amendment clauses here.
+- **Title.**
+  State the decision and match the number in the filename.
+- **Status.**
+  Keep dates, issue or PR numbers, and amendment clauses here.
   Include `Decided in` when there is an originating issue or PR.
-- **Context.** Describe the problem and the forces in two to six past-tense sentences.
+- **Context.**
+  Describe the problem and the forces in two to six past-tense sentences.
   Describe the behavior that drove the choice.
-- **Decision.** State what holds in the present tense and why.
+- **Decision.**
+  State what holds in the present tense and why.
   Name technologies when they are the choice itself.
   Prefer the glossary's terms.
   Route paths, flags, exports and versions to implementation docs.
-- **Consequences (optional).** Include this section when there are surprising downstream effects to record.
-- **Alternatives considered (optional).** Include this section when a future maintainer is likely to propose a rejected option again.
-- **Related.** Cite existing records by number and say how they relate.
+- **Consequences (optional).**
+  Include this section when there are surprising downstream effects to record.
+- **Alternatives considered (optional).**
+  Include this section when a future maintainer is likely to propose a rejected option again.
+- **Related.**
+  Cite existing records by number and say how they relate.
   Make a reference reciprocal when it matters to both decisions.
 
 ## Apply the rename test
@@ -71,8 +82,8 @@ Cite the ADR where its rationale helps explain a convention or gotcha.
 The original React Compiler record described the build and lint configuration:
 
 ```md
-1. Enable React Compiler in the Vite build. `@vitejs/plugin-react` v6 exposes it
-   via the `reactCompilerPreset` helper, run through `@rolldown/plugin-babel`.
+1. Enable React Compiler in the Vite build.
+   `@vitejs/plugin-react` v6 exposes it via the `reactCompilerPreset` helper, run through `@rolldown/plugin-babel`.
 2. Remove the `react-perf` plugin and its
    `jsx-no-{jsx,new-array,new-function,new-object}-as-prop` rules.
 
@@ -87,10 +98,9 @@ The decision form keeps the choice and the reason:
 ```md
 ## Decision
 
-Enable React Compiler for the whole app in infer mode so components and hooks
-are optimized without opting in. The compiler skips code that breaks the Rules
-of React, so lint catches those cases. Inline props do not require manual
-memoization solely for performance.
+Enable React Compiler for the whole app in infer mode so components and hooks are optimized without opting in.
+The compiler skips code that breaks the Rules of React, so lint catches those cases.
+Inline props do not require manual memoization solely for performance.
 ```
 
 The preset and rule names belong in the build and lint config.

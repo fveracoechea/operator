@@ -72,7 +72,10 @@ A full mount is slow, so a route test asserts what only the composition can brea
 
 ## Wait on a scalar, not a DOM node, in a polled assertion
 
-Under Bun, a failed assertion that receives a DOM node can format the entire document on each poll. `operator/no-dom-expect-in-wait-for` points to that assertion. For removal, pass a callback that queries the present node to `waitForElementToBeRemoved`; otherwise assert on the scalar that decides the wait, such as `expect(screen.queryByText('Saved') !== null).toBe(true)` inside `waitFor`.
+Under Bun, a failed assertion that receives a DOM node can format the entire document on each poll.
+`operator/no-dom-expect-in-wait-for` points to that assertion.
+For removal, pass a callback that queries the present node to `waitForElementToBeRemoved`.
+Otherwise assert on the scalar that decides the wait, such as `expect(screen.queryByText('Saved') !== null).toBe(true)` inside `waitFor`.
 
 ## Drive a server module's routes through the real server
 

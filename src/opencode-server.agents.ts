@@ -16,11 +16,19 @@ export const localAgents = Effect.fn('OpencodeServer.localAgents')(
     )
     const selected = Option.getOrElse(source, () => 'service' as const)
     const agents = yield* DomainSpecificAgents
-    const joined = yield* Effect.gen(function* () {
+    const registrations = yield* Effect.gen(function* () {
       const definitions = yield* agents.list
       return yield* Effect.forEach(
         definitions,
-        definition => agents.join({agent: definition.id}),
+        definition =>
+          agents.join({agent: definition.id}).pipe(
+            Effect.map(({agent, rules, tools, prompt}) => ({
+              agent,
+              rules,
+              tools,
+              system: `${agent.prompt}\n\n${prompt}`,
+            }))
+          ),
         {concurrency: 'unbounded'}
       )
     }).pipe(
@@ -29,21 +37,10 @@ export const localAgents = Effect.fn('OpencodeServer.localAgents')(
         selected === 'service' ? 'api-key' : selected
       )
     )
-    return {joined, inheritModel: selected === 'service'}
+    return {registrations, inheritModel: selected === 'service'}
   },
   Effect.provideService(DomainSpecificAgents.Profile, 'local')
 )
-
-interface AgentsInput {
-  readonly context: Plugin.Context
-  readonly joined: readonly JoinedAgent[]
-  readonly inheritModel: boolean
-}
-
-function systemPrompt(joined: JoinedAgent) {
-  const {agent, prompt} = joined
-  return `${agent.prompt}\n\n${prompt}`
-}
 
 async function defaultModel(context: Plugin.Context) {
   const {data} = await context.model.default()
@@ -101,15 +98,31 @@ async function workflowScope(
   return parent === undefined ? undefined : {agent: parent.agent, root: false}
 }
 
-async function registerWorkflowScope(input: AgentsInput) {
-  const {context, joined} = input
+interface AgentRegistration {
+  readonly agent: JoinedAgent['agent']
+  readonly rules: JoinedAgent['rules']
+  readonly tools: JoinedAgent['tools']
+  readonly system: string
+}
+
+interface WorkflowScopeInput {
+  readonly context: Plugin.Context
+  readonly registrations: readonly AgentRegistration[]
+}
+
+interface AgentsInput extends WorkflowScopeInput {
+  readonly inheritModel: boolean
+}
+
+async function registerWorkflowScope(input: WorkflowScopeInput) {
+  const {context, registrations} = input
   const owners = new Map(
-    joined.map(({agent}) => [agent.report.name, agent.id] as const)
+    registrations.map(({agent}) => [agent.report.name, agent.id] as const)
   )
   const allowed = new Map(
-    joined.map(({agent, tools}) => [agent.id, new Set(tools)] as const)
+    registrations.map(({agent, tools}) => [agent.id, new Set(tools)] as const)
   )
-  const critic = joined.find(({agent}) => agent.id === Adr.critic.id)
+  const critic = registrations.find(({agent}) => agent.id === Adr.critic.id)
   const guidanceError = critic?.agent.guidanceError
   const unavailableReport =
     guidanceError === undefined ? undefined : critic?.agent.report.name
@@ -117,7 +130,7 @@ async function registerWorkflowScope(input: AgentsInput) {
     const scope = await workflowScope(context, event.sessionID)
     const isCritic = critic !== undefined && event.agent === critic.agent.id
     const isAdrReview = isCritic || scope?.agent === Adr.critic.id
-    if (isCritic) event.system = [{type: 'text', text: systemPrompt(critic)}]
+    if (isCritic) event.system = [{type: 'text', text: critic.system}]
     if (isCritic || scope !== undefined)
       event.messages = event.messages.filter(
         message =>
@@ -179,17 +192,16 @@ async function registerWorkflowScope(input: AgentsInput) {
  * which only its own agent's requests carry.
  */
 export async function registerAgents(input: AgentsInput) {
-  const {context, joined, inheritModel} = input
+  const {context, registrations, inheritModel} = input
   let inherited = inheritModel ? await defaultModel(context) : undefined
   await context.agent.transform(editor => {
-    for (const entry of joined) {
-      const {agent, rules} = entry
+    for (const {agent, system, rules} of registrations) {
       const model = inheritModel ? inherited : pinnedModel(agent)
       editor.update(agent.id, registered => {
         registered.description = agent.description
         registered.mode = agent.mode
         registered.hidden = false
-        registered.system = systemPrompt(entry)
+        registered.system = system
         registered.model = model
         registered.permissions = rules.map(rule => ({...rule}))
         if (agent.steps !== undefined) registered.steps = agent.steps
@@ -197,7 +209,7 @@ export async function registerAgents(input: AgentsInput) {
     }
   })
   await context.tool.transform(editor => {
-    for (const {agent} of joined)
+    for (const {agent} of registrations)
       editor.add({
         name: agent.report.name,
         description: agent.report.description,

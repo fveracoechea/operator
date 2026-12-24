@@ -67,7 +67,7 @@ jobs:
 
       # @main, not a ./ path: in a reusable workflow a local path resolves
       # against the consumer's checkout, not operator (ADR-0007).
-      - name: Review ADR changes against the adr skill
+      - name: Review ADR changes against trusted Operator guidance
         uses: fveracoechea/operator/.github/actions/adr-review@main
         with:
           anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
