@@ -1,18 +1,10 @@
 # Code style
 
-Read this before you write or review code in operator.
-Each line names the skill, topic or doc for one task, and the skill holds the rules.
-
-## Name things from the domain
-
-Operator uses Domain-Driven Design for its strategic half.
-
-- `GLOSSARY.md` is the Ubiquitous Language. Name a type, a function and a module with its terms, and add a term there before you use a new one.
-- Naming a module by its subdomain, or decoding a foreign model in an Anti-Corruption Layer: `/deep-modules`, topic `domain-driven-design.md`.
-- The tactical half, from Value Objects to Process Managers: the same topic.
+Use the skill or reference for your task.
 
 ## Pick the task
 
+- Naming code with domain terms, mapping external models, or modeling domain behavior: `/deep-modules`, topic `domain-driven-design.md`.
 - Placing code, creating a module or a sub-module, or checking an import: `/deep-modules`.
 - Writing an Effect service, its `make`, Layers, errors or settings: `/deep-modules`, topic `effect.md`.
 - Designing a function's parameters or a module's interface: `/deep-modules`, topic `interface-design.md`.
