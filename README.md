@@ -267,7 +267,7 @@ Spread it into your own list rather than replacing it, so a new default reaches 
 The module is TypeScript, and oxfmt must run under Bun to load it (ADR-0011).
 The `oxfmt` binary starts with a `node` shebang, and Node refuses to strip types from a file in `node_modules`, so under Node the config fails to load.
 Run it the way the [lint config](#use-the-lint-config) says: `[run] bun = true` in `bunfig.toml` for package scripts, and `bun --bun oxfmt` in a lint-staged task.
-The `format-on-save` Hook already runs oxfmt under Bun.
+The `format-on-save` Hook runs Oxfmt under Bun, or Bun fmt when the project sets `[fmt]` in `bunfig.toml`.
 In OpenCode, the `formatter` entry in [docs/opencode-setup.md](docs/opencode-setup.md) does.
 
 ## Use the lint config
@@ -297,7 +297,7 @@ export default defineConfig({
 })
 ```
 
-The three built-in rules above are the ones every project of mine turns on, and Operator's own `oxlint.config.ts` uses the same settings.
+The three built-in rules above are the ones every project of mine turns on, and Operator's own `bunfig.toml` uses the same settings.
 Keep `unicorn/no-abusive-eslint-disable` above all: a disable that names no rule turns off every rule, the `operator/*` rules too.
 
 Spread `rules` as well as the config, or the project's `rules` replace the shared ones.
@@ -388,7 +388,7 @@ Paths are relative to `projectRoot`, and an unknown or invalid key fails the lin
 | `capabilities`       | the module folders that are capabilities, not glossary terms        | `[]`                                                           |
 
 A project on the default layout sets nothing for the rules, and `settings: {operator: {}}` turns on the Layout rules of [`operator structure`](src/commands/structure.md).
-Operator's own `oxlint.config.ts` sets its module, library, caller, Workflow and tooling roots, its package exports as `allowedFiles`, and its capabilities.
+Operator's own `[lint.settings.operator]` in `bunfig.toml` sets its module, library, caller, Workflow and tooling roots, its package exports as `allowedFiles`, and its capabilities.
 
 The module is TypeScript, and oxlint must run under Bun to load it (ADR-0010).
 The `oxlint` binary starts with a `node` shebang, and Node refuses to strip types from a file in `node_modules`, so under Node the config fails to load.
@@ -675,9 +675,10 @@ bun install
 
 | Script                    | What it does                                                                                                                              |
 | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `bun run lint`            | oxlint over the repo. `lint:fix` writes the fixes.                                                                                        |
-| `bun run fmt`             | oxfmt over the repo. `fmt:check` checks formatting without writing changes.                                                               |
-| `bun run typecheck`       | `tsc --noEmit`.                                                                                                                           |
+| `bun run verify`          | Runs typechecking, linting and the format check in parallel without writing changes.                                                      |
+| `bun run lint`            | Bun lint with the local Operator plugin. `lint:effect` runs the Effect and Oxc checks; `lint:fix` applies the standalone linter's fixes.  |
+| `bun run fmt`             | Bun fmt over the repo. `fmt:check` checks formatting without writing changes.                                                             |
+| `bun run typecheck`       | Bun check for the root and `src/` TypeScript projects.                                                                                    |
 | `bun run test`            | `bun test`.                                                                                                                               |
 | `bun run lint:skills`     | Asserts the `skills/` tree: one home per name, name matches directory, vendor path depth, vendor allowlist, no hard-coded package runner. |
 | `bun run link:skills`     | Rebuilds the dogfood symlinks. Run it after adding or removing a skill.                                                                   |
@@ -687,8 +688,13 @@ bun install
 | `bun run changeset`       | Records a change for the next release.                                                                                                    |
 | `bun run release`         | Stages, checks and smokes the release artifact, and publishes it in CI. `bun run release --help` lists the steps.                         |
 
-Run verification and quality reviews locally. CI smoke-tests the JSR and Nix packages on `main`.
-Husky runs the linter and the formatter on the files you commit.
+Run `bun run verify` and quality reviews locally. Release CI runs the same verification before smoke-testing the JSR and Nix packages.
+`bunfig.toml` owns the repo's lint and format settings.
+`lint:effect` still runs the pinned `effect-tsgo`/Oxlint pair: Bun cannot load the Effect diagnostics, and its plugin adapter and type engine differ from Oxc for disable directives and unsafe assertions.
+The fallback reads the shared rule settings from `bunfig.toml` and also keeps the standalone configuration available to `code-style` and `lint:skills`.
+Husky runs both lint passes and Bun fmt on staged files through lint-staged.
+Bun lint and Bun check are CLI-only. The repo still installs Oxlint, TypeScript, and `@effect/tsgo` for editors.
+Use `bun --bun effect-tsgo tsc --lsp --stdio` for Effect-aware TypeScript diagnostics, or `bun --bun effect-tsgo oxlint --lsp -c oxlint.config.effect.ts` for lint diagnostics.
 
 Operator releases once, on one tag. A push to `main` with pending changesets starts the release automatically. After the smoke checks pass, the workflow commits the version bump, publishes `@fveracoechea/operator` to JSR, and cuts `v<semver>`.
 That tag is the version JSR and the Nix flake resolve, and the ref a consumer project pins for skills (ADR-0009, ADR-0022).

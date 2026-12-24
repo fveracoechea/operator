@@ -19,12 +19,12 @@ import {Effect, Option} from 'effect'
 import {Markdown} from '../../lib/markdown.ts'
 import {listedAuthor} from './approval.ts'
 import {commentOf, reviewerName} from './conclude.ts'
-import {RoundEvent, decide, roundStateOf, threadKey} from './machine.ts'
+import {decide, RoundEvent, roundStateOf, threadKey} from './machine.ts'
 import {
-  REPLY_MARKER,
   findingMarker,
   readRefusalMarker,
   refusalMarker,
+  REPLY_MARKER,
   roundMarker,
 } from './markers.ts'
 import {mutationFacts} from './mutation-row.ts'

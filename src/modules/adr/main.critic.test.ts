@@ -4,7 +4,7 @@ import type {TestLLM} from '@opencode/ai/testing'
 import {describe, expect, test} from 'bun:test'
 import {Effect, Layer, Schema} from 'effect'
 
-import {BASE, adrText, project} from '../../fixtures/adr-review.ts'
+import {adrText, BASE, project} from '../../fixtures/adr-review.ts'
 import {EffectTest} from '../../lib/effect-test.ts'
 import {Files} from '../../lib/files.ts'
 import {OpencodeTest} from '../../lib/opencode-test.ts'

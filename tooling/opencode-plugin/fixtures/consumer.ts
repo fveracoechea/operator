@@ -6,6 +6,17 @@ const repo = resolve(import.meta.dir, '../../..')
 
 const PACK_PREFIX = 'operator-oc-pack-'
 
+export async function recommendedFormatter() {
+  const guide = await Bun.file(join(repo, 'docs/opencode-setup.md')).text()
+  const example = /```json\n(?<body>[\s\S]*?)```/u.exec(guide)?.groups?.body
+  if (!example)
+    throw new Error('Missing OpenCode config in docs/opencode-setup.md')
+  const config: {
+    formatter: {oxfmt: {command: string[]; extensions: string[]}}
+  } = JSON.parse(example)
+  return config.formatter.oxfmt
+}
+
 /**
  * The packed plugin tarball, in a new directory that also holds the OpenCode
  * cache every run of it shares, which `unpack` removes.
@@ -14,7 +25,11 @@ export async function pack() {
   const into = mkdtempSync(join(tmpdir(), PACK_PREFIX))
   const proc = Bun.spawn(
     ['bun', 'pm', 'pack', '--ignore-scripts', '--destination', into],
-    {cwd: repo, stdout: 'pipe', stderr: 'pipe'}
+    {
+      cwd: repo,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    }
   )
   const [stderr, code] = await Promise.all([
     new Response(proc.stderr).text(),
@@ -118,7 +133,11 @@ export async function consumer(
   if (installed.length === 0) return
   const install = Bun.spawn(
     ['bun', 'add', '--dev', '--exact', ...installed, '--ignore-scripts'],
-    {cwd: dir, stdout: 'pipe', stderr: 'pipe'}
+    {
+      cwd: dir,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    }
   )
   const [stderr, code] = await Promise.all([
     new Response(install.stderr).text(),

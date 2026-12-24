@@ -4,7 +4,7 @@ import type {GitHubError} from './main.ts'
 import {describe, expect, test} from 'bun:test'
 import {Effect, Schema} from 'effect'
 
-import {HEAD, cannedGh} from '../../fixtures/github.ts'
+import {cannedGh, HEAD} from '../../fixtures/github.ts'
 import {EffectTest} from '../../lib/effect-test.ts'
 import {GitHub} from './main.ts'
 

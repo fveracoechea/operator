@@ -7,7 +7,7 @@ import {Files} from '../../src/lib/files.ts'
 import {PackageRoot} from '../../src/lib/package-root.ts'
 import {Subprocess} from '../../src/lib/subprocess.ts'
 import {Sha} from '../../src/modules/git/main.ts'
-import {SMOKE_SET_FOLDER, folderOf} from './smoke-set.ts'
+import {folderOf, SMOKE_SET_FOLDER} from './smoke-set.ts'
 
 /**
  * The copy script of the `sync-skills` action, which a Consumer Project runs

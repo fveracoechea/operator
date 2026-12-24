@@ -109,19 +109,22 @@ afterAll(async () => {
 })
 
 describe('the vendored repos/ folder', () => {
-  test('lint reads no file in it', async () => {
-    const {stdout} = await run(['bun', 'run', 'lint', '-f', 'json', PROBE])
-    const report = Schema.decodeUnknownSync(LintReport)(JSON.parse(stdout))
-    expect(report.diagnostics).toEqual([])
-    expect(report.number_of_files).toBe(0)
-  }, 60_000)
+  test.each(['lint', 'lint:effect'])(
+    '%s reads no file in it',
+    async script => {
+      const {stdout} = await run(['bun', 'run', script, '-f', 'json', PROBE])
+      const report = Schema.decodeUnknownSync(LintReport)(JSON.parse(stdout))
+      expect(report.diagnostics).toEqual([])
+      expect(report.number_of_files).toBe(0)
+    },
+    60_000
+  )
 
   test('the format check reads no file in it', async () => {
     const {exitCode, output} = await run([
       'bun',
-      'node_modules/.bin/oxfmt',
-      '--config',
-      'oxfmt.config.ts',
+      'fmt',
+      '--no-script',
       '--check',
       '--no-error-on-unmatched-pattern',
       PROBE,
@@ -130,17 +133,20 @@ describe('the vendored repos/ folder', () => {
     expect(exitCode).toBe(0)
   })
 
-  test('lint reads a nested folder of the same name', async () => {
-    const {stdout} = await run(['bun', 'run', 'lint', '-f', 'json', NESTED])
-    expect(JSON.parse(stdout)).toMatchObject({number_of_files: 1})
-  }, 60_000)
+  test.each(['lint', 'lint:effect'])(
+    '%s reads a nested folder of the same name',
+    async script => {
+      const {stdout} = await run(['bun', 'run', script, '-f', 'json', NESTED])
+      expect(JSON.parse(stdout)).toMatchObject({number_of_files: 1})
+    },
+    60_000
+  )
 
   test('the format check reads a nested folder of the same name', async () => {
     const {exitCode, output} = await run([
       'bun',
-      'node_modules/.bin/oxfmt',
-      '--config',
-      'oxfmt.config.ts',
+      'fmt',
+      '--no-script',
       '--check',
       NESTED,
     ])
@@ -156,7 +162,8 @@ describe('the vendored repos/ folder', () => {
     async ({project, reads}) => {
       const {stdout, exitCode} = await runInRepo([
         'bun',
-        'node_modules/.bin/tsc',
+        'check',
+        '--no-script',
         '--listFilesOnly',
         '-p',
         project,

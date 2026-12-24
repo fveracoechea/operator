@@ -2,7 +2,7 @@ import {describe, expect, test} from 'bun:test'
 import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
 
-import {ROOT, at, githubFiles, listOf, readYaml, treeOf} from './yaml.ts'
+import {at, githubFiles, listOf, readYaml, ROOT, treeOf} from './yaml.ts'
 
 /**
  * A `operator` call that runs Domain-specific Agents, by the bin, `$OPERATOR`

@@ -43,7 +43,7 @@ export const CONFIG_FILES = [
 ] as const
 
 const configIn = Effect.fnUntraced(function* (root: ProjectRoot) {
-  for (const file of CONFIG_FILES)
+  for (const file of [...CONFIG_FILES, 'oxlint.config.effect.ts'])
     if (yield* Files.exists(`${root}/${file}`)) return file
   return yield* new NoConfig({root, files: CONFIG_FILES})
 })

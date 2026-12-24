@@ -5,11 +5,11 @@ import {Clock, Effect, Option} from 'effect'
 
 import {
   ADULT,
-  BOTH_EDGES,
-  STRYKER,
   adultTest,
+  BOTH_EDGES,
   consumer,
   mutate,
+  STRYKER,
 } from '../../fixtures/mutation-testing.ts'
 import {EffectTest} from '../../lib/effect-test.ts'
 import {Files} from '../../lib/files.ts'

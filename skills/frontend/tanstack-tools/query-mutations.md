@@ -106,7 +106,7 @@ export const queryOptions = {
 One `MutationCache` `onSuccess`, where the app builds its `QueryClient`, invalidates every cached query whose `staleOn` matches the mutation that succeeded:
 
 ```ts
-import {MutationCache, QueryClient, matchMutation} from '@tanstack/react-query'
+import {matchMutation, MutationCache, QueryClient} from '@tanstack/react-query'
 
 const queryClient = new QueryClient({
   mutationCache: new MutationCache({

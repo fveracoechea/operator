@@ -5,15 +5,15 @@ import {Effect} from 'effect'
 
 import {
   ADULT,
-  STRYKER,
-  WEAK_TEST,
   adultTest,
   consumer,
   mutate,
   onFeature,
   shell,
+  STRYKER,
   survivorLines,
   survivors,
+  WEAK_TEST,
 } from '../../fixtures/mutation-testing.ts'
 import {EffectTest} from '../../lib/effect-test.ts'
 import {Files} from '../../lib/files.ts'

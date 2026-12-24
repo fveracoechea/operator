@@ -8,8 +8,8 @@ import {
   ADDS_THREE,
   BLOCKER,
   BOT,
-  MARKER,
   conversationGh,
+  MARKER,
   project,
   reviewLayer,
 } from '../fixtures/adr-review.ts'

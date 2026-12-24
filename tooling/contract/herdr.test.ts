@@ -3,7 +3,7 @@ import {mkdtempSync, realpathSync, rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 
-import {REPO, operator, spawn} from './operator.ts'
+import {operator, REPO, spawn} from './operator.ts'
 
 const FOLDER = realpathSync(join(REPO, 'src/modules/herdr-plugin'))
 

@@ -2,12 +2,12 @@ import {describe, expect, test} from 'bun:test'
 import {Effect, Option, Result} from 'effect'
 
 import {
-  REPORT,
-  VALID,
   isPrimary,
   layer,
+  REPORT,
   review,
   script,
+  VALID,
 } from '../../fixtures/agent-host.ts'
 import {EffectTest} from '../../lib/effect-test.ts'
 import {OpencodeTest} from '../../lib/opencode-test.ts'

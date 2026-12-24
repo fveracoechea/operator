@@ -157,23 +157,17 @@ const files: Record<string, string> = {
 }
 
 let codes = new Map<string, string[]>()
+let effectCodes = new Map<string, string[]>()
 let localDiagnostics: (typeof Report.Type)['diagnostics'] = []
 
-async function lint(paths: string[]) {
-  const child = Bun.spawn(
-    [
-      'bun',
-      'node_modules/.bin/effect-tsgo',
-      'oxlint',
-      '--type-aware',
-      '-c',
-      'oxlint.config.ts',
-      '-f',
-      'json',
-      ...paths,
-    ],
-    {cwd: root, stdout: 'pipe', stderr: 'pipe'}
-  )
+async function lint(paths: string[], runner: 'native' | 'effect') {
+  const command =
+    runner === 'native' ? ['lint', '--no-script'] : ['run', 'lint:effect']
+  const child = Bun.spawn(['bun', ...command, '-f', 'json', ...paths], {
+    cwd: root,
+    stdout: 'pipe',
+    stderr: 'pipe',
+  })
   const [stdout, stderr] = await Promise.all([
     new Response(child.stdout).text(),
     new Response(child.stderr).text(),
@@ -188,8 +182,8 @@ async function lint(paths: string[]) {
   }
 }
 
-function codesFor(path: string) {
-  return codes.get(path) ?? []
+function codesFor(path: string, runner: 'native' | 'effect' = 'native') {
+  return (runner === 'native' ? codes : effectCodes).get(path) ?? []
 }
 
 async function gitPaths(args: string[]) {
@@ -222,6 +216,19 @@ async function copyOfTrackedTree() {
   return copy
 }
 
+async function diagnosticsByFile(runner: 'native' | 'effect') {
+  const diagnostics = await lint(Object.keys(files), runner)
+  if (runner === 'native') localDiagnostics = diagnostics
+  return new Map(
+    Object.keys(files).map(path => [
+      path,
+      diagnostics
+        .filter(diagnostic => diagnostic.filename === path)
+        .map(diagnostic => diagnostic.code ?? 'unknown'),
+    ])
+  )
+}
+
 beforeAll(async () => {
   root = await copyOfTrackedTree()
   await Promise.all(
@@ -229,20 +236,33 @@ beforeAll(async () => {
       Bun.write(join(root, path), text)
     )
   )
-  localDiagnostics = await lint(Object.keys(files))
-  codes = new Map(
-    Object.keys(files).map(path => [
-      path,
-      localDiagnostics
-        .filter(diagnostic => diagnostic.filename === path)
-        .map(diagnostic => diagnostic.code ?? 'unknown'),
-    ])
-  )
+  const [native, effect] = await Promise.all([
+    diagnosticsByFile('native'),
+    diagnosticsByFile('effect'),
+  ])
+  codes = native
+  effectCodes = effect
 }, 60_000)
 
 afterAll(async () => rm(root, {recursive: true, force: true}))
 
-describe("operator's own oxlint config", () => {
+describe("operator's repo lint configuration", () => {
+  test('both linters agree on the shared Operator and restricted import diagnostics', () => {
+    function shared(code: string) {
+      return (
+        code === 'eslint(no-restricted-imports)' ||
+        (code.startsWith('operator(') &&
+          code !== 'operator(jsdoc-only)' &&
+          code !== 'operator(disable-reason)')
+      )
+    }
+    for (const path of Object.keys(files)) {
+      expect(codesFor(path).filter(shared).toSorted()).toEqual(
+        codesFor(path, 'effect').filter(shared).toSorted()
+      )
+    }
+  })
+
   test.each(Object.keys(IMPORTS))('src/ rejects the import in %s', name => {
     expect(codesFor(at.src(name))).toContain('eslint(no-restricted-imports)')
   })
@@ -277,7 +297,7 @@ describe("operator's own oxlint config", () => {
   })
 
   test('EffectOperations alone may provide a captured context', async () => {
-    const diagnostics = await lint(['src/lib/effect-operations.ts'])
+    const diagnostics = await lint(['src/lib/effect-operations.ts'], 'effect')
     expect(diagnostics.map(diagnostic => diagnostic.code)).toEqual([])
   }, 60_000)
 
@@ -339,8 +359,10 @@ describe("operator's own oxlint config", () => {
   })
 
   test('the comment rules hold src/ and tooling/', () => {
-    expect(codesFor(at.src('comment.ts'))).toContain('operator(jsdoc-only)')
-    expect(codesFor(at.oldComment)).toEqual(['operator(jsdoc-only)'])
+    expect(codesFor(at.src('comment.ts'), 'effect')).toContain(
+      'operator(jsdoc-only)'
+    )
+    expect(codesFor(at.oldComment, 'effect')).toEqual(['operator(jsdoc-only)'])
   })
 
   test('a JSDoc of two sentences fails in src/', () => {
@@ -350,20 +372,25 @@ describe("operator's own oxlint config", () => {
   })
 
   test('the Effect rules hold src/ and leave the old folders alone', () => {
-    expect(codesFor(at.src('async.ts'))).toContain('effecttsgo(async-function)')
-    expect(codesFor(at.old)).toEqual([])
+    expect(codesFor(at.src('async.ts'), 'effect')).toContain(
+      'effecttsgo(async-function)'
+    )
+    expect(codesFor(at.old, 'effect')).toEqual([])
   })
 })
 
 describe("the unstable APIs src/'s tsconfig allows", () => {
   test('hold no import that lint bans in src/', async () => {
     const tsconfig = await Bun.file(join(REPO, 'src/tsconfig.json')).text()
-    const config = await Bun.file(join(REPO, 'oxlint.config.ts')).text()
     const allowed = /"allowedUnstableApis": \[(?<list>[^\]]*)\]/u.exec(tsconfig)
       ?.groups?.list
     expect(allowed).toContain('"effect/cli"')
-    for (const name of ['effect/process', 'effect/FileSystem', 'effect/Path']) {
-      expect(config).toContain(`{name: '${name}', message: BUN_DOES_IT}`)
+    for (const [name, probe] of [
+      ['effect/process', 'process.ts'],
+      ['effect/FileSystem', 'file-system-module.ts'],
+      ['effect/Path', 'path-module.ts'],
+    ] as const) {
+      expect(codesFor(at.src(probe))).toContain('eslint(no-restricted-imports)')
       expect(allowed).not.toContain(`"${name}"`)
     }
   })

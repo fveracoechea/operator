@@ -6,9 +6,9 @@ import {Effect, Fiber, Schedule} from 'effect'
 
 import {
   JUDGED,
-  REPORT,
   offers,
   project,
+  REPORT,
   systemOf,
 } from '../../fixtures/opencode-server.ts'
 import {serveWorkflows} from '../../fixtures/opencode-workflow-service.ts'

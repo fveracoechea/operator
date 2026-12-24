@@ -2,10 +2,10 @@ import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 
-import {ROOT, at, listOf, readYaml, treeOf} from './yaml.ts'
+import {at, listOf, readYaml, ROOT, treeOf} from './yaml.ts'
 
 export interface StepRun {
-  exitCode: number
+  exitCode: number | null
   stdout: string
   stderr: string
   outputs: Record<string, string>

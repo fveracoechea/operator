@@ -1,6 +1,6 @@
 import type {FormattingShape} from './main.ts'
 
-import {Effect, Option} from 'effect'
+import {Effect, Option, Schema} from 'effect'
 
 import {Files} from '../../lib/files.ts'
 import {Subprocess} from '../../lib/subprocess.ts'
@@ -13,10 +13,23 @@ export interface FormatInput {
 }
 
 interface RunInput {
-  readonly oxfmt: string
+  readonly name: 'bun fmt' | 'oxfmt'
+  readonly args: readonly string[]
   readonly root: string
   readonly file: string
 }
+
+const hasFormatTable = Schema.is(
+  Schema.Struct({fmt: Schema.Record(Schema.String, Schema.Unknown)})
+)
+
+const usesBunFormatter = Effect.fnUntraced(function* (root: string) {
+  const config = yield* Files.readText(`${root}/bunfig.toml`)
+  if (Option.isNone(config)) return false
+  return yield* Effect.sync(() =>
+    hasFormatTable(Bun.TOML.parse(config.value))
+  ).pipe(Effect.catchDefect(() => Effect.succeed(false)))
+})
 
 /**
  * Runs the bin with Bun, never through its Node shebang, since Node cannot load
@@ -26,10 +39,11 @@ interface RunInput {
  * @see docs/adr/0011-operator-is-typescript-and-its-tools-run-under-bun.md
  */
 const formatOne = Effect.fnUntraced(function* (input: RunInput) {
-  const {oxfmt, root, file} = input
+  const {name, args, root, file} = input
   const ran = yield* Subprocess.run({
-    cmd: [process.execPath, oxfmt, '--no-error-on-unmatched-pattern', file],
+    cmd: [process.execPath, ...args, '--no-error-on-unmatched-pattern', file],
     cwd: root,
+    env: {BUN_BE_BUN: '1'},
   }).pipe(
     Effect.catchDefect(defect =>
       Effect.succeed({exitCode: 1, stdout: '', stderr: String(defect)})
@@ -38,7 +52,7 @@ const formatOne = Effect.fnUntraced(function* (input: RunInput) {
   if (ran.exitCode === 0) return Option.none<FormatResult>()
   return Option.some(
     FormatResult.cases.Failed.make({
-      message: `oxfmt could not format ${file}:\n${(ran.stderr + ran.stdout).trim()}`,
+      message: `${name} could not format ${file}:\n${(ran.stderr + ran.stdout).trim()}`,
     })
   )
 })
@@ -48,17 +62,23 @@ export const make = Effect.sync(() => {
     const {root, paths} = input
     const files = [...new Set(paths.map(path => Files.resolve({root, path})))]
     if (files.length === 0) return []
+    const native = yield* usesBunFormatter(root)
     const oxfmt = `${root}/node_modules/.bin/oxfmt`
-    if (!(yield* Files.exists(oxfmt)))
+    if (!native && !(yield* Files.exists(oxfmt)))
       return [
         FormatResult.cases.Skipped.make({
           message: `no node_modules/.bin/oxfmt under ${root}, skipping`,
         }),
       ]
+    const runner = native
+      ? ({name: 'bun fmt', args: ['fmt', '--no-script']} as const)
+      : ({name: 'oxfmt', args: [oxfmt]} as const)
     const results = yield* Effect.forEach(
       files,
-      file => formatOne({oxfmt, root, file}),
-      {concurrency: 'unbounded'}
+      file => formatOne({...runner, root, file}),
+      {
+        concurrency: 'unbounded',
+      }
     )
     return results.flatMap(result => Option.toArray(result))
   })

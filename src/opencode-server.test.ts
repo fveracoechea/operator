@@ -7,12 +7,12 @@ import {Effect, Schedule, Schema} from 'effect'
 
 import {GPT, scripted, write} from './fixtures/opencode-calls.ts'
 import {
+  converse,
   JUDGED,
   MARKDOWN,
-  REPORT,
-  converse,
   offers,
   project,
+  REPORT,
   serve,
   systemOf,
   textOf,

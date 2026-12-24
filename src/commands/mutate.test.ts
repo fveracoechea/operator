@@ -6,11 +6,11 @@ import {TestConsole} from 'effect/testing'
 import {run, stdout} from '../fixtures/check-command.ts'
 import {
   ADULT,
-  BOTH_EDGES,
-  STRYKER,
   adultTest,
+  BOTH_EDGES,
   consumer,
   project,
+  STRYKER,
 } from '../fixtures/mutation-testing.ts'
 import {EffectTest} from '../lib/effect-test.ts'
 import {Files} from '../lib/files.ts'

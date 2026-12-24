@@ -15,7 +15,7 @@ import {serveWorkflows} from '../../src/fixtures/opencode-workflow-service.ts'
 import {EffectTest} from '../../src/lib/effect-test.ts'
 import {OpencodeTest} from '../../src/lib/opencode-test.ts'
 import {Subprocess} from '../../src/lib/subprocess.ts'
-import {REPO, git, manifest, project, spawn} from './operator.ts'
+import {git, manifest, project, REPO, spawn} from './operator.ts'
 
 /** Packing and installing fetch the package's dependencies from the registry. */
 const INSTALL = 180_000

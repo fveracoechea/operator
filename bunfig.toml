@@ -11,3 +11,531 @@ bun = true
 # `repos/` holds upstream source vendored as `git subtree`, with its own tests
 # on its own runner.
 pathIgnorePatterns = ["repos/**"]
+
+[fmt]
+arrowParens = "avoid"
+bracketSameLine = false
+bracketSpacing = false
+embeddedLanguageFormatting = "auto"
+endOfLine = "lf"
+htmlWhitespaceSensitivity = "css"
+ignorePatterns = [".agents", ".claude", ".husky", "/repos", "skills/vendor"]
+insertFinalNewline = true
+objectWrap = "preserve"
+printWidth = 80
+proseWrap = "preserve"
+quoteProps = "as-needed"
+semi = false
+singleQuote = true
+sortPackageJson = false
+tabWidth = 2
+trailingComma = "es5"
+useTabs = false
+
+[fmt.jsdoc]
+lineWrappingStyle = "balance"
+preferCodeFences = true
+
+[fmt.sortImports]
+newlinesBetween = true
+order = "asc"
+sortSideEffects = false
+internalPattern = ["@/"]
+customGroups = []
+groups = [
+  "type",
+  "side_effect_style",
+  "side_effect",
+  "internal",
+  [
+    "external",
+    "builtin",
+  ],
+  [
+    "parent",
+    "sibling",
+    "index",
+  ],
+  "unknown",
+]
+
+[lint]
+plugins = ["./src/oxlint-plugin.ts"]
+typeAware = true
+errorOnUnmatchedPattern = false
+ignorePatterns = [
+  "**/.agents/**",
+  "**/.claude/**",
+  "**/.husky/**",
+  "/repos/**",
+  "**/skills/**",
+]
+
+[lint.categories]
+correctness = "error"
+
+[lint.settings.operator]
+applicationRoots = ["src"]
+moduleRoots = ["src/modules"]
+libraryRoots = ["src/lib"]
+callerRoots = ["src/commands", "src/hooks", "src/workflows"]
+workflowRoots = ["src/workflows"]
+workflowCallers = [
+  "src/cli.ts",
+  "src/opencode-server.ts",
+  "src/opencode-server.publish-review.ts",
+  "src/opencode-server.workflows.ts",
+]
+toolingRoots = ["tooling", "src/fixtures"]
+allowedFiles = [
+  "src/bin.ts",
+  "src/hooks.ts",
+  "src/opencode-server.agents.ts",
+  "src/opencode-server.policies.ts",
+  "src/oxfmt.ts",
+  "src/oxlint.ts",
+  "src/oxlint-plugin.ts",
+]
+capabilities = [
+  "agent-host",
+  "check",
+  "edited-paths",
+  "formatting",
+  "git",
+  "github",
+  "lint-rules",
+  "oxlint",
+  "project",
+  "shell-commands",
+  "structure",
+]
+
+[lint.rules]
+# The Effect fallback also runs the rules that need Oxc's disable-directive API
+# or disagree with Bun's type analysis.
+"operator/form-options-owner" = "error"
+"operator/module-entry-imports" = "error"
+"operator/module-interface" = "error"
+"operator/lib-imports" = "error"
+"operator/public-collaborator-mocks" = "error"
+"operator/query-options-owner" = "error"
+"operator/synchronous-selectors" = "error"
+"operator/provide-at-entry" = "error"
+"operator/caller-imports" = "error"
+"operator/module-qualified-names" = "error"
+"operator/no-client-module-entry" = "error"
+"operator/no-inline-object-type" = "error"
+"operator/no-parameter-destructuring" = "error"
+"operator/no-route-import-in-module" = "error"
+"operator/no-server-functions-in-ui" = "error"
+"operator/no-service-make" = "error"
+"operator/disable-reason" = "off"
+"operator/env-through-schema" = [
+  "error",
+  { "allowFiles" = [
+    "src/lib/subprocess.ts",
+    "src/modules/agent-host/environment.ts",
+    "tooling/**",
+    "**/*.test.ts",
+  ] },
+]
+"operator/named-effect" = "error"
+"operator/named-select" = "error"
+"operator/suspending-query" = "error"
+"operator/query-client-methods" = "error"
+"operator/no-dom-expect-in-wait-for" = "error"
+"operator/no-time-zone" = "error"
+"operator/jsdoc-only" = "off"
+"operator/one-sentence-jsdoc" = "error"
+complexity = ["error", { "max" = 14 }]
+"func-style" = ["error", "declaration", { "allowArrowFunctions" = false }]
+"unicorn/no-abusive-eslint-disable" = "error"
+"operator/effect-test-runner" = "error"
+"accessor-pairs" = "error"
+"array-callback-return" = "error"
+"default-case" = ["error", { "commentPattern" = "^skip\\sdefault" }]
+"default-case-last" = "error"
+eqeqeq = "error"
+"max-lines" = [
+  "warn",
+  { "max" = 400, "skipBlankLines" = true, "skipComments" = false },
+]
+"no-array-constructor" = "error"
+"no-await-in-loop" = "error"
+"no-bitwise" = "warn"
+"no-else-return" = "error"
+"no-empty" = "error"
+"no-empty-function" = "warn"
+"no-extend-native" = "error"
+"no-extra-bind" = "error"
+"no-fallthrough" = "error"
+"no-implicit-coercion" = [
+  "error",
+  { "boolean" = false, "number" = false, "string" = true },
+]
+"no-labels" = "error"
+"no-multi-assign" = "error"
+"no-negated-condition" = "warn"
+"no-new-func" = "error"
+"no-object-constructor" = "error"
+"no-promise-executor-return" = "error"
+"no-proto" = "error"
+"no-return-assign" = "error"
+"no-script-url" = "error"
+"no-sequences" = "error"
+"no-shadow" = "warn"
+"no-template-curly-in-string" = "warn"
+"no-unexpected-multiline" = "warn"
+"no-unneeded-ternary" = "warn"
+"no-var" = "error"
+"object-shorthand" = "warn"
+"prefer-const" = "warn"
+"prefer-destructuring" = "warn"
+"prefer-object-has-own" = "warn"
+"prefer-rest-params" = "error"
+"preserve-caught-error" = "error"
+radix = "error"
+"sort-imports" = "off" # Bun fmt sorts declarations and specifiers.
+"symbol-description" = "error"
+yoda = "error"
+"typescript/adjacent-overload-signatures" = "error"
+"typescript/array-type" = [
+  "warn",
+  { "default" = "array", "readonly" = "array" },
+]
+"typescript/ban-ts-comment" = [
+  "error",
+  { "ts-check" = false, "ts-nocheck" = false, "ts-expect-error" = "allow-with-description", "ts-ignore" = false },
+]
+"typescript/consistent-indexed-object-style" = ["error", "record"]
+"typescript/consistent-type-definitions" = ["error", "interface"]
+"typescript/consistent-type-exports" = "error"
+"typescript/dot-notation" = "error"
+"typescript/no-confusing-non-null-assertion" = "error"
+"typescript/no-empty-interface" = "error"
+"typescript/no-empty-object-type" = "error"
+"typescript/no-explicit-any" = ["error", { "fixToUnknown" = true }]
+"typescript/no-import-type-side-effects" = "error"
+"typescript/no-inferrable-types" = "error"
+"typescript/no-non-null-assertion" = "error"
+"typescript/no-require-imports" = "error"
+"typescript/prefer-for-of" = "warn"
+"typescript/prefer-nullish-coalescing" = "warn"
+"typescript/prefer-optional-chain" = "warn"
+"typescript/prefer-reduce-type-parameter" = "error"
+"typescript/prefer-ts-expect-error" = "error"
+"typescript/unified-signatures" = "error"
+"unicorn/error-message" = "error"
+"unicorn/explicit-timer-delay" = ["error", "always"]
+"unicorn/import-style" = [
+  "error",
+  { "checkExportFrom" = true, "checkImport" = false },
+]
+"unicorn/new-for-builtins" = "error"
+"unicorn/no-anonymous-default-export" = "error"
+"unicorn/no-instanceof-array" = "error"
+"unicorn/no-lonely-if" = "error"
+"unicorn/no-new-buffer" = "error"
+"unicorn/no-typeof-undefined" = "error"
+"unicorn/no-useless-iterator-to-array" = "error"
+"unicorn/prefer-array-find" = "error"
+"unicorn/prefer-array-some" = "error"
+"unicorn/prefer-at" = "error"
+"unicorn/prefer-date-now" = "error"
+"unicorn/prefer-default-parameters" = "error"
+"unicorn/prefer-export-from" = "error"
+"unicorn/prefer-global-this" = "error"
+"unicorn/prefer-includes" = "error"
+"unicorn/prefer-logical-operator-over-ternary" = "error"
+"unicorn/prefer-math-min-max" = "error"
+"unicorn/prefer-node-protocol" = "error"
+"unicorn/prefer-single-call" = "error"
+"unicorn/prefer-string-replace-all" = "error"
+"unicorn/prefer-string-trim-start-end" = "error"
+"unicorn/prefer-ternary" = "error"
+"unicorn/require-number-to-fixed-digits-argument" = "error"
+"unicorn/switch-case-braces" = ["error", "avoid"]
+"unicorn/text-encoding-identifier-case" = "error"
+"unicorn/throw-new-error" = "error"
+"oxc/branches-sharing-code" = "error"
+"oxc/misrefactored-assign-op" = "error"
+"oxc/no-accumulating-spread" = "error"
+"oxc/no-barrel-file" = "error"
+"oxc/no-const-enum" = "error"
+"import/consistent-type-specifier-style" = ["error", "prefer-top-level"]
+"import/default" = "error"
+"import/export" = "error"
+"import/newline-after-import" = "error"
+"import/no-absolute-path" = "error"
+"import/no-cycle" = "error"
+"import/no-default-export" = "error"
+"import/no-duplicates" = "error"
+"import/no-empty-named-blocks" = "error"
+"import/no-mutable-exports" = "error"
+"import/no-self-import" = "error"
+"import/no-unassigned-import" = "error"
+"import/unambiguous" = "off"
+"promise/always-return" = "warn"
+"promise/no-multiple-resolved" = "error"
+"promise/no-nesting" = "error"
+"promise/no-new-statics" = "error"
+"promise/no-promise-in-callback" = "error"
+"promise/no-return-in-finally" = "error"
+"promise/no-return-wrap" = "error"
+"promise/param-names" = "error"
+"promise/prefer-catch" = "error"
+
+[[lint.overrides]]
+files = ["**/*"]
+excludeFiles = ["src/**"]
+
+[lint.overrides.rules]
+"typescript/await-thenable" = "off"
+"typescript/consistent-type-exports" = "off"
+"typescript/dot-notation" = "off"
+"typescript/no-array-delete" = "off"
+"typescript/no-base-to-string" = "off"
+"typescript/no-duplicate-type-constituents" = "off"
+"typescript/no-floating-promises" = "off"
+"typescript/no-for-in-array" = "off"
+"typescript/no-implied-eval" = "off"
+"typescript/no-meaningless-void-operator" = "off"
+"typescript/no-misused-spread" = "off"
+"typescript/no-redundant-type-constituents" = "off"
+"typescript/no-unsafe-unary-minus" = "off"
+"typescript/no-useless-default-assignment" = "off"
+"typescript/prefer-nullish-coalescing" = "off"
+"typescript/prefer-optional-chain" = "off"
+"typescript/prefer-reduce-type-parameter" = "off"
+"typescript/require-array-sort-compare" = "off"
+"typescript/restrict-template-expressions" = "off"
+"typescript/unbound-method" = "off"
+"operator/jsdoc-only" = "off"
+"operator/one-sentence-jsdoc" = "off"
+
+[[lint.overrides]]
+files = ["tooling/**"]
+
+[lint.overrides.rules]
+"operator/jsdoc-only" = "off"
+"operator/one-sentence-jsdoc" = "error"
+"unicorn/throw-new-error" = "off"
+
+[[lint.overrides]]
+files = ["tooling/vendor-sources.ts"]
+
+[lint.overrides.rules]
+"operator/jsdoc-only" = "off"
+"operator/one-sentence-jsdoc" = "off"
+
+[[lint.overrides]]
+files = ["src/**"]
+
+[lint.overrides.rules]
+"max-lines" = [
+  "error",
+  { "max" = 400, "skipBlankLines" = true, "skipComments" = false },
+]
+"no-bitwise" = "error"
+"no-empty-function" = "error"
+"no-negated-condition" = "error"
+"no-shadow" = "error"
+"no-template-curly-in-string" = "error"
+"no-unexpected-multiline" = "error"
+"no-unneeded-ternary" = "error"
+"object-shorthand" = "error"
+"prefer-const" = "error"
+"prefer-destructuring" = "error"
+"prefer-object-has-own" = "error"
+"typescript/array-type" = [
+  "error",
+  { "default" = "array", "readonly" = "array" },
+]
+"typescript/prefer-for-of" = "error"
+"typescript/prefer-nullish-coalescing" = "error"
+"typescript/prefer-optional-chain" = "error"
+"promise/always-return" = "error"
+"typescript/consistent-return" = "error"
+"typescript/no-confusing-void-expression" = "error"
+"typescript/no-deprecated" = "error"
+"typescript/no-misused-promises" = "error"
+"typescript/no-unnecessary-boolean-literal-compare" = "error"
+"typescript/no-unnecessary-template-expression" = "error"
+"typescript/no-unnecessary-type-arguments" = "error"
+"typescript/no-unnecessary-type-assertion" = "error"
+"typescript/no-unnecessary-type-conversion" = "error"
+"typescript/no-unnecessary-type-parameters" = "error"
+"typescript/no-unsafe-argument" = "error"
+"typescript/no-unsafe-assignment" = "error"
+"typescript/no-unsafe-call" = "error"
+"typescript/no-unsafe-member-access" = "error"
+"typescript/no-unsafe-return" = "error"
+"typescript/no-unsafe-type-assertion" = "off"
+"typescript/only-throw-error" = "error"
+"typescript/prefer-find" = "error"
+"typescript/prefer-promise-reject-errors" = "error"
+"typescript/prefer-string-starts-ends-with" = "error"
+"typescript/require-await" = "error"
+"typescript/restrict-plus-operands" = "error"
+"typescript/return-await" = "error"
+"typescript/strict-boolean-expressions" = [
+  "error",
+  { "allowString" = false, "allowNumber" = false, "allowNullableObject" = false },
+]
+"typescript/switch-exhaustiveness-check" = [
+  "error",
+  { "considerDefaultExhaustiveForUnions" = false, "requireDefaultForNonUnion" = true },
+]
+"typescript/use-unknown-in-catch-callback-variable" = "error"
+"typescript/no-generated-empty-object-type" = "error"
+"typescript/no-unnecessary-qualifier" = "error"
+"typescript/prefer-readonly" = "error"
+"typescript/prefer-regexp-exec" = "error"
+"typescript/prefer-return-this-type" = "error"
+"typescript/related-getter-setter-pairs" = "error"
+"typescript/consistent-type-imports" = "error"
+"no-constructor-return" = "error"
+"no-loop-func" = "error"
+"no-new" = "error"
+"no-new-wrappers" = "error"
+"no-prototype-builtins" = "error"
+"no-self-compare" = "error"
+"no-unmodified-loop-condition" = "error"
+"no-useless-concat" = "error"
+"no-useless-constructor" = "error"
+"no-useless-return" = "error"
+"require-unicode-regexp" = "error"
+"oxc/approx-constant" = "error"
+"oxc/no-this-in-exported-function" = "error"
+"promise/no-callback-in-promise" = "error"
+"promise/valid-params" = "error"
+"typescript/no-extraneous-class" = "error"
+"typescript/no-non-null-asserted-nullish-coalescing" = "error"
+"typescript/no-unnecessary-type-constraint" = "error"
+"typescript/no-unsafe-function-type" = "error"
+"unicorn/consistent-empty-array-spread" = "error"
+"unicorn/consistent-function-scoping" = "error"
+"unicorn/explicit-length-check" = "error"
+"unicorn/no-accessor-recursion" = "error"
+"unicorn/no-array-callback-reference" = "error"
+"unicorn/no-array-fill-with-reference-type" = "error"
+"unicorn/no-array-reverse" = "error"
+"unicorn/no-array-sort" = "error"
+"unicorn/no-confusing-array-with" = "error"
+"unicorn/no-immediate-mutation" = "error"
+"unicorn/no-instanceof-builtins" = "error"
+"unicorn/no-negation-in-equality-check" = "error"
+"unicorn/no-object-as-default-parameter" = "error"
+"unicorn/no-this-assignment" = "error"
+"unicorn/no-unnecessary-array-flat-depth" = "error"
+"unicorn/no-unnecessary-array-splice-count" = "error"
+"unicorn/no-unnecessary-slice-end" = "error"
+"unicorn/no-unreadable-iife" = "error"
+"unicorn/no-useless-error-capture-stack-trace" = "error"
+"unicorn/no-useless-promise-resolve-reject" = "error"
+"unicorn/no-useless-switch-case" = "error"
+"unicorn/prefer-array-flat" = "error"
+"unicorn/prefer-import-meta-properties" = "error"
+"unicorn/prefer-math-trunc" = "error"
+"unicorn/prefer-regexp-test" = "error"
+"unicorn/prefer-string-slice" = "error"
+"unicorn/prefer-type-error" = "error"
+"unicorn/require-module-specifiers" = "error"
+"no-inner-declarations" = "error"
+"sort-vars" = "error"
+"unicorn/escape-case" = "error"
+"unicorn/no-hex-escape" = "error"
+"unicorn/no-static-only-class" = "error"
+"unicorn/prefer-code-point" = "error"
+"unicorn/prefer-native-coercion-functions" = "error"
+"unicorn/prefer-prototype-methods" = "error"
+"unicorn/throw-new-error" = "off"
+"no-restricted-imports" = [
+  "error",
+  { "paths" = [
+    { "name" = "zod", "message" = "Use Effect Schema. See ADR-0017." },
+    { "name" = "node:util", "importNames" = [
+      "parseArgs",
+    ], "message" = "Commands use `effect/cli`. See ADR-0017." },
+    { "name" = "util", "importNames" = [
+      "parseArgs",
+    ], "message" = "Commands use `effect/cli`. See ADR-0017." },
+    { "name" = "effect", "importNames" = [
+      "FileSystem",
+      "Path",
+    ], "message" = "Effect coordinates and Bun does the low-level work, so `src/` reaches files, paths and processes through the Bun wrappers in `src/lib`, never through Effect platform services. See ADR-0014." },
+    { "name" = "effect/FileSystem", "message" = "Effect coordinates and Bun does the low-level work, so `src/` reaches files, paths and processes through the Bun wrappers in `src/lib`, never through Effect platform services. See ADR-0014." },
+    { "name" = "effect/Path", "message" = "Effect coordinates and Bun does the low-level work, so `src/` reaches files, paths and processes through the Bun wrappers in `src/lib`, never through Effect platform services. See ADR-0014." },
+    { "name" = "effect/process", "message" = "Effect coordinates and Bun does the low-level work, so `src/` reaches files, paths and processes through the Bun wrappers in `src/lib`, never through Effect platform services. See ADR-0014." },
+    { "name" = "@effect/platform-bun", "importNames" = [
+      "BunFileSystem",
+      "BunPath",
+      "BunChildProcessSpawner",
+    ], "message" = "Effect coordinates and Bun does the low-level work, so `src/` reaches files, paths and processes through the Bun wrappers in `src/lib`, never through Effect platform services. See ADR-0014." },
+    { "name" = "@effect/vitest", "message" = "Tests run on `bun test` through `EffectTest.run` or `EffectTest.runLive` from `src/lib/effect-test.ts`." },
+    { "name" = "vitest", "message" = "Tests run on `bun test` through `EffectTest.run` or `EffectTest.runLive` from `src/lib/effect-test.ts`." },
+  ], "patterns" = [
+    { "group" = [
+      "zod/*",
+    ], "message" = "Use Effect Schema. See ADR-0017." },
+    { "group" = [
+      "effect/process/*",
+      "@effect/platform-bun/BunFileSystem",
+      "@effect/platform-bun/BunPath",
+      "@effect/platform-bun/BunChildProcessSpawner",
+    ], "message" = "Effect coordinates and Bun does the low-level work, so `src/` reaches files, paths and processes through the Bun wrappers in `src/lib`, never through Effect platform services. See ADR-0014." },
+    { "group" = [
+      "@effect/vitest/*",
+      "vitest/*",
+    ], "message" = "Tests run on `bun test` through `EffectTest.run` or `EffectTest.runLive` from `src/lib/effect-test.ts`." },
+    { "group" = [
+      "@actions/*",
+    ], "message" = "A Workflow imports no GitHub Actions toolkit. The GitHub workflow passes flags in. See ADR-0015." },
+  ] },
+]
+"operator/no-ci-env" = ["error", { "allowFiles" = ["src/cli.ts"] }]
+
+[[lint.overrides]]
+files = ["src/**/*.{ts,tsx,mts,cts}"]
+
+[lint.overrides.rules]
+"operator/no-production-layer-mock" = "error"
+
+[[lint.overrides]]
+files = ["src/**/*.{test,spec}.{ts,tsx,mts,cts}", "src/**/fixtures/**"]
+
+[lint.overrides.rules]
+"operator/no-production-layer-mock" = "off"
+
+[[lint.overrides]]
+files = ["src/modules/lint-rules/*.test.ts"]
+
+[lint.overrides.rules]
+"no-template-curly-in-string" = "off"
+
+[[lint.overrides]]
+files = [
+  "src/opencode-server.ts",
+  "src/opencode-server.*.ts",
+  "src/**/*.test.ts",
+  "src/lib/effect-test.ts",
+]
+settings = { effectFallback = "promise-host" }
+
+[lint.overrides.rules]
+"typescript/promise-function-async" = "error"
+
+[[lint.overrides]]
+files = [
+  "src/oxlint.ts",
+  "src/oxlint-plugin.ts",
+  "src/oxfmt.ts",
+  "src/modules/lint-rules/**",
+  "src/modules/mutation-testing/effect-names.ts",
+  "src/modules/mutation-testing/stryker-child.ts",
+  "src/fixtures/lint-project.ts",
+]
+settings = { effectFallback = "non-effect" }
+
+[lint.overrides.rules]
+"typescript/promise-function-async" = "error"

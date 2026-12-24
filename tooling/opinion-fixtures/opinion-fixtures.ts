@@ -12,7 +12,7 @@ import {Git} from '../../src/modules/git/main.ts'
 import {Snapshot} from '../../src/modules/review-target/main.ts'
 import {Review, ReviewerReport} from '../../src/modules/review/main.ts'
 import {Workflow} from '../../src/modules/workflow/main.ts'
-import {Judged, Mode, hit, judge, markdown} from './judge.ts'
+import {hit, judge, Judged, markdown, Mode} from './judge.ts'
 import {Scratch} from './scratch.ts'
 import {FixtureId, SmokeSet} from './smoke-set.ts'
 

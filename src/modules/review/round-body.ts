@@ -15,10 +15,10 @@ import {Match, Schema} from 'effect'
 
 import {Markdown} from '../../lib/markdown.ts'
 import {
-  ICON,
   adrLines,
   count,
   droppedLines,
+  ICON,
   reviewerName,
   titled,
 } from './conclude.ts'

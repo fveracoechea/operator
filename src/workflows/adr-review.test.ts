@@ -13,13 +13,13 @@ import {Effect, Option} from 'effect'
 
 import {
   ADDS_THREE,
+  adrText,
   BASE,
   BLOCKER,
-  MARKER,
-  NOTE,
-  adrText,
   conversationGh,
   isWrite,
+  MARKER,
+  NOTE,
   project,
   reviewLayer,
 } from '../fixtures/adr-review.ts'

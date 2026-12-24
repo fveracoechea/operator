@@ -8,16 +8,16 @@ import {Effect, Exit, Option, Schema} from 'effect'
 import {TestConsole} from 'effect/testing'
 
 import {
+  ciJobs,
   INPUT,
+  layerFor,
   PLAN_STEPS,
   REVIEWERS,
-  ciJobs,
-  layerFor,
 } from '../fixtures/ci-jobs.ts'
 import {
   ALL_PASSED,
-  NO_REPORT,
   headOf,
+  NO_REPORT,
   reviewsIn,
 } from '../fixtures/code-review-round.ts'
 import {pulled} from '../fixtures/code-review.ts'

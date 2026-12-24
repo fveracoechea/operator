@@ -46,7 +46,14 @@ Preserve JSONC comments, unrelated settings and any explicit opt-outs.
 ```
 
 Match extensions to the project's supported files.
+Keep the `oxfmt` key so this command replaces OpenCode's built-in Oxfmt entry.
 If the project retains standalone Oxfmt, use `["bun", "--bun", "oxfmt", "--no-error-on-unmatched-pattern", "$FILE"]`.
 Test the command from the project root with the absolute path of a setup file you changed.
 On a no-change run, use check mode instead.
 Distinguish a working command from confirmed plugin loading: look for Operator workflow tools in the project session and report when this cannot be verified.
+
+## Keep language servers separate
+
+Use `bun check` and `bun lint` for local CLI and CI verification. Both are CLI-only.
+Keep the tools the editor uses: TypeScript for the TypeScript language server, Oxlint and its config for Oxlint LSP, and `@effect/tsgo` where the editor uses the Effect-patched TypeScript server.
+Preserve working `lsp` entries. Leave CI config unchanged unless the user asks to wire the verification script into CI.

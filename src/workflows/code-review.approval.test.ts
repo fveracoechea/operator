@@ -8,9 +8,9 @@ import {describe, expect, test} from 'bun:test'
 import {Effect} from 'effect'
 
 import {
-  PROMPT,
   decided,
   layerWith,
+  PROMPT,
   pulled,
   pushed,
 } from '../fixtures/code-review.ts'

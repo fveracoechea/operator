@@ -16,7 +16,7 @@ import {Effect, Stream} from 'effect'
 
 import {OpenCodeService} from '../../lib/opencode-service.ts'
 import {Adr} from '../adr/main.ts'
-import {HostFailed, hostError, hostFailed} from './errors.ts'
+import {hostError, HostFailed, hostFailed} from './errors.ts'
 
 interface ServiceSessionInput {
   readonly directory: string

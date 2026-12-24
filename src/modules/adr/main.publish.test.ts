@@ -4,7 +4,7 @@ import type {Outcome as OutcomeType} from './main.ts'
 import {describe, expect, test} from 'bun:test'
 import {Effect} from 'effect'
 
-import {BOT, MARKER, conversationGh} from '../../fixtures/adr-review.ts'
+import {BOT, conversationGh, MARKER} from '../../fixtures/adr-review.ts'
 import {EffectTest} from '../../lib/effect-test.ts'
 import {Sha} from '../git/main.ts'
 import {GitHub} from '../github/main.ts'

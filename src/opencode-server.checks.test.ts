@@ -2,8 +2,8 @@ import {describe, expect, test} from 'bun:test'
 import {Effect} from 'effect'
 
 import {
-  GPT,
   commandLine,
+  GPT,
   outcomes,
   patch,
   reasons,
