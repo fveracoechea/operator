@@ -16,7 +16,7 @@ Operator uses Domain-Driven Design for its strategic half.
 - Placing code, creating a module or a sub-module, or checking an import: `/deep-modules`.
 - Writing an Effect service, its `make`, Layers, errors or settings: `/deep-modules`, topic `effect.md`.
 - Designing a function's parameters or a module's interface: `/deep-modules`, topic `interface-design.md`.
-- Using a Bun API, `bun test` or a Bun script: the Bun docs below.
+- Using a Bun API, built-in check, test runner or script: the Bun docs below.
 - Choosing a module's test seam, real or fake collaborators, or a test adapter: `/deep-modules`, topic `module-tests.md`.
 - Synchronizing a retry or interruption test: `/deep-modules`, topic `effect-retries.md`.
 - Deciding whether a test earns its place, checking that it catches a break, or killing a survivor: `/unit-testing`.
@@ -35,8 +35,10 @@ Operator uses Domain-Driven Design for its strategic half.
 
 APIs move faster than pretraining. Check the pinned version in `package.json`, then fetch the tool's `llms.txt` and read only the pages the task needs.
 
-- Bun runtime, `bun test` and `Bun.spawn`: [Bun](https://bun.com/llms.txt).
+- Bun runtime and APIs: [Bun llms.txt](https://bun.com/llms.txt).
   Reach for the Bun API before a `node:` one, and say why beside any `node:` import that remains.
+- Type checking and tests: [bun check](https://bun.com/docs/runtime/check.md) and [bun test](https://bun.com/docs/test.md).
+- Linting and formatting: [bun lint](https://bun.com/docs/lint.md) and [bun fmt](https://bun.com/docs/format.md).
 - Oxlint and Oxfmt: [Oxc](https://oxc.rs/llms.txt).
 - Effect: `repos/effect/LLMS.md`, before any web page (see `AGENTS.md`).
 

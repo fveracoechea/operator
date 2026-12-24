@@ -21,7 +21,7 @@ If you cannot identify the TypeScript project, ask for its location before proce
 
 Compare what you find with these three topics, resolving links relative to this skill:
 
-- [Tooling](tooling.md): Bun, strict TypeScript, shared configs and verification.
+- [Tooling](tooling.md): strict TypeScript, `bunfig.toml` for lint and format, migrations and verification.
 - [OpenCode](opencode.md): existing Operator registration and formatting on edit.
 - [Agent instructions](agent-instructions.md): project conventions, skills and command discovery.
 

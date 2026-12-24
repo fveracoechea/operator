@@ -45,10 +45,10 @@ It loads the Plugin from source through `.opencode/plugins/operator.ts` instead 
 ## 1. Install the Plugin
 
 The Plugin applies the Policies: `block-prettier`, `bun-only`, `bun-run-test`, `no-co-authored-by`, `adr-gate`, `structure` and `code-style`.
-On your device, it is one file, `~/.config/opencode/plugins/operator.ts`: link it from the Nix package's `share/opencode/plugins/operator.ts`, or, on a JSR install, write one line that loads the installed package, as the root README section [Install operator on your device](../README.md#install-operator-on-your-device) shows.
+Follow the [device install](../LLMS.md#install-on-a-device) to link the plugin from Nix or load it from JSR.
 A project that pins its own Operator uses a shim file in `.opencode/plugins/` instead.
 
-The README section [The OpenCode plugin](../README.md#the-opencode-plugin) has the supported OpenCode version, the shim file, and the `plugins` entry that takes the `options.disable` list.
+See [The OpenCode plugin](../LLMS.md#the-opencode-plugin) for the supported OpenCode version, the project shim and the `options.disable` setting.
 
 For ADR authoring, invoke `domain-modeling` successfully and read the project's `docs/adr-guide.md`. The direct `adr-critic` mode is registered by the Plugin and uses the review guidance from that same Operator installation.
 
@@ -60,7 +60,7 @@ Formatting is OpenCode's own job, through the `formatter` config below.
 OpenCode formats a written file only when a config file sets `formatter`.
 The entry above runs the project's own oxfmt on each file an edit tool wrote, with the project's `oxfmt.config.ts`.
 
-The project needs oxfmt as a dev dependency and an oxfmt config, for example the shared one from the root README section [Use the formatter config](../README.md#use-the-formatter-config):
+The project needs oxfmt as a dev dependency and an [oxfmt config](../LLMS.md#use-the-formatter-config):
 
 ```sh
 bun add -d oxfmt "@fveracoechea/operator@npm:@jsr/fveracoechea__operator@<version>"

@@ -143,7 +143,7 @@ On a Nix install, also remove the `xdg.configFile."opencode/plugins/operator.ts"
 The 4.0.0 Plugin applies the Policies, `block-prettier`, `bun-only`, `bun-run-test`, `no-co-authored-by`, `adr-gate`, `structure` and `code-style`, and adds the Domain-specific Agents and one tool per Workflow.
 Load it from the same path:
 
-- **Nix.** Link `${operator}/share/opencode/plugins/operator.ts` to `opencode/plugins/operator.ts` under `xdg.configFile`, as the README's Home Manager example does.
+- **Nix.** Link `${operator}/share/opencode/plugins/operator.ts` to `opencode/plugins/operator.ts` under `xdg.configFile`. See the [Home Manager example](../LLMS.md#nix-flake).
 - **JSR.** Write a one-line file that loads the installed package, with `OPERATOR_PACKAGE` set as in step 2:
 
   ```sh
@@ -266,10 +266,11 @@ Keep `unicorn/no-abusive-eslint-disable` above all: a disable that names no rule
 oxlint must run under Bun to load the TypeScript config: set `[run] bun = true` in `bunfig.toml`, and run `bun --bun oxlint` in a lint-staged task.
 
 The config turns on more rules than the old plugin had, among them the comment rules `operator/jsdoc-only` and `operator/one-sentence-jsdoc`, so expect new failures.
-The README section [Use the lint config](../README.md#use-the-lint-config) lists each rule, its options and the `settings.operator` keys, and `operator workflow comment-cleanup --paths <folder>` sweeps a folder for the comment rules.
+See the [lint config reference](../LLMS.md#use-the-lint-config) for rules and options and the [layout reference](../LLMS.md#configure-the-project-layout) for `settings.operator`.
+Run `operator workflow comment-cleanup --paths <folder>` to find comments that need edits.
 `operator structure` replaces `operator lint structure`, and reads the same `settings.operator` Layout.
 
 ### Formatter
 
 Operator now exports an oxfmt config too.
-The README section [Use the formatter config](../README.md#use-the-formatter-config) has the setup.
+Follow the [formatter setup](../LLMS.md#use-the-formatter-config).

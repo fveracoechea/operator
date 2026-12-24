@@ -51,7 +51,9 @@ import {CommentCleanup} from './workflows/comment-cleanup.ts'
 import {RuleChanges} from './workflows/rule-changes.ts'
 
 const operator = Command.make('operator').pipe(
-  Command.withDescription('Personal agent tooling'),
+  Command.withDescription(
+    'Agentic tooling for software projects.\n  Orchestrate coding agents to review code and architecture decisions,\n  find comments to remove, and summarize oxlint rule changes.'
+  ),
   Command.withSubcommands([
     claudeHooks({hooks}),
     codeStyle,

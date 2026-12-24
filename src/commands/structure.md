@@ -18,7 +18,7 @@ Each finding is one line, `file[:line]: rule: message`, and the message says how
 
 ### The Layout rules
 
-A project whose oxlint config sets `settings.operator` also gets five rules over that Layout, the one the module lint rules read (see the README's Layout table).
+A project whose oxlint config sets `settings.operator` gets five rules over the same [Layout](https://github.com/fveracoechea/operator/blob/main/LLMS.md#configure-the-project-layout) the module lint rules read.
 `settings: {operator: {}}` takes every default, and a project that sets no `settings.operator` gets none of the five.
 They see the whole project, so the Command runs them, and the Hook and the Plugin do not.
 Each message ends with the `deep-modules` skill topic that explains the fix.

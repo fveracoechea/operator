@@ -16,6 +16,10 @@ Single-context: one `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agen
 
 Read `CODE_STYLE.md` before you write or review code.
 
+## Operator reference
+
+Use [LLMS.md](LLMS.md) for repository checks, skill changes, consumer setup, and CLI, plugin or workflow behavior.
+
 ## Vendored source
 
 `repos/` holds upstream source, vendored with `git subtree` for agents to read. ADR-0019 records why.
