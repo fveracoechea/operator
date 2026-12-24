@@ -1,5 +1,33 @@
 # @fveracoechea/operator
 
+## 6.0.0
+
+### Major Changes
+
+- c0d8e23: Remove the `adr` Skill. Invoke `domain-modeling` to grant edits under `docs/adr/`, and read the shared ADR guide before writing. Direct and Workflow reviews use the trusted guide from the Operator installation. See [Upgrading to Operator 6](https://github.com/fveracoechea/operator/blob/main/docs/upgrading-to-6.md#replace-adr-with-domain-modeling) for Skill, guide and Hook setup.
+
+  Remove `setup-ts-deep-modules` and add `implement-spec` and `retro`. The scheduled vendor sync now follows `main` for Matt Pocock's skills as well as pstack.
+
+  Replace references to `setup-ts-deep-modules` with `deep-modules` for TypeScript module design and testing. Update any explicit skill selections and remove stale installations. See [Upgrading to Operator 6](https://github.com/fveracoechea/operator/blob/main/docs/upgrading-to-6.md#replace-setup-ts-deep-modules).
+
+  Remove the `pr-review` and `chief-of-staff` skills. Run `operator workflow code-review --pr <number>` from the pull request's repository to draft a review that waits for approval. See [Upgrading to Operator 6](https://github.com/fveracoechea/operator/blob/main/docs/upgrading-to-6.md#replace-pr-review-and-remove-chief-of-staff) for the review route and stale installations.
+
+### Minor Changes
+
+- 08cc99a: The shared Oxlint config now fails React `useEffect` calls with an inline arrow or anonymous function expression under `operator/named-effect`.
+
+  If this error appears after upgrading, start with the `react-best-practices` skill's `effects.md` to see whether the effect belongs in render, an event handler or another React primitive. If the effect needs to stay, pass a named function expression such as `function connectToRoom() { … }`. Callbacks passed by reference are accepted.
+
+### Patch Changes
+
+- 36cd76f: Add a runnable `deep-modules` example that shows bounded Effect retries, safe write replay, resource cleanup on interruption, and deterministic Bun tests.
+- 217b79c: Claude Code grants ADR editing only after the authoring Skill succeeds in the current session.
+  Update the `adr-gate` settings wherever you registered it: change the `PreToolUse` matcher from `Skill|Write|Edit|MultiEdit|NotebookEdit` to `Write|Edit|MultiEdit|NotebookEdit`, add a `PostToolUse` group with matcher `Skill` and command `operator claude-hooks adr-gate`, and keep the `SessionEnd` group without a matcher.
+  Run `operator claude-hooks list` for the settings fragment. OpenCode needs no configuration change.
+- 90c6a5e: Route built-in lint diagnostics to `lint-fixing`, test value and survivors to `unit-testing`, module seams and adapters to `deep-modules`, and test-first work to `tdd`. Survivor reports now point to the same guidance from `operator mutate` and the Mutation Testing Row.
+- 467a002: Teach when React work belongs in render, an event handler, or an effect, with examples that show when notifications, subscriptions, and connections start and stop. The frontend-quality smoke fixture now checks that the Reviewer catches a click relayed through a named effect that React lint accepts.
+- ea100d0: Teach `deep-modules` how to preserve the primary Effect failure and report safe shutdown context while keeping optional cache misses quiet.
+
 ## 5.0.2
 
 ### Patch Changes
