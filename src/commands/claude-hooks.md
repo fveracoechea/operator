@@ -37,12 +37,12 @@ A commit that only mentions Co-authored-by, without a colon, passes, and so do `
 A message the command text does not show, such as a file an earlier Bash call wrote, can still slip through.
 Matcher: `Bash` on `PreToolUse`.
 
-**`adr-gate`**: denies a `Write`, `Edit`, `MultiEdit` or `NotebookEdit` under `docs/adr/` unless the `adr` skill ran in the same session.
-The Hook records the skill run as a marker file named by the session id under `$XDG_STATE_HOME/operator/adr-gate/`, by default `~/.local/state/operator/adr-gate/`, and removes it on `SessionEnd`.
+**`adr-gate`**: denies a `Write`, `Edit`, `MultiEdit` or `NotebookEdit` under `docs/adr/` until the `domain-modeling` Skill succeeds in the same session.
+The Hook records the successful skill call as a marker file named by the session id under `$XDG_STATE_HOME/operator/adr-gate/`, by default `~/.local/state/operator/adr-gate/`, and removes it on `SessionEnd`.
 The directory is owner-only, never the shared OS temp directory, so no other local user can plant or read a marker.
-`docs/adr` and the skill name `adr` are fixed; the `adr` skill and ADR 0001 fix both for every consumer.
+Install `domain-modeling` and put the [ADR guide](../../docs/adr-guide.md) at `docs/adr-guide.md` in your project for authors. Link it from your project instructions.
 Bash is not gated on purpose. Enforcement is the ADR review workflow, and this Hook is the nudge.
-Matchers: `Skill|Write|Edit|MultiEdit|NotebookEdit` on `PreToolUse`, and `SessionEnd` with no matcher.
+Matchers: `Write|Edit|MultiEdit|NotebookEdit` on `PreToolUse`, `Skill` on `PostToolUse`, and `SessionEnd` with no matcher.
 
 **`format-on-save`**: runs the project's oxfmt on the file a `Write`, `Edit`, `MultiEdit` or `NotebookEdit` touched, so the agent spends no turn on formatting.
 The Hook runs `node_modules/.bin/oxfmt` under Bun from the project root, never through its `node` shebang, so a TypeScript config in `node_modules` loads. oxfmt finds the project's `oxfmt.config.ts` or `.oxfmtrc.jsonc` from there, so a file the config ignores is left alone.
@@ -73,5 +73,9 @@ Matcher: `Write|Edit|MultiEdit|NotebookEdit` on `PostToolUse`.
 ## Wire a consumer project
 
 Run `operator claude-hooks list` and paste the fragment for each Hook into `.claude/settings.json`.
+
+When upgrading an existing `adr-gate` setup, remove `Skill|` from its `PreToolUse` matcher so it reads `Write|Edit|MultiEdit|NotebookEdit`.
+Add a separate `PostToolUse` group with matcher `Skill` that calls `operator claude-hooks adr-gate`.
+Keep the `SessionEnd` registration with no matcher. Invoke `domain-modeling` successfully and read the house guide before editing an ADR.
 
 Operator itself runs every Hook from source through its committed `.claude/settings.json`.

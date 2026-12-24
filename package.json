@@ -48,7 +48,6 @@
     "codeStyle": {
       "ignore": [
         "add-screenshots",
-        "chief-of-staff",
         "operator-init",
         "react-best-practices",
         "react-composition",
@@ -88,6 +87,7 @@
     }
   },
   "files": [
+    "docs/adr-guide.md",
     "opencode/agents",
     "src",
     "!src/**/*.test.ts",
@@ -96,7 +96,8 @@
     "!src/lib/git-test.ts",
     "!src/lib/opencode-test.ts",
     "skills/tooling/*/SKILL.md",
-    "skills/frontend/*/SKILL.md"
+    "skills/frontend/*/SKILL.md",
+    "skills/vendor/mattpocock/domain-modeling"
   ],
   "lint-staged": {
     "*.{ts,tsx,js,jsx,mjs,cjs}": [

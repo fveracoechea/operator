@@ -140,6 +140,8 @@ export interface SessionInput {
   calls: ToolCall[]
   files?: Record<string, string>
   options?: unknown
+  agent?: string
+  onRequest?: (body: string) => void
 }
 
 /**
@@ -148,10 +150,10 @@ export interface SessionInput {
  * call at once, answering the tool result OpenCode handed back for each.
  */
 export async function session(input: SessionInput) {
-  const {tarball, calls, files = {}, options} = input
+  const {tarball, calls, files = {}, options, agent, onRequest} = input
   const dir = mkdtempSync(join(tmpdir(), 'operator-contract-oc-project-'))
   const home = mkdtempSync(join(tmpdir(), 'operator-contract-oc-home-'))
-  const mock = mockProvider(calls)
+  const mock = mockProvider(calls, onRequest)
   try {
     await writeFiles(dir, {
       'package.json': '{"name":"consumer","type":"module","private":true}\n',
@@ -159,7 +161,15 @@ export async function session(input: SessionInput) {
     })
     await opencodeConfig(dir, {tarball, baseURL: mock.baseURL, options})
     const proc = Bun.spawn(
-      ['opencode', 'run', '--standalone', '--model', 'mock/mock-model', 'go'],
+      [
+        'opencode',
+        'run',
+        '--standalone',
+        '--model',
+        'mock/mock-model',
+        ...(agent === undefined ? [] : ['--agent', agent]),
+        'go',
+      ],
       {
         cwd: dir,
         env: isolatedEnv(dir, home, sharedCache(tarball)),

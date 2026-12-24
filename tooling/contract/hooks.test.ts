@@ -30,7 +30,8 @@ const HOOKS: {name: string; wiring: Wiring[]}[] = [
   {
     name: 'adr-gate',
     wiring: [
-      {event: 'PreToolUse', matcher: `Skill|${EDIT_TOOLS}`},
+      {event: 'PreToolUse', matcher: EDIT_TOOLS},
+      {event: 'PostToolUse', matcher: 'Skill'},
       {event: 'SessionEnd'},
     ],
   },
@@ -334,14 +335,41 @@ describe('each Hook, through the bin', () => {
 })
 
 describe('adr-gate across a session', () => {
-  test('the adr skill grants its session until SessionEnd', async () => {
+  test('MultiEdit protects a link to docs/adr while a sibling directory stays editable', async () => {
+    const dir = await hookProject({'docs/adr/0001-old.md': '# ADR\n'})
+    symlinkSync(join(dir, 'docs/adr'), join(dir, 'decisions'))
+    const env = stateHome()
+    const paths = ['decisions/0001-old.md', 'docs/adr-drafts/0001-draft.md']
+    const decisions = await Promise.all(
+      paths.map(async path => {
+        const ran = await runHook({
+          hook: 'adr-gate',
+          event: {
+            ...edit('PreToolUse', join(dir, path)),
+            tool_name: 'MultiEdit',
+          },
+          dir,
+          env,
+        })
+        expect(ran.code).toBe(0)
+        return ran.decision
+      })
+    )
+    expect(decisions).toEqual(['deny', 'allow'])
+  })
+
+  test('only a successful domain-modeling call grants its session until SessionEnd', async () => {
     const dir = await hookProject({'docs/adr/0001-old.md': '# ADR\n'})
     const env = stateHome()
     const session = crypto.randomUUID()
+    const persisted = join(env.XDG_STATE_HOME, 'operator', 'adr-gate', session)
     const adrEdit = edit('PreToolUse', join(dir, 'docs/adr/0099.md'), session)
     async function decide(event: HookEvent) {
       const ran = await runHook({hook: 'adr-gate', event, dir, env})
-      expect(ran.code).toBe(0)
+      expect({code: ran.code, stderr: ran.stderr}).toEqual({
+        code: 0,
+        stderr: '',
+      })
       return ran.decision
     }
 
@@ -349,9 +377,34 @@ describe('adr-gate across a session', () => {
       hook_event_name: 'PreToolUse',
       session_id: session,
       tool_name: 'Skill',
-      tool_input: {skill: 'adr'},
+      tool_input: {skill: 'domain-modeling'},
     }
+    expect(await decide(adrEdit)).toBe('deny')
     expect(await decide(skill)).toBe('allow')
+    expect(await decide(adrEdit)).toBe('deny')
+    expect(
+      await decide({...skill, hook_event_name: 'PostToolUseFailure'})
+    ).toBe('allow')
+    expect(await decide(adrEdit)).toBe('deny')
+    expect(
+      await decide({
+        ...skill,
+        hook_event_name: 'PostToolUse',
+        tool_input: {skill: 'tdd'},
+      })
+    ).toBe('allow')
+    expect(await decide(adrEdit)).toBe('deny')
+    expect(
+      await decide({
+        ...skill,
+        hook_event_name: 'PostToolUse',
+        tool_input: {skill: 'adr'},
+      })
+    ).toBe('allow')
+    expect(await decide(adrEdit)).toBe('deny')
+    expect(await decide({...skill, hook_event_name: 'PostToolUse'})).toBe(
+      'allow'
+    )
     expect(await decide(adrEdit)).toBe('allow')
     expect(
       await decide(edit('PreToolUse', join(dir, 'docs/adr/0099.md')))
@@ -359,6 +412,7 @@ describe('adr-gate across a session', () => {
     expect(
       await decide({hook_event_name: 'SessionEnd', session_id: session})
     ).toBe('allow')
+    expect(await Bun.file(persisted).exists()).toBe(false)
     expect(await decide(adrEdit)).toBe('deny')
   })
 })

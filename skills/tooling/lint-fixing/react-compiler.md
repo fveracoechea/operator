@@ -1,20 +1,16 @@
 # Resolving React Compiler bailouts
 
-The React Compiler abandons a whole component when it meets a construct it cannot lower, so that component gets no memoization at all.
-oxlint reports each bailout as `react/todo` or `react/unsupported-syntax`.
-Each construct below has a form the compiler does lower, and that form is the repair.
+For a React Compiler bailout such as `react/todo` or `react/unsupported-syntax`, start at the unsupported construct named by the diagnostic. The compiler skips the affected component or hook.
 
 ## Rewrite the construct, and keep memoization out of it
 
-`useMemo`, `useCallback` or `React.memo` around the component leaves the construct in place, so the compiler still abandons the component.
-Rewrite the construct itself with the sections below, then lint again: the bailout is gone when the warning is.
+Manual memoization leaves the same unsupported construct in place. Match the highlighted syntax to the cases below, preserve its behavior and rerun the same lint rule to confirm the bailout is gone.
 
 ## Spell a logical assignment as a plain assignment
 
-`x ??= y`, `x ||= y` and `x &&= y` become `x = x ?? y`, `x = x || y` and `x = x && y`.
+When the diagnostic highlights a logical assignment to a local, `x ??= y`, `x ||= y` and `x &&= y` can become `x = x ?? y`, `x = x || y` and `x = x && y`.
 
 ```ts
-// Before: the compiler bails out on `??=`.
 let limit = options.limit
 limit ??= DEFAULT_LIMIT
 

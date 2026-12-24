@@ -72,10 +72,15 @@ Link the skills from `$OPERATOR_PACKAGE/skills/` and the Plugin as [the upgrade 
 ### Wire the agents
 
 - **Claude Code.** `operator claude-hooks list` prints each Hook with its `settings.json` fragment, which runs `operator claude-hooks <hook>` through the `operator` on your PATH.
+  See [Hook setup and upgrade instructions](src/commands/claude-hooks.md#wire-a-consumer-project) for the `adr-gate` event and matcher changes.
 - **OpenCode.** The Plugin file above loads the Policies, the agents and the Workflow tools. Add the `formatter` entry from [docs/opencode-setup.md](docs/opencode-setup.md), because the Plugin does not format.
 - **Herdr.** Run `operator herdr link` once. See [The Herdr plugin](#the-herdr-plugin).
 
 `bun`, and the `operator` command, must be on the `PATH` of your shells and of Herdr.
+
+For ADR authoring in a Consumer Project, install `domain-modeling` and copy `docs/adr-guide.md` from the pinned Operator release into the same path in your project.
+Link the guide from your project instructions and tell authors to read it after invoking the Skill, before writing.
+The guide is at `docs/adr-guide.md` in the JSR package, or `lib/operator/node_modules/@fveracoechea/operator/docs/adr-guide.md` inside the Nix package.
 
 ## Initialize a TypeScript project
 
@@ -318,6 +323,7 @@ Each rule comes from the operator oxlint plugin, `@fveracoechea/operator/oxlint-
 | `operator/disable-reason`             | A comment that turns off a `operator/*` rule gives its reason after `--`. A disable of this rule that covers its own line, a block or a `disable-line`, is not reported (#202).    |
 | `operator/env-through-schema`         | Configuration is read through the app's env schema. `import.meta.env.DEV` and `.SSR` stay direct.                                                                                  |
 | `operator/named-select`               | A `select` takes a named selector, not an inline function.                                                                                                                         |
+| `operator/named-effect`               | An inline callback to React's `useEffect` is a named function expression.                                                                                                          |
 | `operator/suspending-query`           | `useQuery` and `useInfiniteQuery` need an inline disable that gives the reason.                                                                                                    |
 | `operator/query-client-methods`       | `ensureQueryData` and the `prefetch*` methods become `queryClient.query` and `infiniteQuery`.                                                                                      |
 | `operator/no-dom-expect-in-wait-for`  | No `expect` inside `waitFor` receives a DOM node.                                                                                                                                  |
@@ -327,12 +333,13 @@ Each rule comes from the operator oxlint plugin, `@fveracoechea/operator/oxlint-
 
 A project that has not moved a folder to the comment rules yet turns `operator/jsdoc-only` and `operator/one-sentence-jsdoc` off there with an override, and turns them back on one folder at a time.
 
-The plugin also has two rules that the config does not turn on, because they belong to a project built on Effect.
+The plugin also has opt-in rules for Effect and CI.
 
-| Rule                          | What it holds                                                                                        |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `operator/effect-test-runner` | A test file runs no `Effect.run*` and builds no `ManagedRuntime`, and goes through `EffectTest.run`. |
-| `operator/no-ci-env`          | A `GITHUB_*` variable is read only in the files that `allowFiles` lists.                             |
+| Rule                                | What it holds                                                                                        |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `operator/effect-test-runner`       | A test file runs no `Effect.run*` and builds no `ManagedRuntime`, and goes through `EffectTest.run`. |
+| `operator/no-production-layer-mock` | Keep partial `Layer.mock` adapters in tests and dedicated test fixtures.                             |
+| `operator/no-ci-env`                | A `GITHUB_*` variable is read only in the files that `allowFiles` lists.                             |
 
 `unicorn/no-abusive-eslint-disable` runs only with oxlint's `unicorn` plugin, which is on by default.
 A project that sets `plugins` keeps `unicorn` in the list, or the rule does not run, and oxlint gives no warning.
@@ -501,12 +508,12 @@ Turn on "Dismiss stale pull request approvals when new commits are pushed" in yo
 ## Review ADR changes on your pull requests
 
 Operator hosts the ADR review as a reusable workflow, with a poster workflow of its own.
-Both run the `adr-review` Workflow, which reviews a pull request's changes under `docs/adr/` against the `adr` skill as it is on operator's `main`, never your synced copy.
+Both run the `adr-review` Workflow against the `domain-modeling` Skill and the [ADR guide](docs/adr-guide.md) from the trusted Operator installation. The direct `adr-critic` agent uses the same installed guidance. Keep the Operator version pinned outside the change under review; a project's authoring copy of the guide cannot set the review rules.
 The caller, with its concurrency group, is in the header comment of [`adr-review.yml`](.github/workflows/adr-review.yml).
 Like the bots, it has two sibling jobs, and only the `poster` job gets `pull-requests: write`.
 
 The `review` job has the model key and a read-only token.
-It reads the ADR diff, checks the ADR numbers in code, and has the `adr-critic` agent judge each changed ADR, in a folder that holds only the ADRs and the diff.
+It checks numbers, titles and references in code, and has the `adr-critic` agent judge each changed ADR in a folder that holds only the ADRs and diff inputs. If review needs guidance and the installation is missing it, reinstall the pinned Operator release and rerun.
 The `poster` job replays those Steps from their Step Records and publishes.
 The review fails exactly when a finding is Blocking, and a review whose `adr-critic` gave no report did not complete.
 
@@ -573,7 +580,7 @@ OpenCode formats through its own `formatter` config, and [docs/opencode-setup.md
 | `bun-only`          | Rejects npm, npx, pnpm, pnpx, yarn and corepack, naming the Bun alternative.         |
 | `bun-run-test`      | Rejects a bare `bun test` when `package.json` has a `test` script.                   |
 | `no-co-authored-by` | Rejects a `git commit` whose message carries a Co-authored-by trailer.               |
-| `adr-gate`          | Rejects an edit under `docs/adr/` until the `adr` skill has loaded in that session.  |
+| `adr-gate`          | Rejects an edit under `docs/adr/` until `domain-modeling` succeeds in that session.  |
 | `structure`         | Adds the `operator structure` findings for each file an edit changed to its output.  |
 | `code-style`        | Adds the `operator code-style` findings for an edited router or topic to its output. |
 
@@ -643,7 +650,7 @@ An unknown name, or a `disable` that is not an array of names, keeps every polic
 Two details are worth knowing before you file a bug.
 
 **The ADR grant lives in memory, for one session.**
-It starts when the `adr` skill loads and ends when that session is deleted, or when OpenCode stops.
+It starts when the `domain-modeling` Skill succeeds, including when invoked for glossary work, and ends when that session is deleted or when OpenCode stops.
 Going idle or compacting keeps it.
 A restart deliberately does not, so a restarted OpenCode asks for the skill again.
 

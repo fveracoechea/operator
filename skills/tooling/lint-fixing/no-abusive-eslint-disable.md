@@ -7,7 +7,7 @@ A reason after `--` does not make it pass.
 ## Name the rule that the line breaks
 
 Write the rule id after the directive.
-A disable of a `operator/*` rule also gives its reason after `--`, because `operator/disable-reason` fails it with none.
+For suppression format and reasons, see `no-comments`, section `Directives`.
 
 ```ts
 // oxlint-disable-next-line no-console -- the CLI prints its report

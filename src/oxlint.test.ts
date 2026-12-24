@@ -55,6 +55,8 @@ const FILES = {
     '// oxlint-disable-next-line\n/** One. */\nexport const a = 1\n',
   'src/line-comment.ts': '// One.\nexport const a = 1\n',
   'src/long-jsdoc.ts': '/** One. Two. */\nexport const a = 1\n',
+  'src/partial-layer.ts':
+    "import {Context} from 'effect'\nimport {mock} from 'effect/Layer'\n\nclass Reader extends Context.Service<Reader, {read(): number}>()('Reader') {}\nexport const fake = mock(Reader, {})\n",
 }
 
 describe('the shared oxlint config, spread by a Consumer Project', () => {
@@ -85,6 +87,10 @@ describe('the shared oxlint config, spread by a Consumer Project', () => {
     expect(codesFor(diagnostics, 'src/long-jsdoc.ts')).toEqual([
       'operator(one-sentence-jsdoc)',
     ])
+  })
+
+  test('allows a partial Layer in a Consumer Project source file', () => {
+    expect(codesFor(diagnostics, 'src/partial-layer.ts')).toEqual([])
   })
 })
 

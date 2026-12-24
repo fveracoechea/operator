@@ -17,7 +17,7 @@ export const effectTestRunner: Rule = {
     },
     messages: {
       runner:
-        '`{{runner}}` in a test runs the Effect without TestClock, TestConsole or a Scope. Run it with `EffectTest.run`, or `EffectTest.runLive` for real time, from `src/lib/effect-test.ts`.',
+        '`{{runner}}` in a test bypasses the test clock, console and scope. Use `EffectTest.run`. See the `deep-modules` skill, topic `effect.md`.',
     },
     schema: [],
   },

@@ -5,6 +5,7 @@ import {beforeAll, describe, expect, test} from 'bun:test'
 import {
   codesFor,
   consumerProject,
+  guidanceTopic,
   lint,
   messagesFor,
   spreadConfig,
@@ -89,10 +90,11 @@ describe('operator/effect-test-runner', () => {
     )
   })
 
-  test('the message names the runner and the helper', () => {
+  test('the message names the runner and the helper and points to the installed guidance', async () => {
     const [message] = messagesFor(diagnostics, 'src/promise.test.ts', RULE)
     expect(message).toContain('`Effect.runPromise`')
     expect(message).toContain('`EffectTest.run`')
+    expect(await guidanceTopic(message)).toBe('deep-modules/effect.md')
     const named = messagesFor(diagnostics, 'src/named.test.ts', RULE)
     expect(named).toHaveLength(1)
     expect(named.at(0)).toContain('`Effect.runPromise`')

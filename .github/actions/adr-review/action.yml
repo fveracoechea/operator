@@ -1,5 +1,5 @@
 name: ADR review
-description: Run the adr-review Workflow's Diff, Numbering and Judge Steps on the pull request's changes under docs/adr, with the adr-critic and the operator adr skill, and leave Publish to the poster job. Called only by the adr-review.yml reusable workflow.
+description: Run the adr-review Workflow's Diff, Numbering and Judge Steps on the pull request's changes under docs/adr, with the adr-critic and trusted Operator guidance, and leave Publish to the poster job. Called only by the adr-review.yml reusable workflow.
 
 inputs:
   anthropic-api-key:

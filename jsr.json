@@ -13,7 +13,13 @@
     "./mutation-testing/effect-names": "./src/modules/mutation-testing/effect-names.ts"
   },
   "publish": {
-    "include": ["package.json", "src/**", "opencode/agents/**", "skills/**"],
+    "include": [
+      "package.json",
+      "src/**",
+      "opencode/agents/**",
+      "skills/**",
+      "docs/adr-guide.md"
+    ],
     "exclude": [
       "src/**/*.test.ts",
       "src/**/fixtures/**",

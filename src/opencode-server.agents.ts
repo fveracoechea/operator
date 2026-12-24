@@ -5,6 +5,7 @@ import {Model, Provider} from '@opencode/plugin'
 import {Config, Effect, Option} from 'effect'
 
 import {OpenCodeService} from './lib/opencode-service.ts'
+import {Adr} from './modules/adr/main.ts'
 import {DomainSpecificAgents} from './modules/domain-specific-agents/main.ts'
 import {standard} from './opencode-server.workflows.ts'
 
@@ -15,11 +16,19 @@ export const localAgents = Effect.fn('OpencodeServer.localAgents')(
     )
     const selected = Option.getOrElse(source, () => 'service' as const)
     const agents = yield* DomainSpecificAgents
-    const joined = yield* Effect.gen(function* () {
+    const registrations = yield* Effect.gen(function* () {
       const definitions = yield* agents.list
       return yield* Effect.forEach(
         definitions,
-        definition => agents.join({agent: definition.id}),
+        definition =>
+          agents.join({agent: definition.id}).pipe(
+            Effect.map(({agent, rules, tools, prompt}) => ({
+              agent,
+              rules,
+              tools,
+              system: `${agent.prompt}\n\n${prompt}`,
+            }))
+          ),
         {concurrency: 'unbounded'}
       )
     }).pipe(
@@ -28,16 +37,10 @@ export const localAgents = Effect.fn('OpencodeServer.localAgents')(
         selected === 'service' ? 'api-key' : selected
       )
     )
-    return {joined, inheritModel: selected === 'service'}
+    return {registrations, inheritModel: selected === 'service'}
   },
   Effect.provideService(DomainSpecificAgents.Profile, 'local')
 )
-
-interface AgentsInput {
-  readonly context: Plugin.Context
-  readonly joined: readonly JoinedAgent[]
-  readonly inheritModel: boolean
-}
 
 async function defaultModel(context: Plugin.Context) {
   const {data} = await context.model.default()
@@ -59,6 +62,24 @@ function pinnedModel(agent: JoinedAgent['agent']) {
 
 type SessionID = Parameters<Plugin.Context['session']['get']>[0]['sessionID']
 
+interface RequestMessage {
+  readonly metadata?: Readonly<Record<string, unknown>> | undefined
+  readonly role: string
+  readonly id?: string | undefined
+}
+
+/**
+ * OpenCode 2.5.1 drops the metadata and id when it converts a stored
+ * instruction notice to a system message.
+ */
+function isInstructionUpdate(message: RequestMessage) {
+  const {metadata, role, id} = message
+  return (
+    metadata?.notice === 'instructions' ||
+    (role === 'system' && id === undefined)
+  )
+}
+
 interface WorkflowScope {
   readonly agent: unknown
   readonly root: boolean
@@ -77,26 +98,54 @@ async function workflowScope(
   return parent === undefined ? undefined : {agent: parent.agent, root: false}
 }
 
-async function registerWorkflowScope(input: AgentsInput) {
-  const {context, joined} = input
+interface AgentRegistration {
+  readonly agent: JoinedAgent['agent']
+  readonly rules: JoinedAgent['rules']
+  readonly tools: JoinedAgent['tools']
+  readonly system: string
+}
+
+interface WorkflowScopeInput {
+  readonly context: Plugin.Context
+  readonly registrations: readonly AgentRegistration[]
+}
+
+interface AgentsInput extends WorkflowScopeInput {
+  readonly inheritModel: boolean
+}
+
+async function registerWorkflowScope(input: WorkflowScopeInput) {
+  const {context, registrations} = input
   const owners = new Map(
-    joined.map(({agent}) => [agent.report.name, agent.id] as const)
+    registrations.map(({agent}) => [agent.report.name, agent.id] as const)
   )
   const allowed = new Map(
-    joined.map(({agent, tools}) => [agent.id, new Set(tools)] as const)
+    registrations.map(({agent, tools}) => [agent.id, new Set(tools)] as const)
   )
+  const critic = registrations.find(({agent}) => agent.id === Adr.critic.id)
+  const guidanceError = critic?.agent.guidanceError
+  const unavailableReport =
+    guidanceError === undefined ? undefined : critic?.agent.report.name
   await context.session.hook('context', async event => {
     const scope = await workflowScope(context, event.sessionID)
+    const isCritic = critic !== undefined && event.agent === critic.agent.id
+    const isAdrReview = isCritic || scope?.agent === Adr.critic.id
+    if (isCritic) event.system = [{type: 'text', text: critic.system}]
+    if (isCritic || scope !== undefined)
+      event.messages = event.messages.filter(
+        message =>
+          message.metadata?.instruction === undefined &&
+          !(isAdrReview && isInstructionUpdate(message))
+      )
     if (scope !== undefined) {
       const tools =
         typeof scope.agent === 'string' ? allowed.get(scope.agent) : undefined
-      event.messages = event.messages.filter(
-        message => message.metadata?.instruction === undefined
-      )
       event.tools = Object.fromEntries(
         Object.entries(event.tools).filter(
           ([name]) =>
-            tools?.has(name) === true && (!owners.has(name) || scope.root)
+            name !== unavailableReport &&
+            tools?.has(name) === true &&
+            (!owners.has(name) || scope.root)
         )
       )
       return
@@ -104,7 +153,10 @@ async function registerWorkflowScope(input: AgentsInput) {
     event.tools = Object.fromEntries(
       Object.entries(event.tools).filter(([name]) => {
         const owner = owners.get(name)
-        return owner === undefined || owner === event.agent
+        return (
+          name !== unavailableReport &&
+          (owner === undefined || owner === event.agent)
+        )
       })
     )
   })
@@ -120,6 +172,18 @@ async function registerWorkflowScope(input: AgentsInput) {
         )
       return {}
     },
+    adrReviewGuidance: async (_input, call) => {
+      if (guidanceError !== undefined)
+        return call.error('guidance_unavailable', guidanceError, {})
+      const {data} = await context.agent.list()
+      if (!data.some(agent => agent.id === Adr.critic.id))
+        return call.error(
+          'guidance_unavailable',
+          'The Operator plugin has no ADR critic. Reinstall the pinned Operator release, then rerun the review.',
+          {}
+        )
+      return {}
+    },
   })
 }
 
@@ -128,16 +192,16 @@ async function registerWorkflowScope(input: AgentsInput) {
  * which only its own agent's requests carry.
  */
 export async function registerAgents(input: AgentsInput) {
-  const {context, joined, inheritModel} = input
+  const {context, registrations, inheritModel} = input
   let inherited = inheritModel ? await defaultModel(context) : undefined
   await context.agent.transform(editor => {
-    for (const {agent, prompt, rules} of joined) {
+    for (const {agent, system, rules} of registrations) {
       const model = inheritModel ? inherited : pinnedModel(agent)
       editor.update(agent.id, registered => {
         registered.description = agent.description
         registered.mode = agent.mode
         registered.hidden = false
-        registered.system = `${agent.prompt}\n\n${prompt}`
+        registered.system = system
         registered.model = model
         registered.permissions = rules.map(rule => ({...rule}))
         if (agent.steps !== undefined) registered.steps = agent.steps
@@ -145,7 +209,7 @@ export async function registerAgents(input: AgentsInput) {
     }
   })
   await context.tool.transform(editor => {
-    for (const {agent} of joined)
+    for (const {agent} of registrations)
       editor.add({
         name: agent.report.name,
         description: agent.report.description,

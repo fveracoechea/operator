@@ -116,6 +116,7 @@ const conclude = Effect.fn('MutationTesting.conclude')(function* (
 
 /** The Command's output, and the lines the Mutation Testing Row lists. */
 export const Report = {
+  survivorHelp: POINTER,
   survivorLine,
   untestedLine,
   notTestedLine,

@@ -87,7 +87,7 @@ export const vendorSources: VendorSource[] = [
   {
     slug: 'mattpocock',
     repo: 'mattpocock/skills',
-    ref: 'v1.3.1',
+    ref: 'main',
     forbiddenPathPrefixes: ['skills/deprecated/'],
     skills: [
       'ask-matt',
@@ -100,18 +100,13 @@ export const vendorSources: VendorSource[] = [
       'grilling',
       'handoff',
       'implement',
+      'implement-spec',
       'improve-codebase-architecture',
       'pr',
       'prototype',
       'research',
+      'retro',
       'setup-matt-pocock-skills',
-      // Upstream keeps this one in `skills/in-progress/`, which the rest of
-      // this allowlist avoids. It is here because the team already uses it and
-      // it is upstream prose: authoring a copy would have claimed it as ours
-      // and left it with no licence beside it. The cost is accepted and named:
-      // upstream may change or drop an in-progress skill, and either way this
-      // run fails loudly rather than drifting.
-      'setup-ts-deep-modules',
       'tdd',
       'teach',
       'to-questionnaire',
@@ -135,12 +130,6 @@ export const vendorSources: VendorSource[] = [
         command: 'bun <path>',
         reason:
           "The same list of example task runners as `pnpm <name>`; the agent picks the project's own.",
-      },
-      {
-        skill: 'setup-ts-deep-modules',
-        command: 'npm run',
-        reason:
-          "Sits inside the skill's own lockfile detection rule, listed beside pnpm, yarn and bunx as the npm branch.",
       },
     ],
   },

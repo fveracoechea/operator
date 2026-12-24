@@ -58,7 +58,7 @@ function edit(path: string, session = 's1'): HookEvent {
 
 function skill(name: string, session = 's1'): HookEvent {
   return {
-    hook_event_name: 'PreToolUse',
+    hook_event_name: 'PostToolUse',
     session_id: session,
     tool_name: 'Skill',
     tool_input: {skill: name},
@@ -66,7 +66,7 @@ function skill(name: string, session = 's1'): HookEvent {
 }
 
 describe('adr-gate', () => {
-  test('denies an edit under docs/adr before the adr skill ran', async () => {
+  test('denies an edit under docs/adr before domain-modeling succeeds', async () => {
     expect(await answers([edit('docs/adr/0002-new.md')])).toEqual(['deny'])
   })
 
@@ -87,17 +87,38 @@ describe('adr-gate', () => {
     ).toEqual(['deny'])
   })
 
-  test('the adr skill grants its session every later edit, until SessionEnd', async () => {
+  test('only a successful domain-modeling invocation grants its session until SessionEnd', async () => {
+    const load = skill('domain-modeling')
+    const write = edit('docs/adr/0002-new.md')
     expect(
       await answers([
+        write,
+        {...load, hook_event_name: 'PreToolUse'},
+        write,
+        {...load, hook_event_name: 'PostToolUseFailure'},
+        write,
         skill('adr'),
-        edit('docs/adr/0002-new.md'),
-        edit('docs/adr/0002-new.md'),
+        write,
+        load,
+        write,
         edit('docs/adr/0002-new.md', 's2'),
         {hook_event_name: 'SessionEnd', session_id: 's1'},
-        edit('docs/adr/0002-new.md'),
+        write,
       ])
-    ).toEqual(['allow', 'allow', 'allow', 'deny', 'allow', 'deny'])
+    ).toEqual([
+      'deny',
+      'allow',
+      'deny',
+      'allow',
+      'deny',
+      'allow',
+      'deny',
+      'allow',
+      'allow',
+      'deny',
+      'allow',
+      'deny',
+    ])
   })
 
   test('the skill name may come as name, and another skill grants nothing', async () => {
@@ -106,10 +127,10 @@ describe('adr-gate', () => {
         skill('tdd'),
         edit('docs/adr/0002-new.md'),
         {
-          hook_event_name: 'PreToolUse',
+          hook_event_name: 'PostToolUse',
           session_id: 's1',
           tool_name: 'Skill',
-          tool_input: {name: 'adr'},
+          tool_input: {name: 'domain-modeling'},
         },
         edit('docs/adr/0002-new.md'),
       ])
@@ -119,7 +140,7 @@ describe('adr-gate', () => {
   test('a Skill call with no input grants nothing', async () => {
     expect(
       await answers([
-        {hook_event_name: 'PreToolUse', session_id: 's1', tool_name: 'Skill'},
+        {hook_event_name: 'PostToolUse', session_id: 's1', tool_name: 'Skill'},
         edit('docs/adr/0002-new.md'),
       ])
     ).toEqual(['allow', 'deny'])

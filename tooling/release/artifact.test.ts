@@ -34,7 +34,8 @@ const checkout = Effect.fnUntraced(function* () {
     'src/server.ts': 'export {}\n',
     'src/server.test.ts': 'export {}\n',
     'src/fixtures/project.ts': 'export {}\n',
-    'skills/tooling/adr/SKILL.md': '---\nname: adr\n---\n',
+    'skills/vendor/mattpocock/domain-modeling/SKILL.md':
+      '---\nname: domain-modeling\n---\n',
     'docs/guide.md': '# Guide\n',
     'node_modules/effect/index.js': 'export {}\n',
   }
@@ -66,7 +67,7 @@ describe('Artifact.stage', () => {
           'README.md',
           'jsr.json',
           'package.json',
-          'skills/tooling/adr/SKILL.md',
+          'skills/vendor/mattpocock/domain-modeling/SKILL.md',
           'src/server.ts',
         ])
         expect(yield* Files.readText(join(out, 'README.md'))).toEqual(
@@ -124,6 +125,8 @@ describe('the artifact of this checkout', () => {
           ...Object.values(manifest.exports).map(target => target.default),
           ...skills,
           ...agents,
+          'docs/adr-guide.md',
+          'skills/vendor/mattpocock/domain-modeling/ADR-FORMAT.md',
         ].map(path => path.replace(/^\.\//u, ''))
         expect(needed.filter(path => !shipped.has(path))).toEqual([])
         expect(skills.length).toBeGreaterThan(0)

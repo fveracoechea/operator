@@ -87,7 +87,7 @@ export const noDomExpectInWaitFor: Rule = {
       description: 'Keep a DOM node out of an `expect` inside `waitFor`.',
     },
     messages: {
-      node: "Give `expect` a value that is not a DOM node inside `waitFor`. A failed check makes Bun describe the node and the whole document behind it, which has cost 4 s and 5.5 GB. Wait for a removal with `waitForElementToBeRemoved` or a removal helper, or assert on a boolean such as `screen.queryByText('Saving') === null`. See the `bun` skill, section `Test with bun test`.",
+      node: 'Give `expect` a scalar inside `waitFor`, so Bun does not format the whole DOM on a failed poll. See the `deep-modules` skill, topic `module-tests.md`.',
     },
     schema: [],
   },

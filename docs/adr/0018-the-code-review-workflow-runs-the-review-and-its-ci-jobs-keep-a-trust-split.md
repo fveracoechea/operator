@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted - 2026-11-29, in the work tooling before the fork (ADR-0021). Amended 2026-12-22: the publish job installs the recorded release from JSR.
+Accepted - 2026-11-29, in the work tooling before the fork (ADR-0021). Amended 2026-12-22: the publish job installs the recorded release from JSR. Amended 2026-12-23: ADR review uses the shared house guidance from the trusted Operator installation.
 
 ## Context
 
@@ -71,7 +71,8 @@ It stops for the developer's Approval of each finding, unless the developer asks
 Only a pull request target can post.
 
 The ADR review is a Workflow of its own, behind its own pair of reusable GitHub workflows.
-A Domain-specific Agent judges each changed ADR against the `adr` skill, a Verification Step checks the ADR numbers, and code computes the verdict, which fails exactly on a Blocking finding.
+A Domain-specific Agent uses the Operator installation's `domain-modeling` Skill and house guide in both direct and isolated review, so a proposed change cannot set the rules it is judged against (ADR-0001).
+A Verification Step checks numbers, titles and references, and code computes the verdict, which fails exactly on a Blocking finding. Missing trusted guidance leaves the review incomplete.
 Its review job holds the model key and a read-only token, and its poster job replays the review job's records and holds the only write token, the pull request's own workflow token.
 Its one summary comment carries a marker and that token's author, so a later run edits the failure comment when the review passes.
 A local run never posts, because a comment by the developer would not carry the author that CI edits.

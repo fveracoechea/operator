@@ -1,5 +1,3 @@
-import type {OpenCodeServiceUnavailable} from '../lib/opencode-service.ts'
-import type {HostFailed, StepIncomplete} from '../modules/agent-host/main.ts'
 import type {
   StepRecordMissing,
   WorkflowDefinition,
@@ -71,6 +69,11 @@ interface JudgeInput {
   readonly numbering: readonly AdrEntry[]
 }
 
+class JudgeGuidanceUnavailable extends Schema.TaggedError<JudgeGuidanceUnavailable>()(
+  'AdrReview.JudgeGuidanceUnavailable',
+  {message: Schema.String}
+) {}
+
 function concluded(outcome: Outcome) {
   return State.cases.Concluded.make({outcome})
 }
@@ -104,8 +107,7 @@ const judge = Effect.fn('AdrReview.judge')(function* (judgeInput: JudgeInput) {
   const host = yield* AgentHost
   const agents = yield* DomainSpecificAgents
   const cwd = yield* Workflow.Directory
-  const {key} = yield* agents.join({agent: Adr.critic.id})
-  const secrets = yield* AgentHost.secrets
+  const {key, agent} = yield* agents.join({agent: Adr.critic.id})
   const report = yield* workflow.step(
     {
       name: 'judge',
@@ -113,21 +115,22 @@ const judge = Effect.fn('AdrReview.judge')(function* (judgeInput: JudgeInput) {
       success: CriticReport,
       version: 1,
     },
-    adr.workspace({cwd, changes}).pipe(
-      Effect.flatMap(workspace =>
-        host.run(Adr.criticSession({workspace, changes}))
-      ),
-      Effect.map(judged => Adr.redacted({report: judged, secrets})),
-      Effect.scoped
-    )
+    Effect.gen(function* () {
+      if (agent.guidanceError !== undefined)
+        return yield* new JudgeGuidanceUnavailable({
+          message: agent.guidanceError,
+        })
+      const secrets = yield* AgentHost.secrets
+      const workspace = yield* adr.workspace({cwd, changes})
+      const judged = yield* host.run(Adr.criticSession({workspace, changes}))
+      return Adr.redacted({report: judged, secrets})
+    }).pipe(Effect.scoped)
   )
   return concluded(Adr.conclude({changes, numbering, report}))
 })
 
 /** Not completing a judgment fails the check, as a missing report does. */
-function notRun(
-  error: StepIncomplete | HostFailed | OpenCodeServiceUnavailable
-) {
+function notRun(error: Error) {
   return Effect.gen(function* () {
     const secrets = yield* AgentHost.secrets
     const reason = Adr.redactedReason({reason: error.message, secrets})
@@ -217,6 +220,7 @@ const next = Effect.fn('AdrReview.next')(function* (machine: NextInput) {
         Effect.catchTags({
           'AgentHost.StepIncomplete': notRun,
           'AgentHost.HostFailed': notRun,
+          'AdrReview.JudgeGuidanceUnavailable': notRun,
           'OpenCodeService.Unavailable': notRun,
           'Workflow.StepRecordMissing': unfinished,
         })
@@ -249,7 +253,7 @@ const run = Effect.fn('AdrReview.run')(function* (input: Input) {
 export const AdrReview = {
   name: 'adr-review',
   summary:
-    'Review the ADRs the working tree or a pull request changes against the adr skill, with the adr-critic, and in CI publish the verdict',
+    'Review the ADRs the working tree or a pull request changes against trusted ADR guidance, with the adr-critic, and in CI publish the verdict',
   input: Input,
   result: Result,
   run,

@@ -1,13 +1,13 @@
 # An effect, or state that mirrors a prop
 
-An effect runs after the render that schedules it.
-So it adds a second render pass, a second source of truth, and a cleanup that the next person must keep correct.
-Most effects in a client side application are not necessary.
+An effect runs after React commits a render.
+Scheduling an effect does not itself cause another render.
+A state update inside it can.
 
-Work down these five statements in order, and stop at the first one that applies.
-An effect that survives all five is a real effect, and the sixth statement says how to write it.
+Work down sections 1–5 in order and stop at the first one that applies.
+Use section 6 when the component needs to synchronize with an external system.
 
-## 1. Derive during render
+## 1. Derive values from props and state during render
 
 A value you can compute from props and state is not state.
 
@@ -17,15 +17,18 @@ The list is stored twice, and the first paint shows the stale copy.
 ```tsx
 function TaskList({tasks, filter}: {tasks: Task[]; filter: string}) {
   const [visible, setVisible] = useState<Task[]>([])
-  useEffect(() => {
-    setVisible(tasks.filter(task => task.title.includes(filter)))
-  }, [tasks, filter])
+  useEffect(
+    function copyVisibleTasks() {
+      setVisible(tasks.filter(task => task.title.includes(filter)))
+    },
+    [tasks, filter]
+  )
   return <List tasks={visible} />
 }
 ```
 
 Correct.
-One source of truth, and one render.
+The same inputs produce the list during render, with no state update to copy it.
 
 ```tsx
 function TaskList({tasks, filter}: {tasks: Task[]; filter: string}) {
@@ -36,77 +39,97 @@ function TaskList({tasks, filter}: {tasks: Task[]; filter: string}) {
 
 The React Compiler memoises `visible` for you, so an expensive derivation needs no hand-rolled `useMemo`.
 
-State that must start again when a prop changes is a change of identity, not a change of value, so give the subtree a new `key` and delete the effect.
+### Keep editable drafts in state and reset them with a key when identity changes
+
+A local draft can differ from the saved value as the user types.
+If a different task needs a fresh draft, key the editor by task ID.
+React recreates that subtree and its local state, while state outside the keyed subtree is preserved.
 
 ```tsx
-// Incorrect. The draft is cleared one render after the new task is shown.
-useEffect(() => setDraft(''), [taskId])
-// Correct. A new key gives the subtree a new identity, and its state starts fresh.
 <TaskEditor key={taskId} taskId={taskId} />
 ```
 
-## 2. Interaction logic lives in the event handler
+## 2. Handle interactions in the event handler
 
-An effect that watches state a click has just set is a click handler written backwards.
-Put the logic where the interaction is, even if the state must lift up to reach it, because lifting state is cheaper to maintain than an effect that copies it.
-A mutation, a POST and the callback of the parent all fire from the handler, since the interaction causes them and not a value changing.
+When a click causes work, start it in the handler.
+Lift state if the handler needs to coordinate more than one component.
 
 Incorrect.
-The effect fires on every reason `task` can change, including a refetch.
+The click stores a task and the effect notifies the parent.
+If the parent re-renders with a new `onCreated` function, the dependency changes.
+The effect runs again, finds the task still stored and notifies the parent again without another click.
 
 ```tsx
 function TaskForm({onCreated}: {onCreated: (task: Task) => void}) {
   const [task, setTask] = useState<Task | null>(null)
-  useEffect(() => {
-    if (task) onCreated(task)
-  }, [task, onCreated])
-  return <button onClick={() => setTask(buildTask())}>Create</button>
-}
-```
-
-Correct.
-The handler builds the task, sends it, and tells the parent.
-
-```tsx
-function TaskForm({onCreated}: {onCreated: (task: Task) => void}) {
-  const {mutate} = useCreateTask()
+  useEffect(
+    function notifyTaskCreated() {
+      if (task) onCreated(task)
+    },
+    [task, onCreated]
+  )
   return (
-    <button onClick={() => mutate(buildTask(), {onSuccess: onCreated})}>
+    <button type="button" onClick={() => setTask(buildTask())}>
       Create
     </button>
   )
 }
 ```
 
-## 3. Data comes from TanStack Query
-
-Never fetch in an effect: it has no cache, no deduplication, no retry, and a race the cleanup cannot win.
+Correct.
+The handler builds the task and starts the mutation.
+The mutation's success callback notifies the parent when the write succeeds.
+To check the difference, click once, let the write succeed, then re-render with a new `onCreated` function.
+There should be one write and one notification.
 
 ```tsx
-// Correct. The route loader warms the cache, and the component reads it.
+function TaskForm({onCreated}: {onCreated: (task: Task) => void}) {
+  const {mutate} = useCreateTask()
+  return (
+    <button
+      type="button"
+      onClick={() => mutate(buildTask(), {onSuccess: onCreated})}
+    >
+      Create
+    </button>
+  )
+}
+```
+
+## 3. Read remote data with TanStack Query
+
+Let the query own the read, including its cache, deduplication and retry policy.
+If the route loader warms the cache, have the component read the same query.
+
+```tsx
 const {data: task} = useSuspenseQuery(taskOptions(taskId))
 ```
 
 ## 4. Read the world outside React with `useSyncExternalStore`
 
-A browser event or a store React does not own is a subscription, not an effect plus a `useState`.
-Write the store once, at module scope, and every component that calls the hook shares the one listener.
+Use `useSyncExternalStore` when React can read a snapshot and subscribe to changes outside React.
+Define `subscribeToViewport` at module scope so its identity stays stable across renders and React need not resubscribe.
+Each subscription below installs its own `resize` listener: two subscribers install two listeners.
+When one unmounts, its cleanup removes its listener and the other still receives updates.
+This hook is client-only.
+To use it in an SSR-rendered tree, also pass a `getServerSnapshot` that returns the same initial value on the server and during hydration.
 
 ```tsx
 function subscribeToViewport(onChange: () => void) {
-  globalThis.addEventListener('resize', onChange)
-  return () => globalThis.removeEventListener('resize', onChange)
+  window.addEventListener('resize', onChange)
+  return () => window.removeEventListener('resize', onChange)
 }
 
 function getViewportWidth() {
-  return globalThis.innerWidth
+  return window.innerWidth
 }
+
 export function useViewportWidth() {
   return useSyncExternalStore(subscribeToViewport, getViewportWidth)
 }
 ```
 
-A `wheel` or a `touch` listener is passive, so the browser scrolls without waiting for the handler.
+Use a passive `wheel` or touch listener when it does not need to cancel scrolling.
 
 ```tsx
 element.addEventListener('wheel', onWheel, {passive: true})
@@ -114,36 +137,42 @@ element.addEventListener('wheel', onWheel, {passive: true})
 
 ## 5. Run once per app, at module scope
 
-A component can unmount and mount again, so `useEffect(fn, [])` is not "once".
+For startup that belongs to the whole app, run it in the app entry module.
+A component can unmount and mount again, so an effect with `[]` can start it more than once.
 
 ```tsx
-// Incorrect, in a component. A second mount starts the client twice.
-useEffect(() => analytics.start(), [])
-// Correct, in src/main.tsx. The module body runs once.
 analytics.start()
 ```
 
-## 6. A real effect takes a named function declaration
+## 6. Synchronize with an external system
 
-An effect that reaches this line synchronises with something outside React, so give it a name that says with what.
-Two benefits, and only two: the stack frame is labelled when the body throws synchronously, and the React DevTools Components panel shows the name.
+### Name the effect and clean up the external work
 
-An effect that must read a fresh value without running again reads it through `useEffectEvent`, and not through a ref.
+Name the inline function expression for the system it synchronizes with.
+Use its dependencies to say when to resynchronize and return cleanup that undoes the setup.
+
+### Read the latest non-reactive values in an Effect Event
+
+Use an Effect Event when a value affects what an external callback does without changing when the effect must resynchronize.
+Here the room ID determines which connection to hold.
+Changing it closes the old connection before opening the new one.
+The theme affects only what gets logged when the connection reports that it is ready.
 
 ```tsx
-// Incorrect. A ref that mirrors a prop is the workaround from before useEffectEvent.
-const themeRef = useRef(theme)
-themeRef.current = theme
+function ChatRoom({roomId, theme}: {roomId: string; theme: string}) {
+  const onConnected = useEffectEvent(() => log(theme))
 
-// Correct. The effect event always reads the latest render.
-const onConnected = useEffectEvent(() => log(theme))
-
-useEffect(
-  function connectToRoom() {
-    const conn = connect(roomId)
-    conn.on('connected', onConnected)
-    return () => conn.close()
-  },
-  [roomId]
-)
+  useEffect(
+    function connectToRoom() {
+      const connection = connect(roomId)
+      connection.on('connected', () => onConnected())
+      return () => connection.close()
+    },
+    [roomId]
+  )
+  return <h2>{roomId}</h2>
+}
 ```
+
+Check the lifetime by switching rooms and observing close before open.
+Then change only the theme and emit `connected` on the same connection: it should log the new theme without opening or closing a connection.

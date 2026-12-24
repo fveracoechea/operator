@@ -55,6 +55,11 @@ const workflow = Rpc.define({
       output: emptyObject,
       errors: {agents_pending: emptyObject},
     },
+    adrReviewGuidance: {
+      input: emptyObject,
+      output: emptyObject,
+      errors: {guidance_unavailable: emptyObject},
+    },
   },
   events: {},
 })

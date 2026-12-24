@@ -164,18 +164,31 @@ describe('the adr-review Workflow', () => {
         })
     ))
 
-  test('fails exactly when the adr-critic reports a Blocking finding', async () =>
+  test('fails exactly when the adr-critic reports a Blocking rename-test finding', async () =>
     scenario(
       {report: {adrs: [{path: 'docs/adr/0003-three.md', findings: [BLOCKER]}]}},
       () =>
         Effect.gen(function* () {
-          const cwd = yield* project(ADDS_THREE)
+          const cwd = yield* project({
+            base: BASE,
+            head: {
+              'docs/adr/0003-three.md': adrText(
+                '0003',
+                'Three',
+                `\n## Decision\n\n${BLOCKER.quote}\n`
+              ),
+            },
+          })
           const {result} = yield* review({
             cwd,
             input: {target: TARGET},
             gh: noGh([]),
           })
           expect(result.outcome._tag).toBe('Fail')
+          const report = yield* Files.readText(result.report)
+          expect(report._tag === 'Some' && report.value).toContain(
+            '**Blocking** (rename test): "src/cache.ts holds the cache."'
+          )
         })
     ))
 

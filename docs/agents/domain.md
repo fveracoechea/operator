@@ -10,6 +10,8 @@ How the engineering skills should consume this repo's domain documentation when 
 
 If any of these files don't exist, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codebase-architecture`) creates them lazily when terms or decisions actually get resolved.
 
+When recording, amending or superseding a decision, invoke `/domain-modeling` and read the [ADR guide](../adr-guide.md) before writing. The guide overrides the Skill's ADR template and supersession advice.
+
 ## File structure
 
 Single-context repo (most repos):

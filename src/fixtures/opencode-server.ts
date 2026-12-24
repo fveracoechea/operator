@@ -37,6 +37,7 @@ export interface ServeInput {
   readonly layer?: Layer.Layer<never>
   readonly context?: (context: PluginContext) => PluginContext
   readonly environment?: Readonly<Record<string, string>>
+  readonly projectConfig?: boolean
 }
 
 /**
@@ -106,6 +107,7 @@ export const serve = Effect.fn('OpencodeServerTest.serve')(function* (
     layer = Layer.empty,
     context: contextOf = (context: PluginContext) => context,
     environment = ENVIRONMENT,
+    projectConfig = false,
   } = input
   const logged: Logged[] = []
   const logger = Logger.make(({logLevel, message}) => {
@@ -126,7 +128,7 @@ export const serve = Effect.fn('OpencodeServerTest.serve')(function* (
   const opencode = yield* model.create({
     config: {
       directory: config,
-      project: false,
+      project: projectConfig,
       claude: false,
       content: `{"model": "${modelID}"}`,
     },

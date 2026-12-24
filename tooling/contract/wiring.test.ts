@@ -33,6 +33,12 @@ function hookName(command: string) {
 function allowEvent(event: string, matcher: string | undefined, dir: string) {
   const session = {hook_event_name: event, session_id: crypto.randomUUID()}
   if (matcher === undefined) return session
+  if (matcher === 'Skill')
+    return {
+      ...session,
+      tool_name: 'Skill',
+      tool_input: {skill: 'domain-modeling'},
+    }
   const tool = matcher.split('|').includes('Bash') ? 'Bash' : 'Write'
   const input =
     tool === 'Bash' ? {command: 'git status'} : {file_path: join(dir, 'a.ts')}

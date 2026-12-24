@@ -166,7 +166,9 @@ describe.skipIf(!installed)(
             }),
           }),
           async ({dir, toolResults, evaluated}) => {
-            expect(toolResults).toContain('written through the `adr` skill')
+            expect(toolResults).toContain(
+              'written through the `domain-modeling` skill'
+            )
             expect(await Bun.file(join(dir, 'src/example.ts')).text()).toBe(
               original
             )
@@ -202,7 +204,9 @@ describe.skipIf(!installed)(
         await session(
           write(path),
           async ({dir, toolResults, evaluated}) => {
-            expect(toolResults).toContain('written through the `adr` skill')
+            expect(toolResults).toContain(
+              'written through the `domain-modeling` skill'
+            )
             expect(
               await Bun.file(join(dir, 'docs/adr/0099-new.md')).exists()
             ).toBe(false)
@@ -241,7 +245,7 @@ describe.skipIf(!installed)(
               /Unknown tool 'shell'|This project is Bun only: `npm`/u
             )
             expect(toolResults).toMatch(
-              /Unknown tool 'write'|written through the `adr` skill/u
+              /Unknown tool 'write'|written through the `domain-modeling` skill/u
             )
             expect(await Bun.file(join(work, 'ran')).exists()).toBe(false)
             expect(

@@ -1,14 +1,12 @@
 import type {Mutation, MutationStatus} from './schemas.ts'
 
 import {Markdown} from '../../lib/markdown.ts'
+import {MutationTesting} from '../mutation-testing/main.ts'
 
 /** The most survivor and unit lines the fold lists. */
 const MUTATION_LINES = 50
 
 const ICON = {mutation: '🧬', warning: '⚠️'}
-
-const HELP =
-  'Write a test beside the unit that fails on each survivor. When no test can tell a mutant apart, add `// Stryker disable next-line <Mutator>: <reason>` above its line.'
 
 interface CountInput {
   readonly n: number
@@ -61,7 +59,7 @@ function foldOf(mutation: Mutation) {
     ...(listed.length > shown.length
       ? ['', `And ${listed.length - shown.length} more.`]
       : []),
-    ...(survivors.length > 0 ? ['', HELP] : []),
+    ...(survivors.length > 0 ? ['', MutationTesting.survivorHelp] : []),
     '',
     '</details>',
   ]

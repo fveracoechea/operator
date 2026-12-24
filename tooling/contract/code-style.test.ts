@@ -28,8 +28,8 @@ async function lintedProject(files: Record<string, string>) {
 describe('operator code-style', () => {
   test('a clean project prints one line, and exits 0', async () => {
     const root = await project({
-      'CODE_STYLE.md': 'Load `/adr`.\n',
-      '.claude/skills/adr/SKILL.md': SKILL,
+      'CODE_STYLE.md': 'Load `/deep-modules`.\n',
+      '.claude/skills/deep-modules/SKILL.md': SKILL,
     })
     expect(await operator(['code-style', '--project', root])).toEqual({
       code: 0,
@@ -63,7 +63,7 @@ describe('operator code-style', () => {
     ].join('\n')
     const root = await lintedProject({
       'CODE_STYLE.md': router,
-      '.claude/skills/adr/SKILL.md': SKILL,
+      '.claude/skills/deep-modules/SKILL.md': SKILL,
     })
     const run = await operator(['code-style', '--project', root])
     expect(run.stderr).toBe('')
@@ -86,13 +86,13 @@ describe('operator code-style', () => {
   test('the skills lookup knows the operator skills, so an installed one the router never names is a finding', async () => {
     const root = await project({
       'CODE_STYLE.md': '# Style\n',
-      '.claude/skills/adr/SKILL.md': SKILL,
+      '.claude/skills/deep-modules/SKILL.md': SKILL,
       '.agents/skills/unit-testing/SKILL.md': SKILL,
       '.claude/skills/not-from-operator/SKILL.md': SKILL,
     })
     const run = await operator(['code-style', '--project', root])
     expect(run.code).toBe(2)
-    expect(run.stdout).toContain('`adr`')
+    expect(run.stdout).toContain('`deep-modules`')
     expect(run.stdout).toContain('`unit-testing`')
     expect(run.stdout).not.toContain('not-from-operator')
     expect(findingHeads(run.stdout)).toEqual([
@@ -108,7 +108,7 @@ describe('operator code-style', () => {
       }),
       'docs/STYLE.md': '# Style\n',
       'docs/style/a.md': 'Load `/nope`.\n',
-      '.claude/skills/adr/SKILL.md': SKILL,
+      '.claude/skills/deep-modules/SKILL.md': SKILL,
       '.claude/skills/unit-testing/SKILL.md': SKILL,
     })
     const run = await operator([
@@ -120,7 +120,7 @@ describe('operator code-style', () => {
       '--topics',
       'docs/style',
       '--ignore',
-      'adr, unit-testing',
+      'deep-modules, unit-testing',
     ])
     expect(run.code).toBe(2)
     expect(findingHeads(run.stdout)).toEqual([
@@ -135,7 +135,7 @@ describe('operator code-style', () => {
           codeStyle: {
             router: 'docs/STYLE.md',
             topics: 'docs/style',
-            ignore: ['adr'],
+            ignore: ['deep-modules'],
             maxLines: 2,
             maxLineLength: 10,
           },
@@ -143,7 +143,7 @@ describe('operator code-style', () => {
       }),
       'docs/STYLE.md': '# Style\n\nA longer line.\n',
       'docs/style/a.md': 'Load `/nope`.\n',
-      '.claude/skills/adr/SKILL.md': SKILL,
+      '.claude/skills/deep-modules/SKILL.md': SKILL,
     })
     const run = await operator(['code-style', '--project', root])
     expect(run.code).toBe(2)

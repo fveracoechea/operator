@@ -51,18 +51,18 @@ describe('the report', () => {
   test("matches today's report byte for byte on a fixture", async () => {
     const findings = await check({
       files: {
-        '.claude/skills/adr/SKILL.md': SKILL,
+        '.claude/skills/deep-modules/SKILL.md': SKILL,
         'package.json': settingsJson('{"maxLines": 4, "maxLineLength": 30}'),
         'CODE_STYLE.md':
           '# Style\n\nLoad `/nope` and a long line here.\n\n## Eq (Enforced by: `eqeqeq`)\n\nOne.\nTwo.\n',
         'docs/code-style/b.md': 'Load `/gone`.\n',
-        'docs/code-style/a.md': 'Load `/adr`.\n',
+        'docs/code-style/a.md': 'Load `/deep-modules`.\n',
       },
     })
     expect(Check.report({check: 'code-style', findings})).toBe(
       [
         'CODE_STYLE.md: router-line-budget: The router has 8 lines, and the budget is 4. Move the detail into a topic file or a skill, and keep a pointer line here.',
-        'CODE_STYLE.md: skill-linked: The operator skill `adr` is installed, and the router does not name it. Link it as `/adr` where an agent needs it, or add it to `operator.codeStyle.ignore`.',
+        'CODE_STYLE.md: skill-linked: The operator skill `deep-modules` is installed, and the router does not name it. Link it as `/deep-modules` where an agent needs it, or add it to `operator.codeStyle.ignore`.',
         'CODE_STYLE.md:3: router-line-length: This line has 34 characters, and the limit is 30. Break it, or move the detail into a topic file.',
         'CODE_STYLE.md:3: skill-exists: No skill `nope` is installed, in `.claude/skills/nope/SKILL.md` or `.agents/skills/nope/SKILL.md`. Fix the name, or sync the skill.',
         'CODE_STYLE.md:5: enforced-by-rule: Could not read the oxlint config to check `eqeqeq`: no oxlint config, such as oxlint.config.ts, .oxlintrc.json, .oxlintrc.jsonc',
@@ -128,9 +128,9 @@ describe('the named skills', () => {
     expect(
       await check({
         files: {
-          'CODE_STYLE.md': 'Load `/tdd` and `/adr`.\n',
+          'CODE_STYLE.md': 'Load `/tdd` and `/deep-modules`.\n',
           '.claude/skills/tdd/SKILL.md': SKILL,
-          '.agents/skills/adr/SKILL.md': SKILL,
+          '.agents/skills/deep-modules/SKILL.md': SKILL,
         },
       })
     ).toEqual([])
@@ -273,9 +273,13 @@ describe('settings', () => {
           ),
           'docs/STYLE.md': '# Style\n',
           'docs/style/a.md': 'Load `/nope`.\n',
-          '.claude/skills/adr/SKILL.md': SKILL,
+          '.claude/skills/deep-modules/SKILL.md': SKILL,
         },
-        flags: {router: 'docs/STYLE.md', topics: 'docs/style', ignore: ['adr']},
+        flags: {
+          router: 'docs/STYLE.md',
+          topics: 'docs/style',
+          ignore: ['deep-modules'],
+        },
       })
     ).toEqual(['docs/style/a.md:1 skill-exists'])
   })

@@ -2,14 +2,14 @@
 
 ## Put a test beside its unit, with its name
 
-A test lives beside its unit and carries its name. A test with no owner drifts.
+For test placement and naming, see [module-tests.md](../deep-modules/module-tests.md).
 Evidence: the diff adds a test in a folder away from its unit, or with a name that matches no unit.
 Not a finding: an end-to-end test in the project's e2e folder.
 Strength: opinion
 
 ## Test app logic, not the framework
 
-Test app logic. A test of the framework, a library option, or a constant checks a dependency, and nothing in the app can make it fail.
+For test value, see [writing-tests.md](../unit-testing/writing-tests.md).
 Evidence: the diff adds a test whose assertions only restate a constant, a config value or a library's documented behaviour.
 Not a finding: a test of how the app uses a library option, where the app's code decides the result.
 Strength: opinion
@@ -23,7 +23,7 @@ Strength: principle
 
 ## Test a route through the real route tree
 
-Test a route through the real route tree. The route's behaviour is the composition.
+For route test setup, see [module-tests.md](../deep-modules/module-tests.md).
 Evidence: the diff tests a route by rendering its component outside the router.
 Not a finding: a test of a module's component that no route composes.
 Strength: opinion
@@ -37,9 +37,9 @@ Strength: opinion
 
 ## Run mutation testing in the review, and from the CLI during a task
 
-Mutation testing runs by default in the review workflow, sharded for speed. During a task, an agent may run it from the CLI on the tests it added or changed to confirm they can fail, never by a manual break. It is never a gate on every task, because old tests change during feature work and a gate stalls agents.
-Evidence: the diff turns mutation testing off in the review workflow, makes it a gate on every task, or shows that a test can fail by a manual break in the code.
-Not a finding: an agent run of mutation testing from the CLI on the tests it added or changed.
+For focused mutation runs, see [mutation-testing.md](../unit-testing/mutation-testing.md). Keep the configured review check; requiring mutation testing on every task can stall feature work.
+Evidence: the diff disables configured mutation testing in the review workflow or makes it a gate on every task.
+Not a finding: checking a focused set of completed tests for a deliberate break.
 Strength: opinion
 
 ## Run the consumer's real path in CI
@@ -51,7 +51,7 @@ Strength: opinion
 
 ## Fake Effect services with Layers through one test helper
 
-An Effect test fakes services with Layers and runs through one helper that gives it a fresh Layer, test clock and scope. A test that calls `Effect.provide` or `Effect.runPromise` builds its world a second way.
+For Effect test setup, see [effect.md](../deep-modules/effect.md#run-every-test-through-effecttestrun-with-layers).
 Evidence: the diff adds an Effect test that calls `Effect.provide` or `Effect.runPromise` itself, or fakes a service without a Layer.
 Not a finding: a test that runs through the one helper with a fresh Layer.
 Strength: opinion
