@@ -3,5 +3,5 @@
 - Keep one [`GLOSSARY.md`](GLOSSARY.md) and one [`docs/adr/`](docs/adr/) at the repository root. See the [domain docs](docs/agents/domain.md).
 - Read [`CODE_STYLE.md`](CODE_STYLE.md) before writing or reviewing code.
 - Treat `repos/` as read-only upstream source for reference. See [ADR-0019](docs/adr/0019-effects-source-is-vendored-in-the-repo-for-agents-to-read.md).
-- Read [`repos/effect/LLMS.md`](repos/effect/LLMS.md) before writing Effect code. Use `repos/effect` for examples, even when a skill points to `node_modules/effect/`.
+- Read [`repos/effect/LLMS.md`](repos/effect/LLMS.md) before writing Effect code. Use `repos/effect` for examples.
 - Import Effect from the package. When you update the `effect` pin, update `repos/effect` to the matching tag in the same pull request.
