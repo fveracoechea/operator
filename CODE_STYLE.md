@@ -33,6 +33,9 @@ APIs move faster than pretraining. Check the pinned version in `package.json`, t
 - Linting and formatting: [bun lint](https://bun.com/docs/lint.md) and [bun fmt](https://bun.com/docs/format.md).
 - Oxlint and Oxfmt: [Oxc](https://oxc.rs/llms.txt).
 - Effect: `repos/effect/LLMS.md`, before any web page (see `AGENTS.md`).
+- TanStack: use `bunx @tanstack/intent list` to find skills shipped with installed packages, then run `bunx @tanstack/intent load <package>#<skill>`.
+  Use the project's `intent` script for both commands if it has one.
+  Search the upstream docs with `bunx @tanstack/cli search-docs "route loaders" --library router` and check results against the installed version.
 
 ## OpenCode
 
