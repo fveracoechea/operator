@@ -1,26 +1,7 @@
-## Agent skills
-
-### Issue tracker
-
-Issues and specs live as GitHub issues (via the `gh` CLI); external PRs are not a triage surface. See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-Five canonical triage roles using default label strings (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context: one `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
-
-## Code style
-
-Read `CODE_STYLE.md` before you write or review code.
-
-## Vendored source
-
-`repos/` holds upstream source, vendored with `git subtree` for agents to read. ADR-0019 records why.
-
-- `repos/effect` is Effect at the tag of the pinned `effect` version. Read `repos/effect/LLMS.md` before you write Effect code.
-- Take Effect patterns from `repos/effect` first, before memory or a web search.
-- A skill written for any project, such as `/deep-modules`, names `node_modules/effect/` for Effect's guidance. In Operator, start from `repos/effect` instead.
-- Treat `repos/` as read-only, and import Effect from its package. A bump of the `effect` pin moves `repos/effect` to the matching tag in the same pull request.
+- Use `gh` to track [issues and specs](docs/agents/issue-tracker.md) in GitHub Issues. Keep external pull requests out of triage.
+- Use the [standard triage labels](docs/agents/triage-labels.md): `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, and `wontfix`.
+- Keep one [`GLOSSARY.md`](GLOSSARY.md) and one [`docs/adr/`](docs/adr/) at the repository root. See the [domain docs](docs/agents/domain.md).
+- Read [`CODE_STYLE.md`](CODE_STYLE.md) before writing or reviewing code.
+- Treat `repos/` as read-only upstream source for reference. See [ADR-0019](docs/adr/0019-effects-source-is-vendored-in-the-repo-for-agents-to-read.md).
+- Read [`repos/effect/LLMS.md`](repos/effect/LLMS.md) before writing Effect code. Use `repos/effect` for examples, even when a skill points to `node_modules/effect/`.
+- Import Effect from the package. When you update the `effect` pin, update `repos/effect` to the matching tag in the same pull request.
