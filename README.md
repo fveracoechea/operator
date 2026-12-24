@@ -4,6 +4,11 @@ Operator is Francisco's personal agent tooling, for every project he writes code
 It ships one curated set of skills, the `operator` CLI with its Workflows and Domain-specific Agents, the Policies that Claude Code Hooks and an OpenCode Plugin apply, shared oxfmt and oxlint configs, and reusable review workflows for GitHub.
 The prose and the rules are maintained once, here, instead of once per repo.
 
+<img width="1600" height="689" alt="An operator at a bank of monitors in The Matrix" src="https://github.com/user-attachments/assets/800655fa-8603-47d5-9f2e-6cf0b56dcad6" />
+
+The name comes from _The Matrix_, where an operator stays aboard the ship, loads programs, and guides the crew inside the Matrix.
+Operator plays a similar role for coding agents: it gives them shared skills and rules and coordinates workflows such as code review.
+
 Coming from Operator 3.x? Read [Upgrading to Operator 4.0.0](docs/upgrading-to-4.md) first: 4.0.0 replaces the whole tool, and the old device setup has to be removed by hand.
 
 ## Install operator on your device
