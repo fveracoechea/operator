@@ -6,9 +6,9 @@ import {TestConsole} from 'effect/testing'
 
 import {serve} from '../fixtures/oxlint-releases.ts'
 import {
+  layerAnswering,
   PAGES,
   REPORTS,
-  layerAnswering,
   reviewedProject,
 } from '../fixtures/rule-changes.ts'
 import {EffectTest} from '../lib/effect-test.ts'

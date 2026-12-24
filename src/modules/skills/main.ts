@@ -9,7 +9,7 @@ import type {Effect} from 'effect'
 
 import {Context, Layer} from 'effect'
 
-import {AGENT_DIRECTORIES, SYNCED_CATEGORIES, make} from './make.ts'
+import {AGENT_DIRECTORIES, make, SYNCED_CATEGORIES} from './make.ts'
 import {PackageFolder} from './settings.ts'
 
 export interface SkillsShape {

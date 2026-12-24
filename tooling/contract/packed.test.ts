@@ -3,7 +3,7 @@ import {existsSync, mkdtempSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 
-import {REPO, manifest, project, spawn} from './operator.ts'
+import {manifest, project, REPO, spawn} from './operator.ts'
 
 /** Packing and installing fetch the package's dependencies from the registry. */
 const INSTALL = 180_000

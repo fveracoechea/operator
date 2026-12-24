@@ -1269,9 +1269,9 @@
     url = "https://registry.npmjs.org/@tufjs/models/-/models-4.1.0.tgz";
     hash = "sha512-Y8cK9aggNRsqJVaKUlEYs4s7CvQ1b1ta2DVPyAimb0I2qhzjNk+A+mxvll/klL0RlfuIUei8BF7YWiua4kQqww==";
   };
-  "@types/bun@1.4.4" = fetchurl {
-    url = "https://registry.npmjs.org/@types/bun/-/bun-1.4.4.tgz";
-    hash = "sha512-9wkRDXUXK124pEnAutE6n/l18j+i9GC5IAHK8TmX/2nlySETmky0OU6yL5U8pW1AoKh++AN9auDCr647BfurjQ==";
+  "@types/bun@1.5.0" = fetchurl {
+    url = "https://registry.npmjs.org/@types/bun/-/bun-1.5.0.tgz";
+    hash = "sha512-0M9ZFP/obsQnRCvch2JAtu4i4NOCs3Joij6C/vIeAnAql2Af90NZbgrFIOY/5KCZPQ0ModYyEfF6iCD95zsawQ==";
   };
   "@types/gensync@1.0.5" = fetchurl {
     url = "https://registry.npmjs.org/@types/gensync/-/gensync-1.0.5.tgz";
@@ -1521,9 +1521,9 @@
     url = "https://registry.npmjs.org/bun-pty/-/bun-pty-0.4.11.tgz";
     hash = "sha512-DpBfXCoWbcDziqL4gT3sFw/O6vfe2Gm1LmsnjfGjpqNhmsPjBcVorTrRv7OVATsy88PiXfn486vp0w4x3/Q84g==";
   };
-  "bun-types@1.4.4" = fetchurl {
-    url = "https://registry.npmjs.org/bun-types/-/bun-types-1.4.4.tgz";
-    hash = "sha512-yjrJh5oGX7mMPKGd19YXyIjmEuj4G4zNC30bs7PM9Az7NQ3ndF3j6hbeRdvJTRQEhJ/FYQwW0a2moweEi2hMxQ==";
+  "bun-types@1.5.0" = fetchurl {
+    url = "https://registry.npmjs.org/bun-types/-/bun-types-1.5.0.tgz";
+    hash = "sha512-HRxf3tNMrtEtkN0nxmBQYyMGxXufB67mFDxuDqxjvBsPsl7w1sdegPZbB7m8I57YhK+wMCNQt3yaKI4NFATr6w==";
   };
   "bundle-name@4.1.1" = fetchurl {
     url = "https://registry.npmjs.org/bundle-name/-/bundle-name-4.1.1.tgz";

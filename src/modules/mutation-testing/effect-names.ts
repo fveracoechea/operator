@@ -1,7 +1,7 @@
 import type {Ignorer, NodePath} from '@stryker-mutator/api/ignore'
 import type {ValuePlugin} from '@stryker-mutator/api/plugin'
 
-import {PluginKind, declareValuePlugin} from '@stryker-mutator/api/plugin'
+import {declareValuePlugin, PluginKind} from '@stryker-mutator/api/plugin'
 
 /** The part of a Babel node this ignorer reads. */
 interface AstNode {

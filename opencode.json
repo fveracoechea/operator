@@ -8,8 +8,8 @@
     "oxfmt": {
       "command": [
         "bun",
-        "--bun",
-        "oxfmt",
+        "fmt",
+        "--no-script",
         "--no-error-on-unmatched-pattern",
         "$FILE"
       ],
@@ -25,7 +25,11 @@
         ".json",
         ".jsonc",
         ".css",
-        ".md"
+        ".md",
+        ".mdx",
+        ".yaml",
+        ".yml",
+        ".toml"
       ]
     }
   },

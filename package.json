@@ -99,22 +99,25 @@
     "skills/frontend/*/SKILL.md"
   ],
   "lint-staged": {
-    "*.{ts,tsx,js,jsx,mjs,cjs}": [
-      "bun --bun effect-tsgo oxlint --type-aware -c oxlint.config.ts --fix --no-error-on-unmatched-pattern",
-      "bun --bun oxfmt --config oxfmt.config.ts --no-error-on-unmatched-pattern"
+    "*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}": [
+      "bun lint --no-script --fix",
+      "bun run lint:effect --fix",
+      "bun fmt --no-script --no-error-on-unmatched-pattern"
     ],
-    "*.{json,jsonc,css,md}": [
-      "bun --bun oxfmt --config oxfmt.config.ts --no-error-on-unmatched-pattern"
+    "*.{json,jsonc,css,md,mdx,yaml,yml,toml}": [
+      "bun fmt --no-script --no-error-on-unmatched-pattern"
     ]
   },
   "scripts": {
-    "lint": "effect-tsgo oxlint --type-aware -c oxlint.config.ts --no-error-on-unmatched-pattern",
-    "lint:fix": "effect-tsgo oxlint --type-aware -c oxlint.config.ts --fix --fix-suggestions --no-error-on-unmatched-pattern",
+    "lint": "bun lint --no-script",
+    "lint:effect": "effect-tsgo oxlint --type-aware -c oxlint.config.effect.ts --no-error-on-unmatched-pattern",
+    "lint:fix": "bun run lint:effect --fix --fix-suggestions",
     "lint:drift": "bun run src/cli.ts lint-drift",
     "lint:rule-changes": "bun run src/cli.ts lint-rule-changes",
-    "fmt": "oxfmt --config oxfmt.config.ts .",
-    "fmt:check": "oxfmt --config oxfmt.config.ts --check .",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p src",
+    "fmt": "bun fmt --no-script",
+    "fmt:check": "bun fmt --no-script --check",
+    "typecheck": "bun check --no-script -p tsconfig.json && bun check --no-script -p src/tsconfig.json",
+    "verify": "bun run --parallel --no-exit-on-error typecheck lint lint:effect fmt:check",
     "sync:skills": "bun run tooling/sync-skills.ts",
     "lint:skills": "bun run tooling/lint-skills.ts",
     "link:skills": "bun run tooling/link-skills.ts",
@@ -135,7 +138,7 @@
     "@opencode/core": "2.5.1",
     "@opencode/server": "2.5.1",
     "@oxlint/plugins": "1.96.0",
-    "@types/bun": "1.4.4",
+    "@types/bun": "1.5.0",
     "husky": "^9.1.7",
     "jsr": "0.16.1",
     "lint-staged": "^17.7.1",

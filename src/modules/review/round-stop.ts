@@ -2,7 +2,7 @@ import type {PullState} from './schemas.ts'
 
 import {Result} from 'effect'
 
-import {RoundEvent, decide, roundStateOf} from './machine.ts'
+import {decide, RoundEvent, roundStateOf} from './machine.ts'
 import {StopReason} from './schemas.ts'
 
 /**

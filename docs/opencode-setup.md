@@ -39,7 +39,8 @@ It has two parts: the operator Plugin for the Policies, and OpenCode's own `form
 Put it in `~/.config/opencode/opencode.json` for every project on your device, or in a project's own `opencode.json`.
 Quit and restart OpenCode after you change it.
 
-Operator itself commits the `formatter` part as its root `opencode.json`, and loads the Plugin from source through `.opencode/plugins/operator.ts` instead of a `plugins` entry.
+Operator's root `opencode.json` runs `bun fmt --no-script` with its own `bunfig.toml` instead of the oxfmt command above.
+It loads the Plugin from source through `.opencode/plugins/operator.ts` instead of a `plugins` entry.
 
 ## 1. Install the Plugin
 

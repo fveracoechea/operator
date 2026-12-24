@@ -5,14 +5,14 @@ import {describe, expect, test} from 'bun:test'
 import {Effect, Option} from 'effect'
 
 import {
-  REPORT,
-  REVIEWER,
-  Report,
-  VALID,
   folders,
   layer,
   repo,
+  REPORT,
+  Report,
+  REVIEWER,
   script,
+  VALID,
 } from '../../fixtures/agent-host.ts'
 import {EffectTest} from '../../lib/effect-test.ts'
 import {OpencodeTest} from '../../lib/opencode-test.ts'

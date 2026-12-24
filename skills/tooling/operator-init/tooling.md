@@ -47,7 +47,10 @@ Merge these checks into `package.json` without replacing other verification task
 ```json
 {
   "scripts": {
-    "verify": "bun check --no-script && bun lint --no-script --type-aware && bun fmt --no-script --check"
+    "typecheck": "bun check --no-script",
+    "lint": "bun lint --no-script --type-aware",
+    "fmt:check": "bun fmt --no-script --check",
+    "verify": "bun run --parallel --no-exit-on-error typecheck lint fmt:check"
   }
 }
 ```

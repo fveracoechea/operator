@@ -4,9 +4,9 @@ import {Effect, Layer, Option, Runtime} from 'effect'
 import {lockfile, release, serve} from '../fixtures/oxlint-releases.ts'
 import {
   EMPTY,
+  layerAnswering,
   PAGES,
   REPORTS,
-  layerAnswering,
   reviewedProject,
 } from '../fixtures/rule-changes.ts'
 import {EffectTest} from '../lib/effect-test.ts'

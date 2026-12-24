@@ -35,6 +35,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash tooling/release/resume.sh
 
+      - name: Verify typecheck, lint and formatting
+        run: bun run verify
+
       - name: Apply pending changesets
         id: version
         run: |

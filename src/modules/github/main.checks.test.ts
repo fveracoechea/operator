@@ -2,7 +2,7 @@ import {describe, expect, test} from 'bun:test'
 import {Clock, Effect, Fiber} from 'effect'
 import {TestClock} from 'effect/testing'
 
-import {HEAD, cannedGh, fakeGh} from '../../fixtures/github.ts'
+import {cannedGh, fakeGh, HEAD} from '../../fixtures/github.ts'
 import {EffectTest} from '../../lib/effect-test.ts'
 import {GitHub} from './main.ts'
 

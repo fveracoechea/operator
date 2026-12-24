@@ -3,14 +3,14 @@ import {Effect, Option} from 'effect'
 
 import {
   ADULT,
-  BOTH_EDGES,
-  STRYKER,
-  WEAK_TEST,
   adultTest,
+  BOTH_EDGES,
   consumer,
   mutate,
   shell,
+  STRYKER,
   survivors,
+  WEAK_TEST,
 } from '../../fixtures/mutation-testing.ts'
 import {EffectTest} from '../../lib/effect-test.ts'
 import {Files} from '../../lib/files.ts'

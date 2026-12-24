@@ -31,9 +31,9 @@ import {
   CurrentShard,
   Directory,
   HandOff,
+  operatorFolder,
   Records,
   Steps,
-  operatorFolder,
 } from './settings.ts'
 import {StepRecords} from './step-records/main.ts'
 

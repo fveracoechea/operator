@@ -1,3 +1,9 @@
 {
+  "gate": {
+    "commands": [
+      "bun install --frozen-lockfile --ignore-scripts",
+      "bun run verify"
+    ]
+  },
   "vendored": ["repos/"]
 }

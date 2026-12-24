@@ -2,12 +2,12 @@ import {describe, expect, test} from 'bun:test'
 import {Effect} from 'effect'
 
 import {
-  STRYKER,
-  WEAK_TEST,
   consumer,
   mutate,
   shell,
+  STRYKER,
   survivorLines,
+  WEAK_TEST,
 } from '../../fixtures/mutation-testing.ts'
 import {EffectTest} from '../../lib/effect-test.ts'
 import {MutationTesting} from './main.ts'

@@ -25,10 +25,10 @@ import {
   Directory,
   HandOff,
   HandOffStep,
+  operatorFolder,
   Records,
   SelectionStarted,
   Steps,
-  operatorFolder,
 } from './settings.ts'
 import {signed} from './signature.ts'
 import {spawn} from './spawn.ts'

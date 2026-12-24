@@ -5,7 +5,7 @@ import {Effect, Option, Redacted, Schema} from 'effect'
 import {HttpClient, HttpClientRequest, HttpClientResponse} from 'effect/http'
 
 import {ReleasesUnreachable} from './errors.ts'
-import {OxlintVersion, GitHubRelease as Release} from './schemas.ts'
+import {GitHubRelease as Release, OxlintVersion} from './schemas.ts'
 import {GitHubToken, ReleasesUrl} from './settings.ts'
 
 /** The most releases GitHub returns on one page. */

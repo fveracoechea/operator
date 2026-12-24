@@ -3,11 +3,11 @@ import {symlinkSync} from 'node:fs'
 import {join} from 'node:path'
 
 import {
-  REPO,
   findingCount,
   findingHeads,
   operator,
   project,
+  REPO,
 } from './operator.ts'
 
 const SKILL = '---\nname: x\ndescription: x\n---\n'

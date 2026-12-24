@@ -13,8 +13,8 @@ import {
   AdrEntry,
   CriticReport,
   Outcome,
-  PublishNeedsCi,
   Published,
+  PublishNeedsCi,
 } from '../modules/adr/main.ts'
 import {AgentHost} from '../modules/agent-host/main.ts'
 import {DomainSpecificAgents} from '../modules/domain-specific-agents/main.ts'

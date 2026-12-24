@@ -3,8 +3,8 @@ import {
   chmodSync,
   existsSync,
   mkdtempSync,
-  readFileSync,
   readdirSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs'
@@ -12,7 +12,7 @@ import {tmpdir} from 'node:os'
 import {basename, dirname, join} from 'node:path'
 
 import {runStep, stepOfOutput} from './composite.ts'
-import {ROOT, at, readYaml, treeOf} from './yaml.ts'
+import {at, readYaml, ROOT, treeOf} from './yaml.ts'
 
 const DRIFT = '.github/actions/oxlint-drift/action.yml'
 const SYNC = '.github/actions/sync-skills/action.yml'

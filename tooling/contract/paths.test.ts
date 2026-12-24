@@ -2,7 +2,7 @@ import {expect, test} from 'bun:test'
 import {existsSync, readFileSync} from 'node:fs'
 import {dirname, join, normalize} from 'node:path'
 
-import {ROOT, at, githubFiles, listOf, readYaml, treeOf} from './yaml.ts'
+import {at, githubFiles, listOf, readYaml, ROOT, treeOf} from './yaml.ts'
 
 const PATH = String.raw`([\w.-]+(?:/[\w.-]+)*)`
 

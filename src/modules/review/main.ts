@@ -69,19 +69,18 @@ import {applyDecision} from './approve.ts'
 import {draftMarkdown} from './conclude.ts'
 import {withFingerprints} from './fingerprints.ts'
 import {gateStop, stopReason} from './gate.ts'
-import {LAST_ATTEMPT, NO_RECORD, holdRound} from './hold.ts'
+import {holdRound, LAST_ATTEMPT, NO_RECORD} from './hold.ts'
 import {
+  decide,
   NEEDS_HUMAN,
   ROUND_LIMIT,
   RoundEffect,
   RoundEvent,
-  decide,
   roundStateOf,
   threadKey,
 } from './machine.ts'
 import {make} from './make.ts'
 import {
-  REPLY_MARKER,
   answerMarker,
   findingMarker,
   readAnswer,
@@ -89,12 +88,13 @@ import {
   readRefusalMarker,
   readRoundMarker,
   refusalMarker,
+  REPLY_MARKER,
   roundMarker,
 } from './markers.ts'
 import {mutationRun} from './mutation.ts'
-import {AGENTS, ROSTER, agentOf, isOptIn} from './roster.ts'
+import {agentOf, AGENTS, isOptIn, ROSTER} from './roster.ts'
 import {roundStop} from './round-stop.ts'
-import {Approval, GateTimeout, decodeSettings, withCi} from './settings.ts'
+import {Approval, decodeSettings, GateTimeout, withCi} from './settings.ts'
 import {incompleteOf} from './steps.ts'
 import {
   draftSummary,

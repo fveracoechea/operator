@@ -7,6 +7,7 @@ import {join, resolve} from 'node:path'
 import {
   committed,
   pack,
+  recommendedFormatter,
   session as runSession,
   unpack,
 } from './fixtures/consumer.ts'
@@ -333,8 +334,7 @@ describe.skipIf(!installed)(
       return `oxfmt@${version}`
     }
 
-    async function formattedWith(command: (dir: string) => string[]) {
-      const recommended = await Bun.file(join(repo, 'opencode.json')).json()
+    async function formattedWith(mode: 'consumer' | 'repo' | 'plain-oxfmt') {
       let written = ''
       await session(
         unformattedWrite,
@@ -347,9 +347,27 @@ describe.skipIf(!installed)(
           prepare: async dir => {
             const config = join(dir, 'opencode.json')
             const current = await Bun.file(config).json()
-            const formatter = {
-              oxfmt: {...recommended.formatter.oxfmt, command: command(dir)},
+            if (mode === 'repo') {
+              const {formatter} = await Bun.file(
+                join(repo, 'opencode.json')
+              ).json()
+              await Bun.write(config, JSON.stringify({...current, formatter}))
+              await Bun.write(
+                join(dir, 'bunfig.toml'),
+                Bun.file(join(repo, 'bunfig.toml'))
+              )
+              return
             }
+            const recommended = await recommendedFormatter()
+            const command =
+              mode === 'plain-oxfmt'
+                ? [
+                    join(dir, 'node_modules', '.bin', 'oxfmt'),
+                    '--no-error-on-unmatched-pattern',
+                    '$FILE',
+                  ]
+                : recommended.command
+            const formatter = {oxfmt: {...recommended, command}}
             await Bun.write(config, JSON.stringify({...current, formatter}))
             await Bun.write(
               join(dir, 'oxfmt.config.ts'),
@@ -378,10 +396,15 @@ describe.skipIf(!installed)(
     test(
       'the recommended formatter entry formats a written file with the shared config under Bun',
       async () => {
-        const recommended = await Bun.file(join(repo, 'opencode.json')).json()
-        expect(
-          await formattedWith(() => recommended.formatter.oxfmt.command)
-        ).toBe(FORMATTED)
+        expect(await formattedWith('consumer')).toBe(FORMATTED)
+      },
+      TIMEOUT
+    )
+
+    test(
+      "Operator's local entry runs Bun fmt even when standalone Oxfmt is installed",
+      async () => {
+        expect(await formattedWith('repo')).toBe(FORMATTED)
       },
       TIMEOUT
     )
@@ -389,13 +412,7 @@ describe.skipIf(!installed)(
     test(
       'the entry needs bun --bun: plain oxfmt runs under Node, cannot load the shared config, and leaves the file as written',
       async () => {
-        expect(
-          await formattedWith(dir => [
-            join(dir, 'node_modules', '.bin', 'oxfmt'),
-            '--no-error-on-unmatched-pattern',
-            '$FILE',
-          ])
-        ).toBe(UNFORMATTED)
+        expect(await formattedWith('plain-oxfmt')).toBe(UNFORMATTED)
       },
       TIMEOUT
     )

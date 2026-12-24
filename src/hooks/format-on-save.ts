@@ -8,7 +8,7 @@ import {Decision, Hook} from '../modules/hook/main.ts'
 
 export const FormatOnSave = {
   name: 'format-on-save',
-  summary: 'Run the project oxfmt on the file an edit tool touched.',
+  summary: 'Run the project formatter on the file an edit tool touched.',
   wiring: [
     {event: 'PostToolUse', matcher: 'Write|Edit|MultiEdit|NotebookEdit'},
   ],

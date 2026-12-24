@@ -47,7 +47,7 @@ A publish job that fails with an authorization error means the link is missing.
 
 Run verification and quality reviews locally. Add a changeset with `bun run changeset` when a change ships to consumers.
 
-Every push to `main` starts the `Release` workflow and cancels the previous run. The replacement checks out the latest `main`, applies all pending changesets, and builds and runs the JSR and Nix packages. A push with no pending changesets still runs the smoke checks.
+Every push to `main` starts the `Release` workflow and cancels the previous run. The replacement checks out the latest `main`, runs `bun run verify`, applies all pending changesets, and builds and runs the JSR and Nix packages. A push with no pending changesets still runs verification and the smoke checks.
 
 Once the checks pass, the workflow pushes the version commit to `main`, publishes to JSR, creates the `v<version>` tag and GitHub Release at that commit, and installs the published version to run its bin.
 

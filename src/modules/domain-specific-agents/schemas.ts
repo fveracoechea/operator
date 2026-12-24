@@ -1,6 +1,6 @@
 import {Schema} from 'effect'
 
-import {SCRATCH, ci, local} from './profiles.ts'
+import {ci, local, SCRATCH} from './profiles.ts'
 
 export const PermissionEffect = Schema.Literals(['allow', 'deny', 'ask'])
 export type PermissionEffect = typeof PermissionEffect.Type

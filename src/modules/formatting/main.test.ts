@@ -18,9 +18,9 @@ const installed = Effect.gen(function* () {
     from: `${PackageRoot.path}/src/oxfmt.ts`,
     to: `${root}/src/oxfmt.ts`,
   })
-  yield* Files.copy({
-    from: `${PackageRoot.path}/oxfmt.config.ts`,
-    to: `${root}/oxfmt.config.ts`,
+  yield* Files.writeText({
+    path: `${root}/oxfmt.config.ts`,
+    text: "export {oxfmtConfig as default} from './src/oxfmt.ts'\n",
   })
   yield* Files.writeText({
     path: `${root}/package.json`,
@@ -38,14 +38,17 @@ interface Formatted {
 interface FormatCase {
   readonly path: string
   readonly text: string
+  readonly bunfig?: string
 }
 
 async function formatted(input: FormatCase): Promise<Formatted> {
-  const {path, text} = input
+  const {path, text, bunfig} = input
   return EffectTest.run({
     layer: Formatting.layer,
     effect: Effect.gen(function* () {
       const root = yield* installed
+      if (bunfig !== undefined)
+        yield* Files.writeText({path: `${root}/bunfig.toml`, text: bunfig})
       yield* Files.writeText({path: `${root}/${path}`, text})
       const formatting = yield* Formatting
       const results = yield* formatting.format({root, paths: [path]})
@@ -54,6 +57,18 @@ async function formatted(input: FormatCase): Promise<Formatted> {
     }),
   })
 }
+
+test('Formatting.format uses Bun when bunfig opts in, even with Oxfmt installed', async () => {
+  const {results, text} = await formatted({
+    path: 'a.ts',
+    text: 'export const x={y:1}\n',
+    bunfig: '[fmt]\nbracketSpacing = true\nsemi = true\n',
+  })
+  expect({results, text}).toEqual({
+    results: [],
+    text: Option.some('export const x = { y: 1 };\n'),
+  })
+})
 
 describe('Formatting.format, with oxfmt installed', () => {
   test("rewrites the edited file in the project's style", async () => {

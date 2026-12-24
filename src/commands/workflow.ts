@@ -13,8 +13,8 @@ import type {
 } from '../modules/review/main.ts'
 import type {
   Codec,
-  RunResult,
   RunnerConfig,
+  RunResult,
   WorkflowDefinition,
 } from '../modules/workflow/main.ts'
 

@@ -6,7 +6,7 @@ import type {TestWrite} from '../modules/github/main.ts'
 import {describe, expect, test} from 'bun:test'
 import {Effect, Layer, Option} from 'effect'
 
-import {PLAN_STEPS, REVIEWERS, ciJobs, layerFor} from '../fixtures/ci-jobs.ts'
+import {ciJobs, layerFor, PLAN_STEPS, REVIEWERS} from '../fixtures/ci-jobs.ts'
 import {headOf, reviewsIn} from '../fixtures/code-review-round.ts'
 import {pulled} from '../fixtures/code-review.ts'
 import {EffectTest} from '../lib/effect-test.ts'

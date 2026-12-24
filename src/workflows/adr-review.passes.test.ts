@@ -8,9 +8,9 @@ import fixture from '../../tooling/contract/fixtures/adr-review-failure.json' wi
 import {
   ADDS_THREE,
   BLOCKER,
+  conversationGh,
   MARKER,
   NOTE,
-  conversationGh,
   project,
   reviewLayer,
 } from '../fixtures/adr-review.ts'

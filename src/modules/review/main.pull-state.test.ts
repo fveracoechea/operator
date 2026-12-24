@@ -6,9 +6,9 @@ import {Effect, Layer} from 'effect'
 import {
   AUTHOR,
   BOT,
-  REVIEWED,
   pullRequest,
   refusedConversation,
+  REVIEWED,
   reviewedConversation,
   threadComment,
 } from '../../fixtures/review-markers.ts'

@@ -2,8 +2,8 @@ import type {OpenCodeServiceUnavailable} from '../../lib/opencode-service.ts'
 import type {AgentFileInvalid, AgentNotFound} from './errors.ts'
 import type {
   AgentDefinition,
-  JoinInput,
   JoinedAgent,
+  JoinInput,
   LayerInput,
 } from './make.ts'
 import type {Effect} from 'effect'
