@@ -21,15 +21,43 @@ Have `CLAUDE.md` import `@AGENTS.md`; preserve existing instructions and avoid c
 
 ## Route tasks through Code Style
 
-Build `CODE_STYLE.md` from actual examples in the project.
-For each recurring decision that tooling cannot enforce, give the task, the convention and a path showing it in use.
-Keep rules already enforced by lint in the config.
+Use [Operator's `CODE_STYLE.md`](https://github.com/fveracoechea/operator/blob/main/CODE_STYLE.md) as a format example.
+Start with one line that tells readers how to use the file.
+Group tasks separately from upstream references.
+For each task, name the skill, topic or doc to read. Add project conventions and example paths where they help.
+Use the project's own tasks and tools. Keep rules already enforced by lint in the config.
+
+```md
+# Code style
+
+Use the skill or reference for your task.
+
+## Pick the task
+
+- Placing code, creating a module or a sub-module, or checking an import: `/deep-modules`.
+- Designing a function's parameters or a module's interface: `/deep-modules`, topic `interface-design.md`.
+
+## Read the current upstream docs
+
+- Bun runtime and APIs: [Bun llms.txt](https://bun.com/llms.txt).
+```
 
 For Bun projects, include these links in `CODE_STYLE.md`:
 
 - Runtime and APIs: [Bun llms.txt](https://bun.com/llms.txt).
 - Type checking and tests: [bun check](https://bun.com/docs/runtime/check.md) and [bun test](https://bun.com/docs/test.md).
 - Linting and formatting: [bun lint](https://bun.com/docs/lint.md) and [bun fmt](https://bun.com/docs/format.md).
+
+For projects that use TanStack, add guidance like this to `CODE_STYLE.md`.
+Use the project's package runner in place of `bunx` when needed, and pick a search example for a library the project actually uses:
+
+```md
+- Find skills shipped with installed TanStack packages using `bunx @tanstack/intent list`.
+  Load the matching skill with `bunx @tanstack/intent load <package>#<skill>`.
+  Use the project's `intent` script for both commands if it has one.
+- Search upstream docs with `bunx @tanstack/cli search-docs "route loaders" --library router`.
+  Check the results against the installed library version.
+```
 
 Link relevant upstream docs or `llms.txt` for the rest of the detected stack.
 
