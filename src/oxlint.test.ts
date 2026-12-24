@@ -150,7 +150,7 @@ describe('a Consumer Project that pastes the 3.0.0 block', () => {
     )
   })
 
-  test.each(['README.md', 'docs/upgrading-to-4.md'])(
+  test.each(['LLMS.md', 'docs/upgrading-to-4.md'])(
     '%s gives the same three rules to paste',
     async doc => {
       const pasted = PASTE.split('\n')
