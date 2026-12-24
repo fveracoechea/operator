@@ -1,5 +1,13 @@
 # @fveracoechea/operator
 
+## 6.0.2
+
+### Patch Changes
+
+- 1329110: Describe agent orchestration workflows in `operator --help`.
+  Shorten the README and move setup details and workflow reference to `LLMS.md`.
+- 1329110: Have `operator-init` propose Bun's built-in lint and format setup, with migration checks and standalone fallbacks.
+
 ## 6.0.1
 
 ### Patch Changes
