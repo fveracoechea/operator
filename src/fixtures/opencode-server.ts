@@ -33,7 +33,7 @@ export interface ServeInput {
   readonly options?: Record<string, unknown>
   readonly skills?: readonly string[]
   readonly model?: string
-  readonly claudeAgent?: boolean
+  readonly claudeAgentVariant?: string | undefined
   readonly standIns?: readonly string[]
   readonly layer?: Layer.Layer<never>
   readonly context?: (context: PluginContext) => PluginContext
@@ -42,7 +42,7 @@ export interface ServeInput {
 }
 
 /**
- * The variables the Plugin reads before the process's own: the API key as the
+ * The variables the Plugin reads in tests: the API key as the
  * Model Source, since the fake model stands in for the `anthropic` provider.
  */
 const ENVIRONMENT = {OPERATOR_MODEL_SOURCE: 'api-key'}
@@ -105,7 +105,7 @@ export const serve = Effect.fn('OpencodeServerTest.serve')(function* (
     skills = [],
     standIns = [],
     model: modelID = 'anthropic/claude-opus-5-5#medium',
-    claudeAgent = false,
+    claudeAgentVariant,
     layer = Layer.empty,
     context: contextOf = (context: PluginContext) => context,
     environment = ENVIRONMENT,
@@ -118,14 +118,12 @@ export const serve = Effect.fn('OpencodeServerTest.serve')(function* (
   const plugin = operatorPlugin({
     layer: Layer.mergeAll(
       Logger.layer([logger]),
-      ConfigProvider.layerAdd(ConfigProvider.fromUnknown(environment), {
-        asPrimary: true,
-      }),
+      ConfigProvider.layer(ConfigProvider.fromUnknown(environment)),
       layer,
       cli === undefined ? Layer.empty : Layer.succeed(Workflow.Cli, cli)
     ),
   })
-  const model = yield* OpencodeTest.model({respond, claudeAgent})
+  const model = yield* OpencodeTest.model({respond, claudeAgentVariant})
   const config = yield* Files.tempFolder
   const opencode = yield* model.create({
     config: {

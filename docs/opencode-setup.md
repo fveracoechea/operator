@@ -57,8 +57,10 @@ Formatting is OpenCode's own job, through the `formatter` config below.
 
 ### After upgrading the plugin
 
-When upgrading Operator behind an existing OpenCode plugin shim, run `opencode service restart` after installing the new version, then reconnect your OpenCode client. For a standalone server, start a new server process.
-OpenCode 2.5.1 can keep using the old plugin module at the same shim path even after `/reload`. An older Operator plugin can therefore keep assigning `claude-agent/opus` to direct reviewers after the installed version has switched to the OpenCode default.
+When upgrading Operator behind an existing OpenCode plugin shim, run `opencode service restart` after installing the new version, then reconnect your OpenCode client.
+For a standalone server, start a new server process.
+OpenCode 2.5.1 can keep using the old plugin module at the same shim path even after `/reload`.
+An older Operator plugin can therefore keep assigning `claude-agent/opus` to direct reviewers after the installed version has switched to the OpenCode default.
 
 ## 2. Turn on the formatter
 

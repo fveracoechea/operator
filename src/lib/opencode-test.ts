@@ -10,6 +10,7 @@ import {Context, Effect, Layer, Schema} from 'effect'
 export interface ModelInput {
   readonly respond: TestLLM.Responder
   readonly claudeAgent?: boolean
+  readonly claudeAgentVariant?: string | undefined
 }
 
 /**
@@ -30,21 +31,19 @@ const MODELS = {
   },
 }
 
-/**
- * Claude Agent's alias for the model the agent files name, as a subscription
- * run asks for it, pointed nowhere like the others.
- */
-const CLAUDE_AGENT_MODELS = {
-  'claude-agent': {
-    package: '@opencode/ai/providers/openai-compatible',
-    settings: {baseURL: 'https://provider.invalid/v1', apiKey: 'test'},
-    models: {opus: {variants: [{id: 'medium'}]}},
-  },
+function claudeAgentModels(variant: string) {
+  return {
+    'claude-agent': {
+      package: '@opencode/ai/providers/openai-compatible',
+      settings: {baseURL: 'https://provider.invalid/v1', apiKey: 'test'},
+      models: {opus: {variants: [{id: variant}]}},
+    },
+  }
 }
 
 interface WithModelsInput {
   readonly options: OpenCode.CreateOptions
-  readonly claudeAgent: boolean
+  readonly claudeAgentVariant?: string | undefined
 }
 
 const ConfigContent = Schema.Record(Schema.String, Schema.Unknown).pipe(
@@ -53,7 +52,7 @@ const ConfigContent = Schema.Record(Schema.String, Schema.Unknown).pipe(
 
 /** The options with the fake model's provider added to the host's config. */
 const withModels = Effect.fnUntraced(function* (input: WithModelsInput) {
-  const {options, claudeAgent} = input
+  const {options, claudeAgentVariant} = input
   const content = options.config?.content
   const config =
     content === undefined
@@ -66,7 +65,10 @@ const withModels = Effect.fnUntraced(function* (input: WithModelsInput) {
       ...options.config,
       content: yield* Schema.encodeEffect(ConfigContent)({
         ...config,
-        providers: claudeAgent ? {...MODELS, ...CLAUDE_AGENT_MODELS} : MODELS,
+        providers:
+          claudeAgentVariant === undefined
+            ? MODELS
+            : {...MODELS, ...claudeAgentModels(claudeAgentVariant)},
       }),
     },
   } satisfies OpenCode.CreateOptions
@@ -84,7 +86,12 @@ export const OpencodeTest = {
     return {
       requests: llm.requests(),
       create: (options: OpenCode.CreateOptions) =>
-        withModels({options, claudeAgent: input.claudeAgent ?? false}).pipe(
+        withModels({
+          options,
+          claudeAgentVariant:
+            input.claudeAgentVariant ??
+            (input.claudeAgent === true ? 'medium' : undefined),
+        }).pipe(
           Effect.flatMap(withFake =>
             // oxlint-disable-next-line typescript/no-deprecated -- replacing the model service is the SDK's own test seam, and only tests reach it
             Host.create(withFake, {
@@ -93,7 +100,7 @@ export const OpencodeTest = {
           )
         ),
       server: (options: OpenCode.CreateOptions & {readonly password: string}) =>
-        withModels({options, claudeAgent: false}).pipe(
+        withModels({options}).pipe(
           Effect.flatMap(withFake =>
             Effect.gen(function* () {
               const {handler, context} = yield* ServerFetch.makeWithContext(

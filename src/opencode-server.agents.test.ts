@@ -25,39 +25,66 @@ import {DomainSpecificAgents} from './modules/domain-specific-agents/main.ts'
 import {operatorPlugin} from './opencode-server.ts'
 
 describe('direct reviewer subagent model selection', () => {
-  test('explains an unavailable subscription and honors a launch model override', async () =>
-    EffectTest.runLive({
-      effect: Effect.gen(function* () {
-        const directory = yield* project()
-        const script = scripted()
-        const {opencode} = yield* serve({
-          directory,
-          environment: {OPERATOR_MODEL_SOURCE: 'subscription'},
-          model: GPT,
-          respond: script.respond,
-        })
-        const input = {
-          agent: 'architecture-reviewer',
-          description: 'Review the architecture',
-          prompt: 'Review the proposed change.',
-        }
-        const {outcomes} = yield* run({
-          directory,
-          opencode,
-          script,
-          calls: [
-            {tool: 'subagent', input},
-            {tool: 'subagent', input: {...input, model: GPT}},
-          ],
-        })
-        expect(reasons(outcomes)).toContain('claude-agent/opus#medium')
-        expect(reasons(outcomes)).toContain(
-          'OPERATOR_MODEL_SOURCE=subscription'
-        )
-        expect(reasons(outcomes)).toContain('opencode auth login claude-agent')
-        expect(verdicts(outcomes)).toEqual(['failed', 'ran'])
-      }),
-    }))
+  test.each([
+    {
+      missing: 'model',
+      claudeAgentVariant: undefined,
+      recovery: 'opencode auth login claude-agent',
+    },
+    {
+      missing: 'variant',
+      claudeAgentVariant: 'high',
+      recovery: 'available model and variant',
+    },
+  ])(
+    'explains an unavailable subscription $missing and honors a launch model override',
+    async ({claudeAgentVariant, recovery}) =>
+      EffectTest.runLive({
+        effect: Effect.gen(function* () {
+          const directory = yield* project()
+          const script = scripted()
+          const {opencode, requests} = yield* serve({
+            directory,
+            environment: {OPERATOR_MODEL_SOURCE: 'subscription'},
+            model: GPT,
+            claudeAgentVariant,
+            respond: script.respond,
+          })
+          const input = {
+            agent: 'architecture-reviewer',
+            description: 'Review the architecture',
+            prompt: 'Review the proposed change.',
+          }
+          const {outcomes} = yield* run({
+            directory,
+            opencode,
+            script,
+            calls: [
+              {tool: 'subagent', input},
+              {tool: 'subagent', input: {...input, model: GPT}},
+            ],
+          })
+          expect(reasons(outcomes)).toContain('claude-agent/opus#medium')
+          expect(reasons(outcomes)).toContain(
+            'OPERATOR_MODEL_SOURCE=subscription'
+          )
+          expect(reasons(outcomes)).toContain(recovery)
+          expect(verdicts(outcomes)).toEqual(['failed', 'ran'])
+          const seen = yield* requests.pipe(
+            Effect.repeat({
+              until: entries =>
+                entries.some(request => offers(request, 'architecture_report')),
+              schedule: Schedule.spaced('50 millis'),
+            }),
+            Effect.timeout('10 seconds'),
+            Effect.orDie
+          )
+          expect(
+            seen.find(request => offers(request, 'architecture_report'))?.model
+          ).toMatchObject({provider: 'openai', id: 'gpt-5.5'})
+        }),
+      })
+  )
 
   test.each([
     {source: 'service', model: {provider: 'openai', id: 'gpt-5.5'}},
@@ -79,7 +106,8 @@ describe('direct reviewer subagent model selection', () => {
             environment:
               source === 'service' ? {} : {OPERATOR_MODEL_SOURCE: source},
             model: GPT,
-            claudeAgent: source === 'subscription',
+            claudeAgentVariant:
+              source === 'subscription' ? 'medium' : undefined,
             respond: request => {
               const reviewer = reviewers.find(({report}) =>
                 offers(request, report)

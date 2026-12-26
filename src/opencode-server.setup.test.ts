@@ -57,14 +57,17 @@ test('the Plugin grants on completion and revokes when OpenCode deletes that ses
           },
           tool: {
             ...context.tool,
-            hook: async (name, callback) =>
-              context.tool.hook(name, async event => {
+            hook: async (name, callback) => {
+              if (name !== 'execute.after')
+                return context.tool.hook(name, callback)
+              return context.tool.hook(name, async event => {
                 if (event.tool === 'skill')
                   atCompletion.push(await check(event.sessionID))
                 await callback(event)
                 if (event.tool === 'skill')
                   atCompletion.push(await check(event.sessionID))
-              }),
+              })
+            },
           },
           event: {
             ...context.event,
