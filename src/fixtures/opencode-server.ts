@@ -33,6 +33,7 @@ export interface ServeInput {
   readonly options?: Record<string, unknown>
   readonly skills?: readonly string[]
   readonly model?: string
+  readonly claudeAgent?: boolean
   readonly standIns?: readonly string[]
   readonly layer?: Layer.Layer<never>
   readonly context?: (context: PluginContext) => PluginContext
@@ -104,6 +105,7 @@ export const serve = Effect.fn('OpencodeServerTest.serve')(function* (
     skills = [],
     standIns = [],
     model: modelID = 'anthropic/claude-opus-5-5#medium',
+    claudeAgent = false,
     layer = Layer.empty,
     context: contextOf = (context: PluginContext) => context,
     environment = ENVIRONMENT,
@@ -123,7 +125,7 @@ export const serve = Effect.fn('OpencodeServerTest.serve')(function* (
       cli === undefined ? Layer.empty : Layer.succeed(Workflow.Cli, cli)
     ),
   })
-  const model = yield* OpencodeTest.model({respond})
+  const model = yield* OpencodeTest.model({respond, claudeAgent})
   const config = yield* Files.tempFolder
   const opencode = yield* model.create({
     config: {

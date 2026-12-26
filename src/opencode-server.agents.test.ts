@@ -1,9 +1,16 @@
 import {PluginPromise} from '@opencode/core/plugin/promise'
 import {AbsolutePath, Agent, Location} from '@opencode/sdk/effect'
 import {describe, expect, test} from 'bun:test'
-import {ConfigProvider, Effect, Layer, Logger} from 'effect'
+import {ConfigProvider, Effect, Layer, Logger, Schedule} from 'effect'
 
-import {run, scripted, shell, verdicts} from './fixtures/opencode-calls.ts'
+import {
+  GPT,
+  reasons,
+  run,
+  scripted,
+  shell,
+  verdicts,
+} from './fixtures/opencode-calls.ts'
 import {
   offers,
   project,
@@ -16,6 +23,113 @@ import {Files} from './lib/files.ts'
 import {OpencodeTest} from './lib/opencode-test.ts'
 import {DomainSpecificAgents} from './modules/domain-specific-agents/main.ts'
 import {operatorPlugin} from './opencode-server.ts'
+
+describe('direct reviewer subagent model selection', () => {
+  test('explains an unavailable subscription and honors a launch model override', async () =>
+    EffectTest.runLive({
+      effect: Effect.gen(function* () {
+        const directory = yield* project()
+        const script = scripted()
+        const {opencode} = yield* serve({
+          directory,
+          environment: {OPERATOR_MODEL_SOURCE: 'subscription'},
+          model: GPT,
+          respond: script.respond,
+        })
+        const input = {
+          agent: 'architecture-reviewer',
+          description: 'Review the architecture',
+          prompt: 'Review the proposed change.',
+        }
+        const {outcomes} = yield* run({
+          directory,
+          opencode,
+          script,
+          calls: [
+            {tool: 'subagent', input},
+            {tool: 'subagent', input: {...input, model: GPT}},
+          ],
+        })
+        expect(reasons(outcomes)).toContain('claude-agent/opus#medium')
+        expect(reasons(outcomes)).toContain(
+          'OPERATOR_MODEL_SOURCE=subscription'
+        )
+        expect(reasons(outcomes)).toContain('opencode auth login claude-agent')
+        expect(verdicts(outcomes)).toEqual(['failed', 'ran'])
+      }),
+    }))
+
+  test.each([
+    {source: 'service', model: {provider: 'openai', id: 'gpt-5.5'}},
+    {source: 'api-key', model: {provider: 'anthropic', id: 'claude-opus-5-5'}},
+    {source: 'subscription', model: {provider: 'claude-agent', id: 'opus'}},
+  ])(
+    'launches both named reviewers with the $source Model Source',
+    async ({source, model}) =>
+      EffectTest.runLive({
+        effect: Effect.gen(function* () {
+          const directory = yield* project()
+          const script = scripted()
+          const reviewers = [
+            {agent: 'architecture-reviewer', report: 'architecture_report'},
+            {agent: 'correctness-reviewer', report: 'correctness_report'},
+          ]
+          const {opencode, requests} = yield* serve({
+            directory,
+            environment:
+              source === 'service' ? {} : {OPERATOR_MODEL_SOURCE: source},
+            model: GPT,
+            claudeAgent: source === 'subscription',
+            respond: request => {
+              const reviewer = reviewers.find(({report}) =>
+                offers(request, report)
+              )
+              return reviewer === undefined
+                ? script.respond(request)
+                : OpencodeTest.text(
+                    `Finished ${reviewer.agent}.`,
+                    reviewer.agent
+                  )
+            },
+          })
+          const {sessionID, outcomes} = yield* run({
+            directory,
+            opencode,
+            script,
+            calls: reviewers.map(({agent}) => ({
+              tool: 'subagent',
+              input: {
+                agent,
+                description: `Launch ${agent}`,
+                prompt: 'Review the change.',
+              },
+            })),
+          })
+          expect(verdicts(outcomes)).toEqual(['ran', 'ran'])
+          yield* opencode.sessions.context({sessionID}).pipe(
+            Effect.repeat({
+              until: messages =>
+                reviewers.every(({agent}) =>
+                  messages.some(
+                    message =>
+                      'text' in message &&
+                      message.text.includes(`Finished ${agent}.`)
+                  )
+                ),
+              schedule: Schedule.spaced('50 millis'),
+            }),
+            Effect.timeout('10 seconds'),
+            Effect.orDie
+          )
+          const seen = yield* requests
+          for (const {report} of reviewers)
+            expect(
+              seen.find(request => offers(request, report))?.model
+            ).toMatchObject(model)
+        }),
+      })
+  )
+})
 
 test('the direct ADR critic sends trusted guidance and omits project instruction updates', async () =>
   EffectTest.runLive({

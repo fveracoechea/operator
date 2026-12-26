@@ -81,6 +81,7 @@ in
 
 To upgrade, change the tag, run `nix flake update operator` and rebuild.
 The package also includes the agent files under `share/opencode/agents/`. The plugin registers them on its own.
+If OpenCode is already running, [restart its background service after upgrading the plugin](docs/opencode-setup.md#after-upgrading-the-plugin).
 
 ### JSR with Bun
 

@@ -1,8 +1,11 @@
-import type {JoinedAgent} from './modules/domain-specific-agents/main.ts'
+import type {
+  JoinedAgent,
+  ModelSource,
+} from './modules/domain-specific-agents/main.ts'
 import type {Plugin} from '@opencode/plugin'
 
 import {Model, Provider} from '@opencode/plugin'
-import {Config, Effect, Option} from 'effect'
+import {Config, Effect, Option, Schema} from 'effect'
 
 import {OpenCodeService} from './lib/opencode-service.ts'
 import {Adr} from './modules/adr/main.ts'
@@ -37,7 +40,7 @@ export const localAgents = Effect.fn('OpencodeServer.localAgents')(
         selected === 'service' ? 'api-key' : selected
       )
     )
-    return {registrations, inheritModel: selected === 'service'}
+    return {registrations, modelSource: selected}
   },
   Effect.provideService(DomainSpecificAgents.Profile, 'local')
 )
@@ -111,7 +114,52 @@ interface WorkflowScopeInput {
 }
 
 interface AgentsInput extends WorkflowScopeInput {
-  readonly inheritModel: boolean
+  readonly modelSource: ModelSource
+}
+
+interface PinnedSubagentModelsInput extends WorkflowScopeInput {
+  readonly modelSource: 'api-key' | 'subscription'
+}
+
+const isSubagentLaunch = Schema.is(
+  Schema.Struct({
+    agent: Schema.String,
+    description: Schema.String,
+    prompt: Schema.String,
+    model: Schema.optionalKey(Schema.String),
+    sessionID: Schema.optionalKey(Schema.String),
+  })
+)
+
+async function checkPinnedSubagentModel(input: PinnedSubagentModelsInput) {
+  const {context, registrations, modelSource} = input
+  const registered = new Set<string>(registrations.map(({agent}) => agent.id))
+  const connect =
+    modelSource === 'subscription'
+      ? 'Connect Claude Agent with `opencode auth login claude-agent`'
+      : 'Connect the pinned model’s provider with `/connect`'
+  await context.tool.hook('execute.before', async event => {
+    if (event.tool !== 'subagent') return
+    if (!isSubagentLaunch(event.input)) return
+    const {agent, model: override, sessionID} = event.input
+    if (!registered.has(agent)) return
+    if ((override ?? '') !== '' || (sessionID ?? '') !== '') return
+    const {data} = await context.agent.get({agentID: agent})
+    const model = data?.model
+    if (model === undefined || model === null) return
+    const {providerID, id, variant} = model
+    const {data: available} = await context.model.list({types: ['chat']})
+    if (
+      available.some(
+        entry => entry.providerID === providerID && entry.id === id
+      )
+    )
+      return
+    const variantSuffix = variant === undefined ? '' : `#${variant}`
+    throw new Error(
+      `Model unavailable for ${agent}: ${providerID}/${id}${variantSuffix} (OPERATOR_MODEL_SOURCE=${modelSource}). ${connect}, or unset OPERATOR_MODEL_SOURCE in the OpenCode service environment and restart the service to use its default model.`
+    )
+  })
 }
 
 async function registerWorkflowScope(input: WorkflowScopeInput) {
@@ -192,7 +240,8 @@ async function registerWorkflowScope(input: WorkflowScopeInput) {
  * which only its own agent's requests carry.
  */
 export async function registerAgents(input: AgentsInput) {
-  const {context, registrations, inheritModel} = input
+  const {context, registrations, modelSource} = input
+  const inheritModel = modelSource === 'service'
   let inherited = inheritModel ? await defaultModel(context) : undefined
   await context.agent.transform(editor => {
     for (const {agent, system, rules} of registrations) {
@@ -208,6 +257,8 @@ export async function registerAgents(input: AgentsInput) {
       })
     }
   })
+  if (modelSource !== 'service')
+    await checkPinnedSubagentModel({...input, modelSource})
   await context.tool.transform(editor => {
     for (const {agent} of registrations)
       editor.add({

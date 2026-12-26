@@ -55,6 +55,11 @@ For ADR authoring, invoke `domain-modeling` successfully and read the project's 
 The Plugin does not format.
 Formatting is OpenCode's own job, through the `formatter` config below.
 
+### After upgrading the plugin
+
+When upgrading Operator behind an existing OpenCode plugin shim, run `opencode service restart` after installing the new version, then reconnect your OpenCode client. For a standalone server, start a new server process.
+OpenCode 2.5.1 can keep using the old plugin module at the same shim path even after `/reload`. An older Operator plugin can therefore keep assigning `claude-agent/opus` to direct reviewers after the installed version has switched to the OpenCode default.
+
 ## 2. Turn on the formatter
 
 OpenCode formats a written file only when a config file sets `formatter`.
@@ -101,9 +106,9 @@ A formatter does not stop an agent from running `npx prettier` in the shell, so 
 ## Model selection
 
 The Operator agents you select in OpenCode use OpenCode's resolved default model and its existing provider connection.
-To select the model named in each agent file instead, start OpenCode with `OPERATOR_MODEL_SOURCE=api-key`.
+To select the model named in each agent file instead, set `OPERATOR_MODEL_SOURCE=api-key` in the OpenCode server's environment.
 
-To opt into the Claude subscription for direct agent use, start OpenCode with `OPERATOR_MODEL_SOURCE=subscription` and connect Claude Agent once:
+To opt into the Claude subscription for direct agent use, set `OPERATOR_MODEL_SOURCE=subscription` in the server's environment and connect Claude Agent once:
 
 ```sh
 claude auth login
@@ -111,6 +116,7 @@ opencode auth login claude-agent
 ```
 
 It needs Claude Code 2.1.248 or later.
+To return to OpenCode's default model, unset `OPERATOR_MODEL_SOURCE` in the server's environment and restart the service.
 
 Local `operator workflow` runs and OpenCode Workflow tools use the same running OpenCode service, its resolved default model, and its existing provider connection. Agent-backed Steps require a compatible Operator plugin loaded at the session location. Update Operator's CLI and plugin together. These sessions run with OpenCode's normal user and project configuration, so use the service on projects whose OpenCode configuration and plugins you trust.
 
