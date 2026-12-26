@@ -54,7 +54,7 @@ const runOn = Effect.fn('AgentHostClaudeAgentTest.runOn')(function* (
   const cwd = yield* repo()
   const model = yield* OpencodeTest.model({
     respond: script([OpencodeTest.toolCall('call-1', REPORT, VALID)]),
-    claudeAgent: input.listsModel ?? false,
+    claudeAgentVariant: input.listsModel === true ? 'medium' : undefined,
   })
   const {agents, skills} = yield* folders(REVIEWER)
   const hosts: OpenCode.Interface[] = []

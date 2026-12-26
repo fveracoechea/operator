@@ -9,7 +9,6 @@ import {Context, Effect, Layer, Schema} from 'effect'
 
 export interface ModelInput {
   readonly respond: TestLLM.Responder
-  readonly claudeAgent?: boolean
   readonly claudeAgentVariant?: string | undefined
 }
 
@@ -88,9 +87,7 @@ export const OpencodeTest = {
       create: (options: OpenCode.CreateOptions) =>
         withModels({
           options,
-          claudeAgentVariant:
-            input.claudeAgentVariant ??
-            (input.claudeAgent === true ? 'medium' : undefined),
+          claudeAgentVariant: input.claudeAgentVariant,
         }).pipe(
           Effect.flatMap(withFake =>
             // oxlint-disable-next-line typescript/no-deprecated -- replacing the model service is the SDK's own test seam, and only tests reach it

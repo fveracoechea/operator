@@ -41,11 +41,7 @@ export interface ServeInput {
   readonly projectConfig?: boolean
 }
 
-/**
- * The variables the Plugin reads in tests: the API key as the
- * Model Source, since the fake model stands in for the `anthropic` provider.
- */
-const ENVIRONMENT = {OPERATOR_MODEL_SOURCE: 'api-key'}
+const DEFAULT_TEST_ENVIRONMENT = {OPERATOR_MODEL_SOURCE: 'api-key'}
 
 /**
  * The input of a stand-in tool, a shape OpenCode's own `write` and `edit`
@@ -108,7 +104,7 @@ export const serve = Effect.fn('OpencodeServerTest.serve')(function* (
     claudeAgentVariant,
     layer = Layer.empty,
     context: contextOf = (context: PluginContext) => context,
-    environment = ENVIRONMENT,
+    environment = DEFAULT_TEST_ENVIRONMENT,
     projectConfig = false,
   } = input
   const logged: Logged[] = []
