@@ -3,9 +3,12 @@
 When the parts of a compound share state with phases, such as closed and open, or running and failed, that state is a state machine.
 This topic adds what a machine changes in a compound, so read [compound-components.md](compound-components.md) first.
 
-For tagged states and events, boundary validation and pure transitions, read the state-machine section of `deep-modules`, topic `effect.md`. Follow the project's `CODE_STYLE.md` for runner conventions.
+For tagged states and events, boundary validation and pure transitions, read the state-machine section of `deep-modules`, topic `effect.md`.
+Follow the project's `CODE_STYLE.md` for runner conventions.
 
-Use `useReducer` for state local to a component or provider. When React consumers need to share a machine and subscribe to slices of its snapshot, use TanStack Store scoped to the owning interaction or provider. See `tanstack-tools`, topic `store.md`, for the store variant.
+Use `useReducer` for state local to a component or provider.
+When React consumers need to share a machine and subscribe to slices of its snapshot, use TanStack Store scoped to the owning interaction or provider.
+See `tanstack-tools`, topic `store.md`, for the store variant.
 
 ## Run a state machine in the provider
 
@@ -15,12 +18,14 @@ The provider owns the machine. In this local reducer example, a find field in th
 - `actions` are named operations that send events.
 - `meta` holds refs, and never machine state.
 
-With a store, give context a read-only view of the stable store instance alongside `actions` and `meta`. A private hook uses `useSelector` to give each part the state it reads. The parts still call named actions.
+With a store, put the read-only store handle under the context's `state` field.
+A private hook uses `useSelector` to return the selected snapshot value to a part.
+The parts still call named actions.
+
+The search module's `machine.ts` defines the transition and the `Data.taggedEnum()` constructors used by the provider.
 
 ```tsx
-type SearchState =
-  | {status: 'closed'}
-  | {status: 'open'; query: string; current: number; count: number}
+import {SearchEvent, SearchState, searchTransition} from './machine'
 
 function DocumentSearchProvider({
   file,
@@ -29,7 +34,9 @@ function DocumentSearchProvider({
   file: DocumentFile
   children: ReactNode
 }) {
-  const [search, send] = useReducer(searchTransition, {status: 'closed'})
+  const [search, send] = useReducer(searchTransition, null, () =>
+    SearchState.Closed()
+  )
   const {data: textLayer} = useSuspenseQuery(textLayerOptions(file.id))
   const fieldRef = useRef<HTMLInputElement>(null)
 
@@ -38,11 +45,11 @@ function DocumentSearchProvider({
       value={{
         state: {...search, searchable: textLayer.hasText},
         actions: {
-          open: () => send({type: 'opened'}),
-          close: () => send({type: 'closed'}),
-          changeQuery: query => send({type: 'queryChanged', query}),
-          step: direction => send({type: 'stepped', direction}),
-          reportCount: count => send({type: 'counted', count}),
+          open: () => send(SearchEvent.Opened()),
+          close: () => send(SearchEvent.Closed()),
+          changeQuery: query => send(SearchEvent.QueryChanged({query})),
+          step: direction => send(SearchEvent.Stepped({direction})),
+          reportCount: count => send(SearchEvent.Counted({count})),
         },
         meta: {fieldRef},
       }}
@@ -69,28 +76,28 @@ A second provider can then fill the same context from another source, and no par
 
 ## Let the transition refuse an event, not the part
 
-The transition decides what each event does in each status.
-A part calls an action with no check that the status accepts it.
-A part reads the status only to choose what it renders, or which action it calls.
+The transition decides what each event does in each state.
+A part calls an action with no check that the current state accepts it.
+A part reads the tag only to choose what it renders, or which action it calls.
 
-## Give each value one home, and no `useState` beside the machine
+## Give each value one home
 
-A value that belongs to a machine state lives in that state.
+Keep machine-owned values in the snapshot.
 Query data and a mutation's pending and error state stay in Query.
 The provider passes them in `state` beside the machine state, as `searchable` above, and the machine holds no copy.
 [compound-components.md](compound-components.md) shows a mutation's pending state in `state`.
 
-## Narrow on `status`, then read only that state's fields
+## Narrow on `_tag`, then read only that state's fields
 
-Only the `open` branch reads `query`, `current` and `count`, because the closed state has no such fields.
+Only the `Open` branch reads `query`, `current` and `count`, because `Closed` has no such fields.
 
 ```tsx
 function SearchField() {
   const {state, actions, meta} = useDocumentSearch()
-  switch (state.status) {
-    case 'closed':
+  switch (state._tag) {
+    case 'Closed':
       return null
-    case 'open':
+    case 'Open':
       return (
         <>
           <Input
@@ -116,10 +123,10 @@ function SearchField() {
 /** The viewer's search: none while the field is closed. */
 function useViewerSearch() {
   const {state, actions} = useDocumentSearch()
-  switch (state.status) {
-    case 'closed':
+  switch (state._tag) {
+    case 'Closed':
       return undefined
-    case 'open':
+    case 'Open':
       return {
         query: state.query,
         current: state.current,
@@ -154,11 +161,14 @@ function DocumentViewer({file}: {file: DocumentFile}) {
 }
 ```
 
-A parent that runs the reducer re-renders the page on each state change. Move the reducer into the provider and keep `send` behind its actions.
+A parent that runs the reducer re-renders the page on each state change.
+Move the reducer into the provider and keep `send` behind its actions.
 
 ```tsx
 // Incorrect. The page runs the machine and passes send down.
-const [search, send] = useReducer(searchTransition, {status: 'closed'})
+const [search, send] = useReducer(searchTransition, null, () =>
+  SearchState.Closed()
+)
 return (
   <DocumentSearchProvider state={search} send={send}>
     {/* ... */}
@@ -175,7 +185,9 @@ Move the machine into the provider.
 ```tsx
 // Incorrect. The field runs the machine, so useViewerSearch cannot read the query.
 function SearchField() {
-  const [state, send] = useReducer(searchTransition, {status: 'closed'})
+  const [state, send] = useReducer(searchTransition, null, () =>
+    SearchState.Closed()
+  )
   // ...
 }
 ```

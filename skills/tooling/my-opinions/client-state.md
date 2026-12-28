@@ -19,8 +19,9 @@ Strength: opinion
 ## Keep transient interaction state local to the interaction
 
 Transient interaction state, such as a drag preview, stays local to the interaction that owns it.
+For the shared machine pattern, see `react-composition`, topic `state-machine.md`.
 Evidence: the diff puts a drag, hover or open-menu state into a global store, a shared context or the URL.
-Not a finding: an open dialog or panel that the user can link to, which the URL owns; or a provider or store scoped to the compound interaction that owns the state. For the shared machine pattern, see `react-composition`, topic `state-machine.md`.
+Not a finding: an open dialog or panel that the user can link to, which the URL owns; or a provider or store scoped to the compound interaction that owns the state.
 Strength: opinion
 
 ## Put identity in the query key, and fire each invalidation from one place

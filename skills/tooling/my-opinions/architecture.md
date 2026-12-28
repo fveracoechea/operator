@@ -51,7 +51,9 @@ Strength: opinion
 
 ## Write steps with strict transitions as a state machine
 
-Steps with several states and strict transitions are a state machine: tagged states and events, with one pure transition that matches states exhaustively. That puts the order in one place for both a UI reducer and a server workflow. See the state-machine section of [effect.md](../deep-modules/effect.md#step-a-lifecycle-with-an-exhaustive-nested-match-in-a-private-machinets) in `deep-modules`.
+Steps with several states and strict transitions are a state machine: tagged states and events, with one pure transition that matches states exhaustively.
+That puts the order in one place for both a UI reducer and a server workflow.
+See the state-machine section of [effect.md](../deep-modules/effect.md#step-a-lifecycle-with-an-exhaustive-nested-match-in-a-private-machinets) in `deep-modules`.
 Evidence: the diff encodes a lifecycle with strict transitions as independent flags, or spreads its transition policy across callers.
 Not a finding: two states that one boolean holds with no transition rule.
 Strength: opinion

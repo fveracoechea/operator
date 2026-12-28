@@ -367,16 +367,28 @@ The durable-state and per-request rules in [server-state.md](server-state.md) st
 A lifecycle with a closed set of states, where a transition depends on the state, is an explicit state machine.
 A pure computation needs none.
 
-**Choose the representation for each union independently.** Use `Data.TaggedEnum` with `Data.taggedEnum()` constructors for in-memory values created in code. Use `Schema.TaggedUnion({...})` for a union that needs serialization or runtime validation at a storage, wire or other external boundary. Decode unknown input at that boundary, for example with `Schema.decodeUnknownEffect`. A persisted snapshot can use Schema while events created in code use Data; two in-memory unions can both use Data. Give each variant only the fields it carries.
+**Choose the representation for each union independently.**
+Use `Data.TaggedEnum` with `Data.taggedEnum()` constructors for in-memory values created in code.
+Use `Schema.TaggedUnion({...})` for a union that needs serialization or runtime validation at a storage, wire or other external boundary.
+Decode unknown input at that boundary, for example with `Schema.decodeUnknownEffect`.
+A persisted snapshot can use Schema while events created in code use Data; two in-memory unions can both use Data.
+Give each variant only the fields it carries.
 
-**Put transition policy in one pure function.** Match the state exhaustively with `Match.valueTags`, then match the event within that state. Explicit state handlers make adding or removing a state a type error until the transition accounts for it. Schema validates the input's shape; the transition decides whether a well-formed event applies now, such as whether a completion belongs to the current request.
+**Put transition policy in one pure function.**
+Match the state exhaustively with `Match.valueTags`, then match the event within that state.
+Explicit state handlers make adding or removing a state a type error until the transition accounts for it.
+Schema validates the input's shape; the transition decides whether a well-formed event applies now, such as whether a completion belongs to the current request.
 
 - A UI `transition(state, event)` returns the next snapshot or the same snapshot for an ignored event.
-- A server `decide({state, event, facts})` can return the next state and descriptions of its effects, or refuse with a typed `InvalidTransition`. An `Effect.fn` gathers the facts, calls `decide` and executes the effects. Keep I/O and cancellation in the runner.
+- A server `decide({state, event, facts})` can return the next state and descriptions of its effects, or refuse with a typed `InvalidTransition`.
+  An `Effect.fn` gathers the facts, calls `decide` and executes the effects.
+  Keep I/O and cancellation in the runner.
 - A loop that steps the machine is a plain `while` in `Effect.gen`, because Effect 4 removed `Effect.iterate` and `Effect.loop`.
 
-The module that owns the lifecycle owns its machine. For a service, tests reach it through that service.
-Operator's ADR-0013, “The agent review lifecycle is an explicit state machine,” records the server case whose state comes from GitHub. For React ownership, see the `react-composition` skill, topic `state-machine.md`.
+The module that owns the lifecycle owns its machine.
+For a service, tests reach it through that service.
+Operator's ADR-0013, “The agent review lifecycle is an explicit state machine,” records the server case whose state comes from GitHub.
+For React ownership, see the `react-composition` skill, topic `state-machine.md`.
 
 ## Name a service class and a plain object in one entry `XService` and `X`
 

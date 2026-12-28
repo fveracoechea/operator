@@ -11,7 +11,7 @@ A line that must name one, such as a demo of an npm-only package, carries `runne
 
 - **[react-best-practices](./react-best-practices/SKILL.md)** - Use when writing or changing client side React: an effect, derived state, a wasted re-render, a lazy chunk, or a data waterfall.
 - **[react-composition](./react-composition/SKILL.md)** - Use when the API of a React component needs a shape: boolean props that multiply, a renderX prop, or parts that share state.
-- **[tanstack-tools](./tanstack-tools/SKILL.md)** - Use when writing or changing code that uses a TanStack library: router, search params, loader, a query or mutation, form, a chart, or a server function.
+- **[tanstack-tools](./tanstack-tools/SKILL.md)** - Use when writing or changing code that uses a TanStack library: router, search params, loader, a query or mutation, store, form, a chart, or a server function.
 
 ## Install notes
 
