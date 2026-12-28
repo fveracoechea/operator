@@ -235,7 +235,14 @@ const next = Effect.fn('CodeReview.next')(function* (machine: NextInput) {
       const mutating =
         run === undefined
           ? Effect.succeed({})
-          : review.mutationShardSteps({head, run}).pipe(
+          : Review.reviewedCode({
+              cwd,
+              snapshot: opened.snapshot,
+              headWorktree: opened.worktrees.head.path,
+            }).pipe(
+              Effect.flatMap(root =>
+                review.mutationShardSteps({head, run, root})
+              ),
               Effect.flatMap(shards => review.mutationStep({run, shards})),
               Effect.map(mutation => ({mutation}))
             )

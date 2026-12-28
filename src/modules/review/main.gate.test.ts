@@ -8,6 +8,7 @@ import {EffectTest} from '../../lib/effect-test.ts'
 import {Files} from '../../lib/files.ts'
 import {AgentHost} from '../agent-host/main.ts'
 import {CommentSicko} from '../comment-sicko/main.ts'
+import {DomainSpecificAgents} from '../domain-specific-agents/main.ts'
 import {Git, Sha} from '../git/main.ts'
 import {GitHub} from '../github/main.ts'
 import {MutationTesting} from '../mutation-testing/main.ts'
@@ -288,4 +289,39 @@ describe('Review.gate on a pull request', () => {
       }),
     })
   })
+})
+
+describe('Review.reviewedCode', () => {
+  test.each([
+    {
+      profile: 'local',
+      snapshot: pullRequest,
+      root: '/tmp/head',
+      why: 'the head worktree for a pull request outside CI',
+    },
+    {
+      profile: 'ci',
+      snapshot: pullRequest,
+      root: '/repo',
+      why: 'the checkout for a pull request in CI',
+    },
+    {
+      profile: 'local',
+      snapshot: workingTree,
+      root: '/repo',
+      why: 'the checkout for a working tree',
+    },
+  ] as const)('is $why', async ({profile, snapshot, root}) =>
+    EffectTest.run({
+      layer,
+      effect: Effect.gen(function* () {
+        const code = yield* Review.reviewedCode({
+          cwd: '/repo',
+          snapshot,
+          headWorktree: '/tmp/head',
+        }).pipe(Effect.provideService(DomainSpecificAgents.Profile, profile))
+        expect(code).toBe(root)
+      }),
+    })
+  )
 })

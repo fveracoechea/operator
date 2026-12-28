@@ -7,13 +7,15 @@ import type {PostReviewInput} from '../modules/github/main.ts'
 import type {ReviewEvent} from '../modules/review/main.ts'
 
 import {describe, expect, test} from 'bun:test'
-import {Effect, Schema} from 'effect'
+import {Effect, Layer, Schema} from 'effect'
 
 import {layerWith, pulled} from '../fixtures/code-review.ts'
 import {EffectTest} from '../lib/effect-test.ts'
+import {Files} from '../lib/files.ts'
 import {GitTest} from '../lib/git-test.ts'
 import {DomainSpecificAgents} from '../modules/domain-specific-agents/main.ts'
 import {Sha} from '../modules/git/main.ts'
+import {MutationTesting} from '../modules/mutation-testing/main.ts'
 import {Workflow} from '../modules/workflow/main.ts'
 import {CodeReview} from './code-review.ts'
 
@@ -272,5 +274,87 @@ describe('CodeReview --post', () => {
     })
     expect(decoded._tag).toBe('Failure')
     expect(String(decoded)).toContain('--post')
+  })
+})
+
+/**
+ * Pull request 7 adds `b.tsx` with mutation testing on, and `main` moves past
+ * its base with `c.ts`, so the developer's checkout holds code it does not.
+ */
+const mutated = GitTest.clone([
+  'mkdir -p .github',
+  `printf '%s' '{"gate": {"commands": ["true"]}, "mutation-testing": true, "mutation-install": "true"}' > .github/agent-review.json`,
+  "printf 'export const a = 1\\n' > a.ts",
+  'git add -A',
+  'git commit -q -m init',
+  'git switch -q -c feature',
+  "printf 'export const B = () => null\\n' > b.tsx",
+  'git add -A',
+  'git commit -q -m feature',
+  'git update-ref refs/pull/7/head HEAD',
+  'git switch -q main',
+  "printf 'export const c = 1\\n' > c.ts",
+  'git add -A',
+  'git commit -q -m later',
+])
+
+interface Mutated {
+  readonly root: string
+  readonly hasHead: boolean
+}
+
+/** Mutation testing that keeps where each shard ran, and finds nothing. */
+function mutationAt(roots: Mutated[]) {
+  return Layer.mock(MutationTesting, {
+    run: ({root}) =>
+      Effect.gen(function* () {
+        const hasHead = yield* Files.exists(`${root}/b.tsx`)
+        roots.push({root, hasHead})
+        return {
+          dealt: 0,
+          survivors: [],
+          untested: [],
+          notTested: [],
+          failures: [],
+          detected: 0,
+          timings: {},
+          breakAt: 100,
+        }
+      }),
+    readTimings: () => Effect.succeed({}),
+    writeTimings: () => Effect.void,
+  })
+}
+
+describe('CodeReview mutation testing on a pull request', () => {
+  test('runs on the head worktree with the local Profile, not the checkout on main', async () => {
+    const roots: Mutated[] = []
+    await EffectTest.runLive({
+      layer: layerWith({calls: [], posted: [], testing: mutationAt(roots)}),
+      effect: Effect.gen(function* () {
+        const cwd = yield* mutated
+        yield* reviewPull({cwd, profile: 'local'})
+        expect(roots).toHaveLength(1)
+        expect(roots[0]?.root).not.toBe(cwd)
+        expect(roots[0]?.hasHead).toBe(true)
+      }),
+    })
+  })
+
+  test('runs on the checkout with the ci Profile, which CI checks out at the head', async () => {
+    const roots: Mutated[] = []
+    await EffectTest.runLive({
+      layer: layerWith({
+        calls: [],
+        posted: [],
+        checks: {_tag: 'Passed', checks: []},
+        testing: mutationAt(roots),
+      }),
+      effect: Effect.gen(function* () {
+        const cwd = yield* mutated
+        yield* reviewPull({cwd, profile: 'ci'})
+        expect(roots.map(({root}) => root)).toEqual([cwd])
+      }),
+    })
   })
 })

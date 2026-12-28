@@ -17,6 +17,12 @@ export interface GateInput {
   readonly headWorktree: string
 }
 
+export interface ReviewedCodeInput {
+  readonly cwd: string
+  readonly snapshot: Snapshot
+  readonly headWorktree: string
+}
+
 interface CommandsInput {
   readonly cwd: string
   readonly settings: Settings
@@ -108,6 +114,21 @@ export const runGate = Effect.fn('Review.gate')(function* (input: GateInput) {
         : runCommands({cwd: headWorktree, settings}),
     Paths: () => Effect.die(new Error('A Paths target has no gate')),
   })
+})
+
+/**
+ * The checkout that holds the reviewed code with the gate's install, which
+ * outside CI is the head worktree for a pull request, since the developer's
+ * checkout can sit on any branch.
+ */
+export const reviewedCode = Effect.fn('Review.reviewedCode')(function* (
+  input: ReviewedCodeInput
+) {
+  const {cwd, snapshot, headWorktree} = input
+  const profile = yield* DomainSpecificAgents.Profile
+  return snapshot._tag === 'PullRequest' && profile !== 'ci'
+    ? headWorktree
+    : cwd
 })
 
 /** Why a gate that failed, or whose checks did not pass, stops the run. */

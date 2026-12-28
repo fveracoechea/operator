@@ -68,7 +68,7 @@ import {APPROVAL_AUTHORS} from './approval.ts'
 import {applyDecision} from './approve.ts'
 import {draftMarkdown} from './conclude.ts'
 import {withFingerprints} from './fingerprints.ts'
-import {gateStop, stopReason} from './gate.ts'
+import {gateStop, reviewedCode, stopReason} from './gate.ts'
 import {holdRound, LAST_ATTEMPT, NO_RECORD} from './hold.ts'
 import {
   decide,
@@ -228,6 +228,7 @@ export class Review extends Context.Service<Review, ReviewShape>()(
   static readonly applyDecision = applyDecision
   static readonly stopReason = stopReason
   static readonly gateStop = gateStop
+  static readonly reviewedCode = reviewedCode
   static readonly roundStop = roundStop
   static readonly Approval = Approval
   static readonly GateTimeout = GateTimeout
@@ -274,7 +275,7 @@ export type {
   ThreadKeyInput,
 } from './machine.ts'
 export type {AnchoredFinding, Fingerprinted} from './fingerprints.ts'
-export type {GateInput} from './gate.ts'
+export type {GateInput, ReviewedCodeInput} from './gate.ts'
 export type {PlanInput} from './plan.ts'
 export type {PublishInput} from './publish.ts'
 export type {ReadPullStateInput} from './pull-state.ts'

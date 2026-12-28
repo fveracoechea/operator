@@ -5,7 +5,9 @@ import type {StepsInput} from './steps.ts'
 
 import {Effect, Function} from 'effect'
 
+import {Subprocess} from '../../lib/subprocess.ts'
 import {Workflow} from '../workflow/main.ts'
+import {MutationIncomplete} from './errors.ts'
 import {mutationRun} from './mutation.ts'
 import {Mutation, MutationShard, MutationTimings} from './schemas.ts'
 
@@ -30,6 +32,7 @@ export interface MutationRunStepInput {
 export interface MutationShardsStepInput {
   readonly head: Sha
   readonly run: MutationRun
+  readonly root: string
 }
 
 /** The shards the `mutation` Step merges, whose timings the next run deals by. */
@@ -37,6 +40,27 @@ export interface MutationStepInput {
   readonly run: MutationRun
   readonly shards: readonly MutationShard[]
 }
+
+interface InstallInput {
+  readonly root: string
+  readonly command: string
+}
+
+/** Installs into a head worktree, since a replayed gate leaves a new one bare. */
+const install = Effect.fn('Review.mutationInstall')(function* (
+  input: InstallInput
+) {
+  const {root, command} = input
+  const {exitCode} = yield* Subprocess.run({
+    cmd: ['bash', '-c', command],
+    cwd: root,
+  })
+  if (exitCode !== 0)
+    return yield* new MutationIncomplete({
+      reason: `mutation-install exited ${exitCode}`,
+    })
+  return undefined
+})
 
 export function mutationSteps(input: StepsInput) {
   const {review} = input
@@ -63,7 +87,7 @@ export function mutationSteps(input: StepsInput) {
   const mutationShards = Effect.fn('Review.mutationShardSteps')(function* (
     stepInput: MutationShardsStepInput
   ) {
-    const {head, run} = stepInput
+    const {head, run, root} = stepInput
     const workflow = yield* Workflow
     const cwd = yield* Workflow.Directory
     const {index: own, count} = yield* Workflow.Shard
@@ -76,7 +100,14 @@ export function mutationSteps(input: StepsInput) {
             success: MutationShard,
             version: 1,
           },
-          review.mutateShard({cwd, ...run, shard: {index, count}})
+          Effect.gen(function* () {
+            if (root !== cwd) yield* install({root, command: run.install})
+            return yield* review.mutateShard({
+              cwd: root,
+              ...run,
+              shard: {index, count},
+            })
+          })
         )
         .pipe(
           index === own

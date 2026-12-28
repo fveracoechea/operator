@@ -207,6 +207,7 @@ The review gets a "Mutation testing" row with the survivor count, and the surviv
 A shard that fails or times out does not complete, and the Round does not approve.
 A unit with no test beside it, or whose tests run none, is listed and does not block.
 The shards install your dependencies with `mutation-install`, `bun install --frozen-lockfile` by default.
+A local `--pr` review runs the shards in the pull request's head worktree and installs there with `mutation-install` too, so a rerun after an interrupted run has its dependencies.
 
 ## Profiles
 

@@ -43,10 +43,17 @@ export interface MutationRunInput {
 /** The minutes a run may take when `mutation-time-limit` is unset, as in CI. */
 const TIME_LIMIT = 20
 
+/** The install when `mutation-install` is unset, as in CI. */
+const INSTALL = 'bun install --frozen-lockfile'
+
 /** What mutation testing runs on, with the project's time limit. */
 export function mutationRun(input: MutationRunInput): MutationRun {
   const {settings, ...run} = input
-  return {...run, timeLimit: settings['mutation-time-limit'] ?? TIME_LIMIT}
+  return {
+    ...run,
+    timeLimit: settings['mutation-time-limit'] ?? TIME_LIMIT,
+    install: settings['mutation-install'] ?? INSTALL,
+  }
 }
 
 export interface MergeMutationInput {

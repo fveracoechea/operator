@@ -33,6 +33,7 @@ export const MutationRun = Schema.Struct({
   since: Sha,
   base: Sha,
   timeLimit: PositiveInt,
+  install: Schema.String,
   timings: MutationTimings,
 })
 export type MutationRun = typeof MutationRun.Type

@@ -68,6 +68,7 @@ export interface LayerInput extends HostInput {
   readonly posted: PostReviewInput[]
   readonly viewer?: string
   readonly checks?: Checks
+  readonly testing?: Layer.Layer<MutationTesting>
 }
 
 /**
@@ -124,7 +125,11 @@ export function layerWith(input: LayerInput) {
     Review.layerNoDeps.pipe(
       Layer.provideMerge(ReviewTarget.layerNoDeps),
       Layer.provideMerge(CommentSicko.layerNoDeps),
-      Layer.provide([host(input), github, MutationTesting.layerTest({})])
+      Layer.provide([
+        host(input),
+        github,
+        input.testing ?? MutationTesting.layerTest({}),
+      ])
     ),
     DomainSpecificAgents.layer({
       agents: [CommentSicko.agent, ...Review.agents],
