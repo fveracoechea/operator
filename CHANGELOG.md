@@ -1,5 +1,14 @@
 # @fveracoechea/operator
 
+## 7.0.1
+
+### Patch Changes
+
+- efce026: `code-review --pr` reads the pull request over REST instead of GraphQL, so it runs where only GitHub's REST API is open, such as a Claude Code cloud session.
+  It asks who the viewer is only when it posts an approval or a change request as the developer, so CI's Actions and App tokens, which cannot read `GET user`, are never asked.
+- 37a4263: `code-review --pr` outside CI runs mutation testing on the pull request's head worktree, not on the developer's checkout, so it no longer mutates and reports code that `main` gained after the pull request's base. Each shard installs into that worktree with `mutation-install` first, so a rerun after an interrupted run still has its dependencies.
+- ff1b134: Mutation testing no longer hangs on a machine with no IPv6, such as a Claude Code cloud session: Stryker's logging server now listens on 127.0.0.1 instead of `::`.
+
 ## 7.0.0
 
 ### Major Changes
