@@ -34,7 +34,6 @@ function layerWith(checks?: Checks) {
               author: 'ana',
               headSha: HEAD,
               baseBranch: 'main',
-              viewerDidAuthor: false,
             },
             ...(checks === undefined ? {} : {checks}),
           },

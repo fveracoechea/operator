@@ -137,7 +137,6 @@ describe('GitHub.layerTest conversation comments', () => {
               author: 'ana',
               headSha: HEAD,
               baseBranch: 'main',
-              viewerDidAuthor: false,
             },
             issueComments: [{id: 9, author: 'ana', bot: false, body: 'First'}],
           },

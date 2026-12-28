@@ -93,19 +93,12 @@ export const PULL_HEAD = '0123456789abcdef0123456789abcdef01234567'
 
 function pullRequest(head: string) {
   return {
-    data: {
-      repository: {
-        pullRequest: {
-          number: 42,
-          title: 'A change',
-          url: 'https://github.com/o/r/pull/42',
-          headRefOid: head,
-          baseRefName: 'main',
-          viewerDidAuthor: false,
-          author: {login: 'ana'},
-        },
-      },
-    },
+    number: 42,
+    title: 'A change',
+    html_url: 'https://github.com/o/r/pull/42',
+    head: {sha: head},
+    base: {ref: 'main'},
+    user: {login: 'ana'},
   }
 }
 
@@ -121,7 +114,7 @@ export function conversationGh(
   const {calls, gh} = fakeGh(input =>
     Effect.gen(function* () {
       const [, ...rest] = input.args
-      if (rest[0] === 'graphql')
+      if (rest[0] === 'repos/{owner}/{repo}/pulls/42')
         return {body: pullRequest(head)} satisfies Answer
       if (rest[0] !== '--method') return {body: [comments]} satisfies Answer
       const [, method = '', path = ''] = rest

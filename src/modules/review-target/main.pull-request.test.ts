@@ -53,7 +53,6 @@ const pullLayer = ReviewTarget.layerNoDeps.pipe(
             author: 'ana',
             headSha: Sha.make('f'.repeat(40)),
             baseBranch: 'main',
-            viewerDidAuthor: false,
           },
         },
       ],

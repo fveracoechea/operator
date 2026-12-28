@@ -8,23 +8,16 @@ import {GitHub} from './main.ts'
 const {layer} = GitHub
 
 const PULL = {
-  data: {
-    repository: {
-      pullRequest: {
-        number: 7,
-        title: 'Add sum',
-        url: 'https://github.com/o/r/pull/7',
-        headRefOid: HEAD,
-        baseRefName: 'main',
-        viewerDidAuthor: false,
-        author: {login: 'ana'},
-      },
-    },
-  },
+  number: 7,
+  title: 'Add sum',
+  html_url: 'https://github.com/o/r/pull/7',
+  head: {sha: HEAD},
+  base: {ref: 'main'},
+  user: {login: 'ana'},
 }
 
 describe('GitHub.pullRequest', () => {
-  test('asks GraphQL for the pull request of the current repo, and decodes its facts', async () =>
+  test('asks REST for the pull request of the current repo once, never for the viewer, and decodes its facts', async () =>
     EffectTest.run({
       layer,
       effect: Effect.gen(function* () {
@@ -40,15 +33,10 @@ describe('GitHub.pullRequest', () => {
           author: 'ana',
           headSha: HEAD,
           baseBranch: 'main',
-          viewerDidAuthor: false,
         })
-        expect(fake.calls).toHaveLength(1)
-        const [call] = fake.calls
-        expect(call?.cwd).toBe('/repo')
-        expect(call?.args.slice(0, 2)).toEqual(['api', 'graphql'])
-        expect(call?.args).toContain('owner={owner}')
-        expect(call?.args).toContain('repo={repo}')
-        expect(call?.args).toContain('number=7')
+        expect(fake.calls.map(({cwd, args}) => ({cwd, args}))).toEqual([
+          {cwd: '/repo', args: ['api', 'repos/{owner}/{repo}/pulls/7']},
+        ])
       }),
     }))
 
@@ -56,9 +44,7 @@ describe('GitHub.pullRequest', () => {
     EffectTest.run({
       layer,
       effect: Effect.gen(function* () {
-        const ghost = structuredClone(PULL)
-        Object.assign(ghost.data.repository.pullRequest, {author: null})
-        const fake = fakeGh([{body: ghost}])
+        const fake = fakeGh([{body: {...PULL, user: null}}])
         const github = yield* GitHub
         const pull = yield* github
           .pullRequest({cwd: '/repo', number: 7})
@@ -67,16 +53,15 @@ describe('GitHub.pullRequest', () => {
       }),
     }))
 
-  test('fails with not-found when GraphQL cannot resolve the number', async () =>
+  test('fails with not-found when the number names no pull request', async () =>
     EffectTest.run({
       layer,
       effect: Effect.gen(function* () {
         const fake = fakeGh([
           {
             exitCode: 1,
-            body: {data: {repository: {pullRequest: null}}},
-            stderr:
-              'GraphQL: Could not resolve to a PullRequest with the number of 99. (repository.pullRequest)\n',
+            body: {message: 'Not Found'},
+            stderr: 'gh: Not Found (HTTP 404)\n',
           },
         ])
         const github = yield* GitHub
@@ -87,7 +72,7 @@ describe('GitHub.pullRequest', () => {
           _tag: 'GitHub.GitHubError',
           reason: 'not-found',
         })
-        expect(error.message).toContain('Could not resolve')
+        expect(error.message).toContain('Not Found')
       }),
     }))
 
@@ -95,12 +80,30 @@ describe('GitHub.pullRequest', () => {
     EffectTest.run({
       layer,
       effect: Effect.gen(function* () {
-        const fake = fakeGh([{body: {data: {repository: {}}}}])
+        const fake = fakeGh([{body: {number: 7}}])
         const github = yield* GitHub
         const error = yield* github
           .pullRequest({cwd: '/repo', number: 7})
           .pipe(Effect.provideService(GitHub.Gh, fake.gh), Effect.flip)
         expect(error.reason).toBe('invalid-response')
+      }),
+    }))
+})
+
+describe('GitHub.viewer', () => {
+  test('asks REST for the login gh posts as', async () =>
+    EffectTest.run({
+      layer,
+      effect: Effect.gen(function* () {
+        const fake = fakeGh([{body: {login: 'bo'}}])
+        const github = yield* GitHub
+        const login = yield* github
+          .viewer({cwd: '/repo'})
+          .pipe(Effect.provideService(GitHub.Gh, fake.gh))
+        expect(login).toBe('bo')
+        expect(fake.calls.map(({cwd, args}) => ({cwd, args}))).toEqual([
+          {cwd: '/repo', args: ['api', 'user']},
+        ])
       }),
     }))
 })

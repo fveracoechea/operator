@@ -62,7 +62,10 @@ export const publishReview = Effect.fn('Review.publish')(function* (
   const pull = yield* github.pullRequest({cwd, number})
   if (pull.headSha !== commit)
     return yield* new HeadMoved({number, reviewed: commit, head: pull.headSha})
-  const ownPullRequest = pull.viewerDidAuthor && approved.event !== 'COMMENT'
+  const ownPullRequest =
+    approved.event !== 'COMMENT' &&
+    pull.author !== GitHub.GHOST &&
+    pull.author === (yield* github.viewer({cwd}))
   const event = ownPullRequest ? 'COMMENT' : approved.event
   const text = ownPullRequest ? withOwnNote(approved.body) : approved.body
   const comments = approved.comments.map(({path, line, startLine, body}) => ({

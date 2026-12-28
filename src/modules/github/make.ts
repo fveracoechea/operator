@@ -11,7 +11,7 @@ import {
   issueComments,
 } from './comments.ts'
 import {conversation} from './conversation.ts'
-import {graphql, rest} from './gh.ts'
+import {rest} from './gh.ts'
 import {ReviewEvent} from './schemas.ts'
 import {
   addLabels,
@@ -29,38 +29,33 @@ export interface PullRequestInput {
   readonly number: number
 }
 
+/**
+ * Asks `GET user`, which needs a user token, since GitHub answers 403 to the
+ * Actions and App tokens CI uses.
+ */
+export interface ViewerInput {
+  readonly cwd: string
+}
+
 export interface PostReviewInput {
   readonly cwd: string
   readonly number: number
   readonly review: NewReview
 }
 
-const PULL_REQUEST = `query($owner: String!, $repo: String!, $number: Int!) {
-  repository(owner: $owner, name: $repo) {
-    pullRequest(number: $number) {
-      number title url headRefOid baseRefName viewerDidAuthor
-      author { login }
-    }
-  }
-}`
-
 const Login = Schema.NullOr(Schema.Struct({login: Schema.String}))
 
+/** The part of `GET /repos/{owner}/{repo}/pulls/{number}` a review reads. */
 const PullRequestData = Schema.Struct({
-  data: Schema.Struct({
-    repository: Schema.Struct({
-      pullRequest: Schema.Struct({
-        number: Schema.Int,
-        title: Schema.String,
-        url: Schema.String,
-        headRefOid: Sha,
-        baseRefName: Schema.String,
-        viewerDidAuthor: Schema.Boolean,
-        author: Login,
-      }),
-    }),
-  }),
+  number: Schema.Int,
+  title: Schema.String,
+  html_url: Schema.String,
+  head: Schema.Struct({sha: Sha}),
+  base: Schema.Struct({ref: Schema.String}),
+  user: Login,
 })
+
+const Viewer = Schema.Struct({login: Schema.String})
 
 const Side = Schema.Literal('RIGHT')
 
@@ -85,8 +80,8 @@ const CreateReview = Schema.fromJsonString(
 
 const CreatedReview = Schema.Struct({id: Schema.Int, html_url: Schema.String})
 
-/** The login GitHub shows for a deleted account. */
-const GHOST = 'ghost'
+/** The login GitHub shows for a deleted account, which no viewer ever is. */
+export const GHOST = 'ghost'
 
 /** A comment on the new side of the diff, as a range when it spans lines. */
 function wireComment(comment: InlineComment) {
@@ -107,23 +102,24 @@ export const make = Effect.sync(() => {
     input: PullRequestInput
   ) {
     const {cwd, number} = input
-    const {data} = yield* graphql({
+    const pull = yield* rest({
       cwd,
-      name: 'pullRequest',
-      query: PULL_REQUEST,
-      variables: {owner: '{owner}', repo: '{repo}', number},
+      path: `repos/{owner}/{repo}/pulls/${number}`,
       schema: PullRequestData,
     })
-    const pull = data.repository.pullRequest
     return {
       number: pull.number,
       title: pull.title,
-      url: pull.url,
-      author: pull.author?.login ?? GHOST,
-      headSha: pull.headRefOid,
-      baseBranch: pull.baseRefName,
-      viewerDidAuthor: pull.viewerDidAuthor,
+      url: pull.html_url,
+      author: pull.user?.login ?? GHOST,
+      headSha: pull.head.sha,
+      baseBranch: pull.base.ref,
     }
+  })
+
+  const viewer = Effect.fn('GitHub.viewer')(function* (input: ViewerInput) {
+    const {login} = yield* rest({cwd: input.cwd, path: 'user', schema: Viewer})
+    return login
   })
 
   const postReview = Effect.fn('GitHub.postReview')(function* (
@@ -148,6 +144,7 @@ export const make = Effect.sync(() => {
 
   return {
     pullRequest,
+    viewer,
     waitForChecks,
     postReview,
     conversation,

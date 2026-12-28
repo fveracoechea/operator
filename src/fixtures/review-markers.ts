@@ -81,6 +81,5 @@ export function pullRequest(author = AUTHOR): PullRequest {
     author,
     headSha: Sha.make('f'.repeat(40)),
     baseBranch: 'main',
-    viewerDidAuthor: false,
   }
 }

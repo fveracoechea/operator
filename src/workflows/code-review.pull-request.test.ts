@@ -245,7 +245,7 @@ describe('CodeReview --post', () => {
     const calls: RunInput<ReportSchema>[] = []
     const posted: PostReviewInput[] = []
     await EffectTest.runLive({
-      layer: layerWith({calls, posted, viewerDidAuthor: true}),
+      layer: layerWith({calls, posted, viewer: 'ana'}),
       effect: Effect.gen(function* () {
         const cwd = yield* pulled
         const run = yield* reviewPull({cwd, post: true})

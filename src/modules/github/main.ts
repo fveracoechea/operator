@@ -7,7 +7,7 @@ import type {
 import type {ConversationInput} from './conversation.ts'
 import type {GitHubError} from './errors.ts'
 import type {TestPullRequests} from './make-test.ts'
-import type {PostReviewInput, PullRequestInput} from './make.ts'
+import type {PostReviewInput, PullRequestInput, ViewerInput} from './make.ts'
 import type {
   Checks,
   Conversation,
@@ -30,7 +30,7 @@ import type {Effect} from 'effect'
 import {Context, Layer} from 'effect'
 
 import {makeTest} from './make-test.ts'
-import {make} from './make.ts'
+import {GHOST, make} from './make.ts'
 import {
   branchAuthors,
   branchHead,
@@ -50,6 +50,7 @@ export interface GitHubShape {
   readonly pullRequest: (
     input: PullRequestInput
   ) => Effect.Effect<PullRequest, GitHubError>
+  readonly viewer: (input: ViewerInput) => Effect.Effect<string, GitHubError>
   readonly waitForChecks: (
     input: WaitForChecksInput
   ) => Effect.Effect<Checks, GitHubError>
@@ -101,6 +102,7 @@ export class GitHub extends Context.Service<GitHub, GitHubShape>()(
   static readonly layerTest = (pulls: TestPullRequests) =>
     Layer.effect(this, makeTest(pulls))
   static readonly Gh = Gh
+  static readonly GHOST = GHOST
   static readonly SEARCH_PAGE = SEARCH_PAGE
   static readonly searchPulls = searchPulls
   static readonly branchHead = branchHead
@@ -124,7 +126,7 @@ export type {
 export type {ConversationInput} from './conversation.ts'
 export {GitHubError} from './errors.ts'
 export type {TestPullRequest, TestPullRequests, TestWrite} from './make-test.ts'
-export type {PostReviewInput, PullRequestInput} from './make.ts'
+export type {PostReviewInput, PullRequestInput, ViewerInput} from './make.ts'
 export type {
   BranchAuthorsInput,
   BranchFileInput,

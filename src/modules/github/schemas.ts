@@ -24,7 +24,6 @@ export const PullRequest = Schema.Struct({
   author: Schema.String,
   headSha: Sha,
   baseBranch: Schema.String,
-  viewerDidAuthor: Schema.Boolean,
 })
 export type PullRequest = typeof PullRequest.Type
 

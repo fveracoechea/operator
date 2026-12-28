@@ -15,7 +15,14 @@ import {FindingId, HeadMoved, Review} from './main.ts'
 
 const HEAD = Sha.make('c0ffee5'.padEnd(40, '0'))
 
-function layerWith(viewerDidAuthor: boolean, posted: PostReviewInput[]) {
+interface LayerInput {
+  readonly viewer: string
+  readonly posted: PostReviewInput[]
+  readonly author?: string
+}
+
+function layerWith(input: LayerInput) {
+  const {viewer, posted, author = 'ana'} = input
   return Review.layerNoDeps.pipe(
     Layer.provide([
       Layer.mock(AgentHost, {}),
@@ -30,13 +37,13 @@ function layerWith(viewerDidAuthor: boolean, posted: PostReviewInput[]) {
               number: 7,
               title: 'Feature',
               url: 'https://github.com/o/r/pull/7',
-              author: 'ana',
+              author,
               headSha: HEAD,
               baseBranch: 'main',
-              viewerDidAuthor,
             },
           },
         ],
+        viewer,
         posted,
       }),
     ])
@@ -64,7 +71,7 @@ describe('Review.publish', () => {
   test('posts one review on the reviewed commit with its inline comments, as the developer', async () => {
     const posted: PostReviewInput[] = []
     return EffectTest.run({
-      layer: layerWith(false, posted),
+      layer: layerWith({viewer: 'bo', posted}),
       effect: Effect.gen(function* () {
         const review = yield* Review
         const published = yield* review.publish({
@@ -107,7 +114,7 @@ describe('Review.publish', () => {
     const posted: PostReviewInput[] = []
     const reviewed = Sha.make('a'.repeat(40))
     return EffectTest.run({
-      layer: layerWith(false, posted),
+      layer: layerWith({viewer: 'bo', posted}),
       effect: Effect.gen(function* () {
         const review = yield* Review
         const error = yield* review
@@ -132,7 +139,7 @@ describe('Review.publish', () => {
     async event => {
       const posted: PostReviewInput[] = []
       return EffectTest.run({
-        layer: layerWith(true, posted),
+        layer: layerWith({viewer: 'ana', posted}),
         effect: Effect.gen(function* () {
           const review = yield* Review
           const published = yield* review.publish({
@@ -158,7 +165,7 @@ describe('Review.publish', () => {
   test("posts a comment on the developer's own pull request as it is", async () => {
     const posted: PostReviewInput[] = []
     return EffectTest.run({
-      layer: layerWith(true, posted),
+      layer: layerWith({viewer: 'ana', posted}),
       effect: Effect.gen(function* () {
         const review = yield* Review
         const published = yield* review.publish({
@@ -168,6 +175,24 @@ describe('Review.publish', () => {
           approved: {...APPROVED, event: 'COMMENT'},
         })
         expect(posted[0]?.review.body).toBe(APPROVED.body)
+        expect(published.ownPullRequest).toBe(false)
+      }),
+    })
+  })
+
+  test('never takes a deleted author for the developer', async () => {
+    const posted: PostReviewInput[] = []
+    return EffectTest.run({
+      layer: layerWith({viewer: 'ghost', posted, author: 'ghost'}),
+      effect: Effect.gen(function* () {
+        const review = yield* Review
+        const published = yield* review.publish({
+          cwd: '/repo',
+          number: 7,
+          commit: HEAD,
+          approved: APPROVED,
+        })
+        expect(posted[0]?.review.event).toBe('APPROVE')
         expect(published.ownPullRequest).toBe(false)
       }),
     })

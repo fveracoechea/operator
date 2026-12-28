@@ -66,7 +66,7 @@ function host(input: HostInput) {
 
 export interface LayerInput extends HostInput {
   readonly posted: PostReviewInput[]
-  readonly viewerDidAuthor?: boolean
+  readonly viewer?: string
   readonly checks?: Checks
 }
 
@@ -76,7 +76,7 @@ export interface LayerInput extends HostInput {
  * any commit.
  */
 function githubWith(input: LayerInput) {
-  const {posted, viewerDidAuthor = false, checks} = input
+  const {posted, viewer, checks} = input
   const fake = GitHub.layerTest({
     pulls: [
       {
@@ -87,11 +87,11 @@ function githubWith(input: LayerInput) {
           author: 'ana',
           headSha: Sha.make('f'.repeat(40)),
           baseBranch: 'main',
-          viewerDidAuthor,
         },
       },
     ],
     posted,
+    ...(viewer === undefined ? {} : {viewer}),
   })
   return Layer.effect(
     GitHub,

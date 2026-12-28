@@ -28,6 +28,7 @@ import type {
 import {Effect, Ref} from 'effect'
 
 import {GitHubError} from './errors.ts'
+import {GHOST} from './make.ts'
 
 /**
  * A pull request the fake knows, with what the wait for its checks decides and
@@ -86,8 +87,8 @@ function known(input: KnownInput) {
     ? Effect.fail(
         new GitHubError({
           reason: 'not-found',
-          request: `api graphql (pullRequest ${number})`,
-          detail: `Could not resolve to a PullRequest with the number of ${number}.`,
+          request: `api GET repos/{owner}/{repo}/pulls/${number}`,
+          detail: 'Not Found (HTTP 404)',
         })
       )
     : Effect.succeed(found)
@@ -208,7 +209,8 @@ export function makeTest(input: TestPullRequests) {
       request: PostReviewInput
     ) {
       const {pull} = yield* known({pulls, number: request.number})
-      if (pull.viewerDidAuthor && request.review.event !== 'COMMENT')
+      const own = pull.author !== GHOST && pull.author === viewer
+      if (own && request.review.event !== 'COMMENT')
         return yield* new GitHubError({
           reason: 'unprocessable',
           request: `api POST pulls/${request.number}/reviews`,
@@ -265,6 +267,7 @@ export function makeTest(input: TestPullRequests) {
     return {
       pullRequest: request =>
         Effect.map(known({pulls, number: request.number}), ({pull}) => pull),
+      viewer: () => Effect.succeed(viewer),
       waitForChecks: wait =>
         Effect.succeed(
           pulls.find(({pull}) => pull.headSha === wait.sha)?.checks ?? {

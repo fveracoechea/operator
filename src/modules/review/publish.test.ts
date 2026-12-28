@@ -21,7 +21,8 @@ const REJECTED = new GitHubError({
 /** A GitHub that takes a review only when `accepts` says so. */
 function layerWith(
   posted: PostReviewInput[],
-  accepts: (input: PostReviewInput) => boolean
+  accepts: (input: PostReviewInput) => boolean,
+  viewer: Effect.Effect<string> = Effect.succeed('bo')
 ) {
   return Layer.mock(GitHub, {
     pullRequest: () =>
@@ -32,8 +33,8 @@ function layerWith(
         author: 'ana',
         headSha: HEAD,
         baseBranch: 'main',
-        viewerDidAuthor: false,
       }),
+    viewer: () => viewer,
     postReview: input => {
       if (!accepts(input)) return Effect.fail(REJECTED)
       posted.push(input)
@@ -124,6 +125,29 @@ describe('Review.publish on a rejected inline comment', () => {
         }).pipe(Effect.flip)
         expect(error).toEqual(REJECTED)
         expect(posted).toEqual([])
+      }),
+    })
+  })
+})
+
+describe('Review.publish of a comment', () => {
+  test('never asks GitHub for the viewer, whose token may not allow it', async () => {
+    const posted: PostReviewInput[] = []
+    return EffectTest.run({
+      layer: layerWith(
+        posted,
+        () => true,
+        Effect.die(new Error('GET user asked'))
+      ),
+      effect: Effect.gen(function* () {
+        const published = yield* publishReview({
+          cwd: '/repo',
+          number: 7,
+          commit: HEAD,
+          approved: {...APPROVED, event: 'COMMENT'},
+        })
+        expect(published.event).toBe('COMMENT')
+        expect(posted).toHaveLength(1)
       }),
     })
   })

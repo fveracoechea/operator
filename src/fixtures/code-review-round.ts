@@ -107,7 +107,6 @@ function github(input: RoundLayerInput) {
           author,
           headSha: Sha.make('f'.repeat(40)),
           baseBranch: 'main',
-          viewerDidAuthor: false,
         },
         ...(conversation === undefined ? {} : {conversation}),
       },
