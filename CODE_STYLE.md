@@ -7,6 +7,8 @@ Use the skill or reference for your task.
 - Naming code with domain terms, mapping external models, or modeling domain behavior: `/deep-modules`, topic `domain-driven-design.md`.
 - Placing code, creating a module or a sub-module, or checking an import: `/deep-modules`.
 - Writing an Effect service, its `make`, Layers, errors or settings: `/deep-modules`, topic `effect.md`.
+- Modeling states, events and transitions: `/deep-modules`, state-machine section of `effect.md`.
+- Sharing a state machine in React: `/react-composition`, topic `state-machine.md`.
 - Designing a function's parameters or a module's interface: `/deep-modules`, topic `interface-design.md`.
 - Using a Bun API, built-in check, test runner or script: the Bun docs below.
 - Choosing a module's test seam, real or fake collaborators, or a test adapter: `/deep-modules`, topic `module-tests.md`.

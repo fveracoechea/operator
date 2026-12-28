@@ -1,6 +1,6 @@
 ---
 name: tanstack-tools
-description: 'Use when writing or changing code that uses a TanStack library: router, search params, loader, a query or mutation, form, a chart, or a server function.'
+description: 'Use when writing or changing code that uses a TanStack library: router, search params, loader, a query or mutation, store, form, a chart, or a server function.'
 ---
 
 # TanStack tools
@@ -19,13 +19,13 @@ The feature's own files import a group through its relative path, such as `./que
 A capability, such as the HTTP client for a backend, exposes none of these groups.
 The `deep-modules` skill, topic `sub-modules.md`, owns the group files, their folders and the interface object.
 
-**Every read goes through `@tanstack/react-query`, and a loader warms it with `queryClient.query()` or `queryClient.infiniteQuery()`.**
+**Every server data read goes through `@tanstack/react-query`, and a loader warms it with `queryClient.query()` or `queryClient.infiniteQuery()`.**
 Both arrived in `@tanstack/react-query` 5.102.
 `fetchQuery`, `prefetchQuery`, `ensureQueryData` and their three infinite twins go in the next major; below 5.102 keep the name the project already uses.
 
 ## Load the package's own skills first
 
-Each TanStack package ships its own skills, versioned with it, and `@tanstack/intent` lists them.
+TanStack packages that ship skills version them with the package, and `@tanstack/intent` lists them.
 They cover the API; this skill covers the team's conventions.
 Load one for a substantial change, and skip it for a rename or a fix inside a pattern the project already repeats.
 
@@ -54,6 +54,10 @@ Only a package that ships a `skills/` directory is found, so add a package to th
 
 - **Transforming query data with `select`**: [query-select.md](query-select.md).
 - **Writing or changing a mutation**: [query-mutations.md](query-mutations.md).
+
+### Store (`@tanstack/react-store`)
+
+- **Sharing a machine snapshot with React subscribers**: [store.md](store.md).
 
 ### Form (`@tanstack/react-form`)
 

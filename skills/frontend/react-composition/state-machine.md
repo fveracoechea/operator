@@ -3,20 +3,19 @@
 When the parts of a compound share state with phases, such as closed and open, or running and failed, that state is a state machine.
 This topic adds what a machine changes in a compound, so read [compound-components.md](compound-components.md) first.
 
-The general machine rules are when state is a machine, and how to write its states, its events and its transition function.
-They are in the repo's code style document, `CODE_STYLE.md` in most repos, because each repo has its own machine runner.
-This topic does not repeat them.
+For tagged states and events, boundary validation and pure transitions, read the state-machine section of `deep-modules`, topic `effect.md`. Follow the project's `CODE_STYLE.md` for runner conventions.
 
-The examples are a document search: a find field in the page bar, and a viewer that counts the matches.
+Use `useReducer` for state local to a component or provider. When React consumers need to share a machine and subscribe to slices of its snapshot, use TanStack Store scoped to the owning interaction or provider. See `tanstack-tools`, topic `store.md`, for the store variant.
 
 ## Run a state machine in the provider
 
-The provider is the only place that runs the machine.
-The context is the machine's interface to the parts:
+The provider owns the machine. In this local reducer example, a find field in the page bar and a viewer share search state through context:
 
 - `state` is the machine's state union, plus the values that the provider reads from Query.
 - `actions` are named operations that send events.
 - `meta` holds refs, and never machine state.
+
+With a store, give context a read-only view of the stable store instance alongside `actions` and `meta`. A private hook uses `useSelector` to give each part the state it reads. The parts still call named actions.
 
 ```tsx
 type SearchState =
@@ -30,7 +29,6 @@ function DocumentSearchProvider({
   file: DocumentFile
   children: ReactNode
 }) {
-  // Run the machine with the repo's machine runner. useReducer stands in for it here.
   const [search, send] = useReducer(searchTransition, {status: 'closed'})
   const {data: textLayer} = useSuspenseQuery(textLayerOptions(file.id))
   const fieldRef = useRef<HTMLInputElement>(null)
@@ -156,9 +154,7 @@ function DocumentViewer({file}: {file: DocumentFile}) {
 }
 ```
 
-A parent above the provider that runs the machine is a misplaced machine.
-It renders the whole page on each event, and gives `send` to the parts.
-Move the machine into the provider.
+A parent that runs the reducer re-renders the page on each state change. Move the reducer into the provider and keep `send` behind its actions.
 
 ```tsx
 // Incorrect. The page runs the machine and passes send down.
