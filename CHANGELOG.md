@@ -1,5 +1,11 @@
 # @fveracoechea/operator
 
+## 6.0.6
+
+### Patch Changes
+
+- aca12ba: Document how to model state-machine unions at their boundaries, keep transitions pure, and share a scoped machine snapshot with React consumers using TanStack Store.
+
 ## 6.0.5
 
 ### Patch Changes
