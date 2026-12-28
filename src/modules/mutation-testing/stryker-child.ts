@@ -4,6 +4,7 @@ import type {Stryker} from '@stryker-mutator/core'
 import {Schema} from 'effect'
 import {relative} from 'node:path'
 
+import {listenOnLoopback} from './loopback.ts'
 import {ChildRunJson} from './schemas.ts'
 
 /** The ignorer of Effect span and service names, which is always on. */
@@ -51,6 +52,7 @@ function failed(error: unknown): StrykerOutcome {
  * reads `process.cwd()` and logs to stdout, and writes the outcome to a file.
  */
 async function main(run: ChildRun): Promise<StrykerOutcome> {
+  listenOnLoopback()
   const {Stryker: Runner} = await import('@stryker-mutator/core')
   try {
     const results = await new Runner(options(run)).runMutationTest()
