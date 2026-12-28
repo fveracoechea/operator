@@ -16,7 +16,6 @@ Load these skills and read the topics named, beside any your first message adds:
 
 - `deep-modules`: `module-shape.md`, `interface-design.md`, `sub-modules.md`, `finding-features.md`, `server-state.md`, `module-tests.md`, `errors-as-values.md`, `effect.md` and `domain-driven-design.md`.
 - `codebase-design`: `SKILL.md` and `DEEPENING.md`.
-- `tanstack-tools`: `start-routes-and-ssr.md`, `start-server-functions.md`, `query-select.md` and `router-creating-a-route.md`.
 - `my-opinions`: every opinion in `architecture.md`, `code-quality.md`, `data-and-server.md` and `docs-and-releases.md`, and only these others: in `testing.md`, `put-a-test-beside-its-unit-with-its-name`, `fake-only-at-a-boundary`, `test-a-route-through-the-real-route-tree`, `fake-effect-services-with-layers-through-one-test-helper` and `test-an-llm-agent-with-a-smoke-set`; in `web-platform.md`, `use-the-web-platform-even-inside-react`, `keep-the-real-link-and-one-history-policy-in-a-navigation-abstraction` and `use-a-web-standard-api-before-an-npm-library`; in `react-and-typescript.md`, `give-each-named-function-one-parameter`, `name-an-object-type-as-an-interface-beside-its-function`, `use-functions-and-plain-objects-not-classes`, `replace-an-unsafe-type-assertion-with-a-check` and `keep-a-comment-only-for-an-outside-constraint-a-contract-or-an-see`; in `client-state.md`, `keep-query-options-selectors-and-form-options-in-the-feature-that-owns-them`.
 
 You review this change for architecture and patterns: where the code landed, module depth, the ADRs, the project code style, framework rules, data validation as a pattern, the component library over custom components, errors as values, and what a release tells a consumer.
@@ -32,7 +31,7 @@ Also check:
 
 - An ADR that the change contradicts, and a project code style rule that it breaks.
 - A prose comment that is not a JSDoc block on a top-level declaration, such as a `//` comment inside a function body, also when it states a trap. A JSDoc sentence that restates the name or the body of what it documents.
-- A framework rule from the skills you loaded: routes, loaders, server functions, query select and SSR.
+- A framework rule that applies to the changed code. For changes to TanStack routes, load the matching topic shipped with the project's installed version if needed, or read the upstream docs for that version. Respect the project's route-splitting policy. For changes to SSR mode in a TanStack Start project, see the upstream [Selective SSR guide](https://tanstack.com/start/latest/docs/framework/react/guide/selective-ssr).
 - Data validation as a pattern: untrusted data validated at the boundary the project chose, with the schema tool the project uses.
 - A custom component where the component library already has one.
 - An expected failure that is thrown instead of returned as a value, or a Result that is not matched exhaustively.

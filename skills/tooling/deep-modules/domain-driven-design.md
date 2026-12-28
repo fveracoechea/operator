@@ -36,7 +36,7 @@ Contexts meet only through package exports, which the workspace manager already 
 | Anti-Corruption Layer   | a capability that decodes the foreign model once                 | the same                                        | always                                                                    |
 | Repository              | the module's own service, named for the collection (`Invoices`)  | the same                                        | a module owns persistence in a real store                                 |
 | Aggregate               | a Schema class plus a pure `decide` in the module's `machine.ts` | a zod schema plus `decide`                      | one write must keep an invariant across several records                   |
-| Domain Event            | the reader owns the rule, as a query's `meta.staleOn` does       | the same                                        | a second module reacts to a fact the writer must not know about           |
+| Domain Event            | the reader owns its reaction to the event                        | the same                                        | a second module reacts to a fact the writer must not know about           |
 | Layer folders           | never                                                            | never                                           | never: no `domain/`, `application/`, `infrastructure/` or `repositories/` |
 
 The "With Effect" column follows [effect.md](effect.md), and the "Without Effect" column follows the rest of this skill.

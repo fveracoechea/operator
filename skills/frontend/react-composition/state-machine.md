@@ -7,8 +7,8 @@ For tagged states and events, boundary validation and pure transitions, read the
 Follow the project's `CODE_STYLE.md` for runner conventions.
 
 Use `useReducer` for state local to a component or provider.
-When React consumers need to share a machine and subscribe to slices of its snapshot, use TanStack Store scoped to the owning interaction or provider.
-See `tanstack-tools`, topic `store.md`, for the store variant.
+When React consumers need to subscribe to slices of a shared snapshot, use the project's store library.
+If the provider owns the store, initialize it lazily and without I/O so it keeps one instance for the lifetime of the mount.
 
 ## Run a state machine in the provider
 
@@ -19,7 +19,7 @@ The provider owns the machine. In this local reducer example, a find field in th
 - `meta` holds refs, and never machine state.
 
 With a store, put the read-only store handle under the context's `state` field.
-A private hook uses `useSelector` to return the selected snapshot value to a part.
+A private hook subscribes to the slice of the snapshot that a part renders.
 The parts still call named actions.
 
 The search module's `machine.ts` defines the transition and the `Data.taggedEnum()` constructors used by the provider.

@@ -153,9 +153,9 @@ describe('the linked skills', () => {
     const findings = await check({
       files: {
         'CODE_STYLE.md': '# Code style\n',
-        '.claude/skills/tanstack-tools/SKILL.md': SKILL,
+        '.claude/skills/react-composition/SKILL.md': SKILL,
         '.claude/skills/not-from-operator/SKILL.md': SKILL,
-        'docs/code-style/a.md': 'Load `/tanstack-tools`.\n',
+        'docs/code-style/a.md': 'Load `/react-composition`.\n',
       },
     })
     expect(findings).toEqual([
@@ -163,7 +163,7 @@ describe('the linked skills', () => {
         file: 'CODE_STYLE.md',
         rule: 'skill-linked',
         message:
-          'The operator skill `tanstack-tools` is installed, and the router does not name it. Link it as `/tanstack-tools` where an agent needs it, or add it to `operator.codeStyle.ignore`.',
+          'The operator skill `react-composition` is installed, and the router does not name it. Link it as `/react-composition` where an agent needs it, or add it to `operator.codeStyle.ignore`.',
       },
     ])
   })
@@ -172,9 +172,9 @@ describe('the linked skills', () => {
     expect(
       await check({
         files: {
-          'package.json': settingsJson('{"ignore": ["tanstack-tools"]}'),
+          'package.json': settingsJson('{"ignore": ["react-composition"]}'),
           'CODE_STYLE.md': '# Code style\n',
-          '.claude/skills/tanstack-tools/SKILL.md': SKILL,
+          '.claude/skills/react-composition/SKILL.md': SKILL,
         },
       })
     ).toEqual([])

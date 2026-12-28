@@ -84,7 +84,7 @@ describe('the TanStack Query rules', () => {
       "`queryClient.query({...options, staleTime: 'static'})`"
     )
     expect(messages.join('\n')).toContain(
-      '`queryClient.infiniteQuery(options)`, not awaited'
+      '`queryClient.infiniteQuery(options)`, without awaiting it, and handle rejection'
     )
   })
 
@@ -95,14 +95,12 @@ describe('the TanStack Query rules', () => {
   test('each message ends with its pointer', () => {
     expect(
       messagesFor(diagnostics, 'src/inline-arrow.ts', SELECT).at(0)
-    ).toEndWith('See the `tanstack-tools` skill, topic `query-select.md`.')
+    ).toEndWith('See the `deep-modules` skill, topic `sub-modules.md`.')
     expect(
       messagesFor(diagnostics, 'src/use-query.tsx', SUSPEND).at(0)
     ).toEndWith('See the `react-best-practices` skill, topic `loading.md`.')
     expect(
       messagesFor(diagnostics, 'src/deprecated.ts', METHODS).at(0)
-    ).toEndWith(
-      'See the `tanstack-tools` skill, topic `start-routes-and-ssr.md`.'
-    )
+    ).toEndWith('Check the installed Query types for the replacement.')
   })
 })

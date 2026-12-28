@@ -50,8 +50,7 @@
         "add-screenshots",
         "operator-init",
         "react-best-practices",
-        "react-composition",
-        "tanstack-tools"
+        "react-composition"
       ]
     }
   },

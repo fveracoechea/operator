@@ -61,5 +61,4 @@ The entry files differ, and [module-shape.md](module-shape.md) lists the set for
 - **Bounding an Effect retry, scoping interrupted work, or synchronizing a concurrent Effect test**: [effect-retries.md](effect-retries.md).
 - **Naming a module from the glossary, drawing a bounded context, or choosing a Repository, Aggregate or Domain Event**: [domain-driven-design.md](domain-driven-design.md).
 
-A TanStack Start server function inside a module, with its `$` name, its validator and its envelope, is in the `tanstack-tools` skill, topic `start-server-functions.md`.
 To prove that a finished test catches a break, use `unit-testing`, topic `writing-tests.md`.

@@ -56,7 +56,7 @@ This applies to a full-stack app, where one module holds code for both sides.
 - `main.ts` holds the isomorphic or browser interface object, such as `{UI, queryOptions}`.
 - `main.server.ts` holds the server interface that other modules' server code calls. It is named `Server<Noun>`, such as `ServerChat`, so it never shares a name with the object in `main.ts`.
 - A server half that only the module's own server functions call stays private behind `$functions.ts`, with no `main.server.ts`.
-- There is no `main.client.ts`. TanStack Start renders every component in the route tree on the server, even under `ssr: 'data-only'`, so module code that imports a `.client.ts` entry also runs in the server graph, where import protection rejects it.
+- There is no `main.client.ts` module entry. In TanStack Start, keep browser-only imports out of the server graph. A route's `ssr` mode controls rendering and does not replace import protection.
 
 Splitting the two halves into two modules would sort one feature by environment, and this skill sorts code by feature and capability.
 

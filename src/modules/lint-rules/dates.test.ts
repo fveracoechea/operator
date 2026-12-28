@@ -63,7 +63,7 @@ describe('operator/no-time-zone', () => {
 
   test('the message ends with its pointer', () => {
     expect(messagesFor(diagnostics, 'src/intl.ts', RULE).at(0)).toEndWith(
-      'See the `tanstack-tools` skill, topic `start-routes-and-ssr.md`.'
+      'See `web-platform.md` in the `my-opinions` skill.'
     )
   })
 })

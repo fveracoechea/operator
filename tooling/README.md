@@ -90,7 +90,6 @@ Sync must not be the only path to it: the failures it prevents are created by au
 
 The runner check behind `bun run lint:skills`.
 A skill ships to projects on Bun and to projects on npm, so a command that names one runner breaks on the other.
-The verify script of nuke-comments and the tanstack-tools skill both shipped with `npx`.
 A skill detects the runner from the lockfile instead, and this check fails the tree on a bare runner command in a file a consumer receives.
 
 Adding a name to `RUNNER_SUBJECT_SKILLS` is a review decision.

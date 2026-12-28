@@ -39,7 +39,7 @@ A child's entry belongs to its parent, so a caller outside the parent never impo
 
 ## Start each options or selectors group as a file, and make it a folder on its second file
 
-A feature's `selectors`, `queryOptions`, `mutationOptions` and `formOptions` groups start as `selectors.ts`, `query-options.ts` and `form-options.ts`.
+A feature's `selectors`, `queryOptions`, `mutationOptions` and `formOptions` groups start as `selectors.ts`, `query-options.ts` (for reads and writes) and `form-options.ts`.
 A group becomes `selectors/main.ts`, `query-options/main.ts` or `form-options/main.ts` when it gains a second file, and every import changes to `./selectors/main` with the move.
 Lint accepts exactly those two paths for each group, so a group in any other folder is reported.
 
@@ -115,41 +115,16 @@ A selector with no parameter that returns a function hides nothing, and `operato
 It also reports an exported function in `selectors.ts` or a `selectors/` folder that is `async`, or that declares a `Promise` return type, or that returns such a function.
 A selector belongs to the feature whose data it reads, and one over two features' data lives in the feature that already depends on the other.
 Keep these rules independent of UI and storage.
-For Query's `select` integration, use the `tanstack-tools` skill, topic `query-select.md`.
 
 ## Keep query and mutation options in one owning group
 
 `query-options.ts` exports both `queryOptions` and `mutationOptions`.
 Expose them separately on the parent's object while keeping their implementation in the same group.
 That group owns the query keys, the cache policy, and which of the feature's reads each mutation invalidates.
-Every `mutationOptions` entry carries a `mutationKey`.
 Callers use `useQuery(Movie.queryOptions.findOne({id}))` and `useMutation(Movie.mutationOptions.publish({id}))`, and never assemble invalidation keys.
+In a TanStack Start feature, the query options call the feature's server functions so the UI stays independent of the transport.
 `operator/query-options-owner` reports a module entry whose interface object takes `queryOptions` or `mutationOptions` from anywhere but its own `query-options.ts` or `query-options/main.ts`, an inline object too.
 
-For builder and callback details, use the `tanstack-tools` skill, topic `query-mutations.md`.
-
-## Let the read that goes stale name another feature's write in `meta.staleOn`
-
-Inside a feature, a mutation's own `onSuccess` invalidates its reads.
-Across features, the read declares the writes that make it stale, so imports point from reader to writer and no module cycle forms:
-
-```ts
-// advanced-search/query-options.ts
-import {Artifacts} from '@/modules/artifacts/main'
-
-export const queryOptions = {
-  recent() {
-    return tanstackQueryOptions({
-      queryKey: ['advanced-search', 'recent'],
-      queryFn: $recent,
-      meta: {staleOn: [Artifacts.mutationOptions.remove().mutationKey]},
-    })
-  },
-}
-```
-
-One `MutationCache` `onSuccess`, set up where the query client is built, invalidates every cached query whose `staleOn` matches the mutation that succeeded.
-The reader names the write through the writer's member, never a key prefix, so the writer stays the one owner of its key shape.
 A key scope that no feature owns, such as a tenant or a session, may live in `src/lib`, and a key that one feature's reads start with never does.
 
 ## Keep form options to defaults and validators, and pair the submit in the form

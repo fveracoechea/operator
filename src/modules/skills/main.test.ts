@@ -305,7 +305,8 @@ describe("operator's own skills", () => {
         const synced = yield* skills.synced
         expect(Skills.syncedCategories).toEqual(['tooling', 'frontend'])
         expect(synced).toContain('deep-modules')
-        expect(synced).toContain('tanstack-tools')
+        expect(synced).toContain('react-composition')
+        expect(synced).not.toContain('tanstack-tools')
         expect(synced).not.toContain('tdd')
         expect(synced).toEqual(synced.toSorted())
       }),

@@ -8,7 +8,6 @@ The two remaining statements are about the work one render does, and the shape i
 
 A component renders when a value it subscribes to changes.
 So subscribe to the value you read, and not to the object that holds it.
-For a shared state machine, see `tanstack-tools`, topic `store.md`, for a TanStack Store `useSelector` example.
 For a reducer local to a component or provider, see `react-composition`, topic `state-machine.md`.
 
 Incorrect.

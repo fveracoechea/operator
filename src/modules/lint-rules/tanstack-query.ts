@@ -11,10 +11,13 @@ const REPLACEMENT = new Map([
     'ensureInfiniteQueryData',
     "`queryClient.infiniteQuery({...options, staleTime: 'static'})`",
   ],
-  ['prefetchQuery', '`queryClient.query(options)`, not awaited'],
+  [
+    'prefetchQuery',
+    '`queryClient.query(options)`, without awaiting it, and handle rejection',
+  ],
   [
     'prefetchInfiniteQuery',
-    '`queryClient.infiniteQuery(options)`, not awaited',
+    '`queryClient.infiniteQuery(options)`, without awaiting it, and handle rejection',
   ],
 ])
 
@@ -24,7 +27,7 @@ export const namedSelect: Rule = {
     docs: {description: 'Give `select` a named selector.'},
     messages: {
       inline:
-        'Give `select` a named, tested selector in place of an inline function. An inline `select` is a new function on each render, and a projection with no name is one nobody can reuse or test. See the `tanstack-tools` skill, topic `query-select.md`.',
+        'Give `select` a named, tested selector in place of an inline function. An inline `select` is a new function on each render, and a projection with no name is one nobody can reuse or test. See the `deep-modules` skill, topic `sub-modules.md`.',
     },
     schema: [],
   },
@@ -71,7 +74,7 @@ export const queryClientMethods: Rule = {
     docs: {description: 'Call the non-deprecated `QueryClient` methods.'},
     messages: {
       deprecated:
-        '`{{method}}` is deprecated since TanStack Query 5.102. Call {{replacement}}. See the `tanstack-tools` skill, topic `start-routes-and-ssr.md`.',
+        '`{{method}}` is deprecated. Call {{replacement}}. Check the installed Query types for the replacement.',
     },
     schema: [],
   },

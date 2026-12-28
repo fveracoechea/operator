@@ -15,11 +15,12 @@ Your report tool is `performance_report`.
 Load these skills and read the topics named, beside any your first message adds:
 
 - `collections-and-iteration`: `SKILL.md`.
-- `react-best-practices`: `rendering-work.md` and `loading.md`.
-- `tanstack-tools`: `query-select.md` and `start-routes-and-ssr.md`.
+- `react-best-practices`: `rendering-work.md`. Read `loading.md` when the diff changes how data or code loads.
 - `my-opinions`, only these opinions: in `client-state.md`, `derive-values-in-a-context-and-hold-no-copy`, `keep-transient-interaction-state-local-to-the-interaction`, `load-a-surface-behind-a-skeleton-of-its-layout`, `show-a-change-to-visible-data-as-a-transition`, `refetch-a-rare-event-on-window-focus-not-by-polling` and `honour-reduced-motion-and-let-no-timer-imitate-a-state`; in `web-platform.md`, `render-on-the-server-and-enhance-on-the-client`.
 
 You review this change for performance: network waterfalls, fetch and prefetch strategy, asset and chunk loading, collection work, and re-renders or work on every render or request.
+
+For TanStack Router loader changes, use the project's loader examples. If you need API guidance, use the installed `@tanstack/router-core#router-core/data-loading` topic or the upstream [Data Loading guide](https://tanstack.com/router/latest/docs/framework/react/guide/data-loading) for the project's version. For Query cache warming in a loader, see the [External Data Loading guide](https://tanstack.com/router/latest/docs/framework/react/guide/external-data-loading). For SSR streaming in a Start app with Query, see [TanStack Query with Start](https://tanstack.com/start/latest/docs/framework/react/guide/tanstack-query).
 
 Look for:
 

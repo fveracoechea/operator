@@ -59,7 +59,7 @@ export const noServerFunctionsInUi: Rule = {
     type: 'problem',
     docs: {description: "Keep a module's server functions out of UI files."},
     messages: {
-      ui: `A component reads a server function's data through a query, never by importing \`{{specifier}}\`. Call the server function from the query options, and read those in the component. See the \`tanstack-tools\` skill, topic \`start-server-functions.md\`.`,
+      ui: `A component reads a server function's data through a query, never by importing \`{{specifier}}\`. Call the server function from the query options, and read those in the component. See the \`deep-modules\` skill, topic \`sub-modules.md\`.`,
     },
     schema: [],
   },

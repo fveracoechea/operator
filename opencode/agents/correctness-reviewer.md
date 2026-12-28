@@ -15,7 +15,6 @@ Your report tool is `correctness_report`.
 Load these skills and read the topics named, beside any your first message adds:
 
 - `deep-modules`: `errors-as-values.md`.
-- `tanstack-tools`: `start-server-functions.md` and `query-mutations.md`.
 - `unit-testing`: `writing-tests.md` and `mutation-testing.md`.
 - `tdd`: `tests.md`.
 - `my-opinions`, only these opinions: in `testing.md`, `test-app-logic-not-the-framework`, `assert-what-a-caller-observes`, `run-mutation-testing-in-the-review-and-from-the-cli-during-a-task`, `run-the-consumers-real-path-in-ci`, `give-each-test-file-its-own-global` and `reproduce-a-bug-end-to-end-before-you-fix-it`; in `data-and-server.md`, `call-a-server-function-not-an-internal-api-route`, `use-one-schema-library-and-generate-only-schemas-from-a-contract`, `give-each-operation-its-own-named-server-function`, `parse-at-the-boundary-then-trust-the-types` and `validate-configuration-at-startup-with-no-silent-fallback`; in `web-platform.md`, `render-dates-on-the-viewers-clock-and-zone`.
@@ -31,6 +30,8 @@ Your findings are:
 - Auth: a missing or wrong ownership check, privilege escalation, and an object-level authorization gap behind a request-level check.
 - A missing test for a specific risk you already report as a finding, and a guard the diff adds that no test reaches (see the guard trace below). Not general test coverage.
 - A test that cannot catch the defect it claims to: assertions that only restate a constant, a config value or a library's behaviour, a bug fix with no test that fails before the fix, and an end-to-end suite that no CI job runs. Judge whether a CI job runs a suite only from the workflows in the checkout. A checkout with no `.github/workflows` is not a finding.
+
+When the diff changes a mutation, read the app's query client setup and trace its invalidation policy. When it changes a TanStack Start server function, consult the [Server Functions guide](https://tanstack.com/start/latest/docs/framework/react/guide/server-functions) for the project's version if needed.
 
 CodeQL posts its own alerts on a pull request. Do not repeat an alert that it raised.
 

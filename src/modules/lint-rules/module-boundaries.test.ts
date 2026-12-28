@@ -62,9 +62,7 @@ describe('the module boundary rules, in the default layout', () => {
       )
     expect(
       messagesFor(diagnostics, 'src/routes/-server-call.tsx', UI).at(0)
-    ).toEndWith(
-      'See the `tanstack-tools` skill, topic `start-server-functions.md`.'
-    )
+    ).toEndWith('See the `deep-modules` skill, topic `sub-modules.md`.')
   })
 })
 

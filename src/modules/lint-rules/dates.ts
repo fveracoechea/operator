@@ -45,7 +45,7 @@ export const noTimeZone: Rule = {
     type: 'problem',
     docs: {description: "Render a date on the viewer's zone."},
     messages: {
-      zone: "Drop `timeZone` from this formatter, so the date renders on the viewer's zone. A formatter that must pin one, such as a calendar date the server wrote down, lives in a file this rule's `allowFiles` lists, with its reason beside it. See the `tanstack-tools` skill, topic `start-routes-and-ssr.md`.",
+      zone: "Drop `timeZone` from this formatter, so the date renders on the viewer's zone. A formatter that must pin one, such as a calendar date the server wrote down, lives in a file this rule's `allowFiles` lists, with its reason beside it. See `web-platform.md` in the `my-opinions` skill.",
     },
     schema: [
       {

@@ -28,14 +28,7 @@ Strength: opinion
 
 Identity lives in the query key. An imperative invalidation is a side effect that must fire from one place and never be missed.
 Evidence: the diff reads a query whose key leaves out an input of its query function, or calls the same invalidation from two or more places.
-Not a finding: an invalidation rule on a read that names the writer's mutation key, which the one cache handler applies.
-Strength: opinion
-
-## Let the read that goes stale own its invalidation rule
-
-The read that goes stale owns its invalidation rule and names the writer's mutation key, and one cache handler applies every rule. Imports point from reader to writer, so the writer never learns who reads it.
-Evidence: the diff invalidates a read from the writer's mutation, makes a writer import its readers, or adds a second handler that applies invalidation rules.
-Not a finding: a rule on the stale read that names the writer's mutation key.
+Not a finding: a shared cache handler that applies the app's invalidation policy once per successful mutation.
 Strength: opinion
 
 ## Keep query options, selectors and form options in the feature that owns them
@@ -50,13 +43,6 @@ Strength: opinion
 Polling is the wrong trigger for a once-a-day event. Window focus plus a slow visible-tab interval catches it.
 Evidence: the diff adds a `refetchInterval` of minutes or less for data that changes once a day or less.
 Not a finding: live data that changes within seconds, such as a job's progress.
-Strength: opinion
-
-## Give `select` a named, tested selector from the feature's `selectors`
-
-For named selectors and their placement, use [sub-modules.md](../deep-modules/sub-modules.md). For Query's `select`, use [query-select.md](../tanstack-tools/query-select.md).
-Evidence: the diff adds a selector whose name or place does not follow `sub-modules.md`, or a `select` that does not follow `query-select.md`.
-Not a finding: a selector in its feature's `selectors.ts` or `selectors/main.ts`, typed against the wire schema, with a beside test.
 Strength: opinion
 
 ## Keep fetching out of components, and surface errors on the query

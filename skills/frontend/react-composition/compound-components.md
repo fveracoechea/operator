@@ -111,7 +111,6 @@ The parts are the same in both.
 function NewTaskProvider({children}: {children: React.ReactNode}) {
   const [draft, setDraft] = useState<TaskDraft>({title: '', notes: ''})
   const titleRef = useRef<HTMLInputElement>(null)
-  // Query owns the server call. See the tanstack-tools skill.
   const create = useMutation(createTaskOptions())
 
   return (
