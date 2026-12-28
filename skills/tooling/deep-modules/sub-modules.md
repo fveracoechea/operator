@@ -39,6 +39,9 @@ A child's entry belongs to its parent, so a caller outside the parent never impo
 
 ## Start each options or selectors group as a file, and make it a folder on its second file
 
+Keep these groups in their owning feature.
+A shared capability or route can call the feature's interface, while a central options file would make features depend on each other through one hub.
+
 A feature's `selectors`, `queryOptions`, `mutationOptions` and `formOptions` groups start as `selectors.ts`, `query-options.ts` (for reads and writes) and `form-options.ts`.
 A group becomes `selectors/main.ts`, `query-options/main.ts` or `form-options/main.ts` when it gains a second file, and every import changes to `./selectors/main` with the move.
 Lint accepts exactly those two paths for each group, so a group in any other folder is reported.

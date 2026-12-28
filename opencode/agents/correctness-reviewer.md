@@ -31,7 +31,9 @@ Your findings are:
 - A missing test for a specific risk you already report as a finding, and a guard the diff adds that no test reaches (see the guard trace below). Not general test coverage.
 - A test that cannot catch the defect it claims to: assertions that only restate a constant, a config value or a library's behaviour, a bug fix with no test that fails before the fix, and an end-to-end suite that no CI job runs. Judge whether a CI job runs a suite only from the workflows in the checkout. A checkout with no `.github/workflows` is not a finding.
 
-When the diff changes a mutation, read the app's query client setup and trace its invalidation policy. When it changes a TanStack Start server function, consult the [Server Functions guide](https://tanstack.com/start/latest/docs/framework/react/guide/server-functions) for the project's version if needed.
+When the diff changes a mutation, read the app's query client setup and trace its invalidation policy.
+When it changes a TanStack Start server function, read the base project's examples.
+In a local review with upstream access, consult the [Server Functions guide](https://tanstack.com/start/latest/docs/framework/react/guide/server-functions) for the version pinned at the base if needed.
 
 CodeQL posts its own alerts on a pull request. Do not repeat an alert that it raised.
 

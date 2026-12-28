@@ -11,14 +11,8 @@ const REPLACEMENT = new Map([
     'ensureInfiniteQueryData',
     "`queryClient.infiniteQuery({...options, staleTime: 'static'})`",
   ],
-  [
-    'prefetchQuery',
-    '`queryClient.query(options)`, without awaiting it, and handle rejection',
-  ],
-  [
-    'prefetchInfiniteQuery',
-    '`queryClient.infiniteQuery(options)`, without awaiting it, and handle rejection',
-  ],
+  ['prefetchQuery', '`queryClient.query(options)`'],
+  ['prefetchInfiniteQuery', '`queryClient.infiniteQuery(options)`'],
 ])
 
 export const namedSelect: Rule = {
@@ -74,7 +68,7 @@ export const queryClientMethods: Rule = {
     docs: {description: 'Call the non-deprecated `QueryClient` methods.'},
     messages: {
       deprecated:
-        '`{{method}}` is deprecated. Call {{replacement}}. Check the installed Query types for the replacement.',
+        'If the installed Query types support the replacement, call {{replacement}} instead of `{{method}}`. Preserve whether the caller waits, and handle rejection if the old method swallowed errors. Otherwise, turn off `operator/query-client-methods` until the project upgrades Query.',
     },
     schema: [],
   },

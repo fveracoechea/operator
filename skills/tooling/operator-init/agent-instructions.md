@@ -48,7 +48,9 @@ For Bun projects, include these links in `CODE_STYLE.md`:
 - Type checking and tests: [bun check](https://bun.com/docs/runtime/check.md) and [bun test](https://bun.com/docs/test.md).
 - Linting and formatting: [bun lint](https://bun.com/docs/lint.md) and [bun fmt](https://bun.com/docs/format.md).
 
-For projects that use TanStack, point to local examples first. For a change to a TanStack API, name the relevant topic shipped with the installed package and the project's `intent` script if it has one. Use the installed types and upstream docs for the pinned version if there is no matching topic.
+For projects that use TanStack, point to local examples first.
+For a change to a TanStack API, name the relevant topic shipped with the installed package and the project's `intent` script if it has one.
+Use the installed types and upstream docs for the pinned version if there is no matching topic.
 For example, Router search changes can use `@tanstack/router-core#router-core/search-params` when the installed package ships it.
 
 Link relevant upstream docs or `llms.txt` for the rest of the detected stack.

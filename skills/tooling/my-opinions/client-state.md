@@ -31,13 +31,6 @@ Evidence: the diff reads a query whose key leaves out an input of its query func
 Not a finding: a shared cache handler that applies the app's invalidation policy once per successful mutation.
 Strength: opinion
 
-## Keep query options, selectors and form options in the feature that owns them
-
-A feature owns its query options, mutation options, selectors and form options. Every read, selector and cache rule belongs to a feature, never to a capability or a page. A central aggregator makes every feature import one hub, and the hub grows cycles.
-Evidence: the diff puts query options, mutation options, a selector or form options in a capability, a page or a central file that collects them for many features.
-Not a finding: a caller outside the feature that reads them through the feature's interface.
-Strength: opinion
-
 ## Refetch a rare event on window focus, not by polling
 
 Polling is the wrong trigger for a once-a-day event. Window focus plus a slow visible-tab interval catches it.

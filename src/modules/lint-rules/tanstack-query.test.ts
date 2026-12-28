@@ -84,7 +84,10 @@ describe('the TanStack Query rules', () => {
       "`queryClient.query({...options, staleTime: 'static'})`"
     )
     expect(messages.join('\n')).toContain(
-      '`queryClient.infiniteQuery(options)`, without awaiting it, and handle rejection'
+      '`queryClient.infiniteQuery(options)`'
+    )
+    expect(messages.join('\n')).toContain(
+      'Preserve whether the caller waits, and handle rejection if the old method swallowed errors.'
     )
   })
 
@@ -101,6 +104,8 @@ describe('the TanStack Query rules', () => {
     ).toEndWith('See the `react-best-practices` skill, topic `loading.md`.')
     expect(
       messagesFor(diagnostics, 'src/deprecated.ts', METHODS).at(0)
-    ).toEndWith('Check the installed Query types for the replacement.')
+    ).toEndWith(
+      'Otherwise, turn off `operator/query-client-methods` until the project upgrades Query.'
+    )
   })
 })

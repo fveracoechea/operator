@@ -128,8 +128,8 @@ Set `defaultPendingMs` and `defaultPendingMinMs` on the router, rather than writ
 
 ## 8. Split the code the first screen does not draw
 
-`autoCodeSplitting` already splits the routes, so the decision left to you is a heavy leaf component.
-Load it with `React.lazy` when the feature turns on.
+Follow the project's route-splitting policy.
+When the project permits lazy loading a heavy leaf component, load it with `React.lazy` when the feature turns on.
 
 ```tsx
 // Correct. The editor bundle arrives when the user opens the editor.

@@ -10,7 +10,8 @@ These three make the lint pass without fixing anything, so do not use them:
 
 Parse it with a Zod schema.
 If the old code fell back to `'{}'`, give each field a `.default(...)` so the fallback still parses.
-Validate search params and form values where the route or form accepts them. Follow the project's schema examples.
+Validate search params and form values where the route or form accepts them.
+Follow the project's schema examples.
 
 ## A `string` checked against keys or a list
 
