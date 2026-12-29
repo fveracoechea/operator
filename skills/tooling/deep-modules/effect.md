@@ -350,6 +350,7 @@ function taskReadErrorMessage(error: ReadForbidden | ReadUnavailable): string {
 }
 
 function TaskDetails({id}: {id: string}) {
+  // oxlint-disable-next-line operator/suspending-query -- cancel the read when the task view closes; TanStack Query's Suspense hooks cannot cancel.
   const query = useQuery(taskOptions(id))
 
   if (query.data !== undefined) {
