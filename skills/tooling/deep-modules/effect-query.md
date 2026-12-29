@@ -1,7 +1,6 @@
 # Run Effect reads at the TanStack Query boundary
 
-For a read that runs in the browser, [run the Effect in the client runtime](#run-client-effects-in-one-app-owned-runtime). If `queryFn` makes one TanStack Start server call, [return the server function's promise](#run-the-effect-in-a-tanstack-start-server-function). Use the client runtime when the browser composes that call with other Effects.
-Both variants use the same outcome contract.
+Run browser Effects in the client runtime. If `queryFn` only calls a TanStack Start server function, follow [Run Effect reads in a TanStack Start server function](effect-query-start.md). Use the client runtime when the browser composes that call with other Effects.
 
 ## Resolve answers in data and reject reads that could not answer
 
@@ -87,7 +86,7 @@ export type FilmReadFailure = typeof FilmReadFailure.Type
 export const isReadFailure = Schema.is(FilmReadFailure)
 ```
 
-`sessionScope` is a nonsecret cache identifier for the active session. Use the same query options from the loader and the screen.
+`sessionScope` is a nonsecret cache identifier for the active session.
 
 `src/modules/films/query-options.ts`:
 
@@ -108,6 +107,11 @@ import {FilmApi} from '../film-api/main.ts'
 import {FilmConnectionFailed, FilmUnavailable, isReadFailure} from './errors.ts'
 import {FilmRead} from './schemas.ts'
 
+export interface FilmDetailInput {
+  id: FilmId
+  sessionScope: string
+}
+
 function normalizeRead<A>(
   read: Effect.Effect<A, FilmApiReadError>
 ): Effect.Effect<A, FilmNotFound | FilmAccessDenied | FilmReadFailure> {
@@ -122,7 +126,7 @@ function normalizeRead<A>(
 }
 
 export const queryOptions = {
-  detail({id, sessionScope}: {id: FilmId; sessionScope: string}) {
+  detail({id, sessionScope}: FilmDetailInput) {
     return defineQueryOptions<FilmRead, unknown>({
       queryKey: ['films', sessionScope, id],
       queryFn: ({signal}) =>
@@ -149,18 +153,6 @@ export const queryOptions = {
 }
 ```
 
-`src/modules/films/main.ts`:
-
-```ts
-import {isReadFailure} from './errors.ts'
-import {queryOptions} from './query-options.ts'
-
-export type {FilmReadFailure} from './errors.ts'
-export type {Film} from './schemas.ts'
-export {FilmId, FilmRead} from './schemas.ts'
-export const Films = {isReadFailure, queryOptions}
-```
-
 ## Render outcomes exhaustively and distinguish initial and refresh failures
 
 Unrecovered tagged failures stay in Effect's error channel until `runPromise` rejects with them. Promises do not type their rejections, and defects can reach Query too. Treat `query.error` as `unknown` and narrow it before matching known tags.
@@ -168,17 +160,21 @@ Show loading while the first read is pending. Offer a retry for known initial fa
 A failed background refresh can leave a usable cached answer. If it is safe to keep showing the answer, display a refresh notice alongside it and keep the refresh error out of the boundary.
 A resolved `AccessDenied` on refetch replaces the previously cached film and renders the access message.
 
-Mount `FilmErrorFallback` on the boundary around `FilmScreen`.
+Keep the query, outcome match, retry and error boundary in `Films.UI.Detail`.
 
-`src/routes/film-screen.tsx`:
+`src/modules/films/ui/detail.tsx`:
 
 ```tsx
-import type {FilmId, FilmReadFailure} from '../modules/films/main.ts'
+import type {FilmReadFailure} from '../errors.ts'
+import type {FilmDetailInput} from '../query-options.ts'
 
 import {useQuery} from '@tanstack/react-query'
+import {CatchBoundary} from '@tanstack/react-router'
 import {Match} from 'effect'
 
-import {FilmRead, Films} from '../modules/films/main.ts'
+import {isReadFailure} from '../errors.ts'
+import {queryOptions} from '../query-options.ts'
+import {FilmRead} from '../schemas.ts'
 
 function filmReadErrorMessage(error: FilmReadFailure): string {
   return Match.value(error).pipe(
@@ -189,15 +185,9 @@ function filmReadErrorMessage(error: FilmReadFailure): string {
   )
 }
 
-export function FilmScreen({
-  id,
-  sessionScope,
-}: {
-  id: FilmId
-  sessionScope: string
-}) {
-  // oxlint-disable-next-line operator/suspending-query -- cancel the read when the film view closes; TanStack Query's Suspense hooks cannot cancel.
-  const query = useQuery(Films.queryOptions.detail({id, sessionScope}))
+function FilmScreen(input: FilmDetailInput) {
+  // oxlint-disable-next-line operator/suspending-query -- Closing this view must cancel the read: https://tanstack.com/query/latest/docs/framework/react/guides/query-cancellation#limitations
+  const query = useQuery(queryOptions.detail(input))
 
   if (query.isPending) return <p>Loading film…</p>
 
@@ -205,7 +195,7 @@ export function FilmScreen({
     return (
       <section>
         <p role="alert">
-          {Films.isReadFailure(query.error)
+          {isReadFailure(query.error)
             ? filmReadErrorMessage(query.error)
             : 'Could not load the film.'}
         </p>
@@ -228,77 +218,75 @@ export function FilmScreen({
   )
 }
 
-export function FilmErrorFallback() {
+function FilmErrorFallback() {
   return <p role="alert">Could not show this film.</p>
 }
-```
 
-This example uses `useQuery` because [TanStack Query cancellation](https://tanstack.com/query/latest/docs/framework/react/guides/query-cancellation#limitations) does not work with its Suspense hooks.
-
-## Run the Effect in a TanStack Start server function
-
-Return one server call's promise directly from `queryFn`. Keep authorization, the runtime and its dependencies on the server.
-Validate input with `Schema.toStandardSchemaV1` and return the shared `FilmRead` directly. Use the same outcome match as in the client example. The server's `readFilm` can fail with `FilmNotFound`, `FilmAccessDenied` or `FilmUnavailable`.
-Pass Query's signal to `$getFilm` and the incoming request's signal to the runtime. Server cancellation depends on the deployment signaling the disconnect and the operation honoring interruption. Pass the Effect-provided signal to abortable I/O.
-
-The Start example uses Effect 4.1.0 and TanStack Start 1.170.3.
-
-`src/modules/films/$functions.ts`:
-
-```ts
-import {createServerFn} from '@tanstack/react-start'
-import {getRequest} from '@tanstack/react-start/server'
-import {Cause, Effect, Schema} from 'effect'
-
-import {readFilm, serverRuntime} from './film.server.ts'
-import {FilmId, FilmRead} from './schemas.ts'
-
-const FilmInput = Schema.Struct({id: FilmId})
-
-export const $getFilm = createServerFn({method: 'GET'})
-  .validator(Schema.toStandardSchemaV1(FilmInput))
-  .handler(({data}) =>
-    serverRuntime.runPromise(
-      readFilm(data).pipe(
-        Effect.map(film => FilmRead.cases.Found.make({film})),
-        Effect.catchTags({
-          FilmNotFound: () => Effect.succeed(FilmRead.cases.NotFound.make({})),
-          FilmAccessDenied: () =>
-            Effect.succeed(FilmRead.cases.AccessDenied.make({})),
-        }),
-        Effect.catchCauseIf(
-          cause => !Cause.hasInterruptsOnly(cause),
-          cause =>
-            Effect.logError(cause).pipe(
-              Effect.andThen(Effect.fail(new Error('Could not load the film.')))
-            )
-        )
-      ),
-      {signal: getRequest().signal}
-    )
+export function Detail(input: FilmDetailInput) {
+  return (
+    <CatchBoundary
+      getResetKey={() => JSON.stringify([input.sessionScope, input.id])}
+      errorComponent={FilmErrorFallback}
+    >
+      <FilmScreen {...input} />
+    </CatchBoundary>
   )
-```
-
-`src/modules/films/query-options.ts`:
-
-```ts
-import type {FilmId, FilmRead} from './schemas.ts'
-
-import {queryOptions as defineQueryOptions} from '@tanstack/react-query'
-
-import {$getFilm} from './$functions.ts'
-
-export const queryOptions = {
-  detail({id, sessionScope}: {id: FilmId; sessionScope: string}) {
-    return defineQueryOptions<FilmRead, unknown>({
-      queryKey: ['films', sessionScope, id],
-      queryFn: ({signal}) => $getFilm({data: {id}, signal}),
-    })
-  },
 }
 ```
 
-Log causes on the server and reject with a client-safe message. Leave interruption alone. Start serializes rejections, so the client cannot rely on the server's error class, prototype or custom properties.
-If the UI must distinguish specific failed reads, return a separate Schema-defined error payload for those failures, such as `{_tag: 'FilmUnavailable'}`. In that query's `queryFn`, recognize the payload with its schema and throw a client-side tagged error. Forward `FilmRead` unchanged and keep the generic rejection for unexpected failures.
+`src/modules/films/ui/main.ts`:
 
-Use the [server-function module test seam](module-tests.md#test-the-module-through-its-interface) to run the validator and handler in isolation. For serialization and cancellation, call the compiled client stub against a running Start server. Check that the browser aborts the fetch, then check separately that your deployment signals the disconnect and stops the operation.
+```ts
+export {Detail} from './detail.tsx'
+```
+
+`src/modules/films/main.ts`:
+
+```ts
+import {queryOptions} from './query-options.ts'
+import * as UI from './ui/main.ts'
+
+export type {Film} from './schemas.ts'
+export {FilmId} from './schemas.ts'
+export const Films = {queryOptions, UI}
+```
+
+## Choose who handles a failed loader read
+
+Use the same feature query options in the loader and screen. In a browser-only loader, call `prefetchQuery` if the screen owns loading and retry. `prefetchQuery` warms the cache without propagating errors. If the route must wait for data, await `ensureQueryData` and handle its rejection in the route's error boundary. The component cannot handle a loader failure that prevents it from mounting.
+
+This browser-only route decodes params and places the film UI in its layout. Its router context supplies `queryClient` and `sessionScope`.
+
+`src/routes/films.$id.tsx`:
+
+```tsx
+import {createFileRoute} from '@tanstack/react-router'
+import {Schema} from 'effect'
+
+import {FilmId, Films} from '../modules/films/main.ts'
+
+export const Route = createFileRoute('/films/$id')({
+  params: {
+    parse: ({id}) => ({id: Schema.decodeUnknownSync(FilmId)(id)}),
+    stringify: ({id}) => ({id}),
+  },
+  loader: ({context: {queryClient, sessionScope}, params: {id}}) => {
+    void queryClient.prefetchQuery(
+      Films.queryOptions.detail({id, sessionScope})
+    )
+  },
+  component: FilmPage,
+})
+
+function FilmPage() {
+  const {id} = Route.useParams()
+  const {sessionScope} = Route.useRouteContext()
+  return (
+    <main>
+      <Films.UI.Detail id={id} sessionScope={sessionScope} />
+    </main>
+  )
+}
+```
+
+For a loader that runs on the Start server, [use the Start query options](effect-query-start.md#use-the-server-function-in-query-options).

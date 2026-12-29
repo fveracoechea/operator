@@ -2,7 +2,7 @@
 
 # Server functions and schemas
 
-For a TanStack Query read backed by Effect in a Start server function, follow the [Effect server-function example](../deep-modules/effect-query.md#run-the-effect-in-a-tanstack-start-server-function).
+For a TanStack Query read backed by Effect in a Start server function, open the installed `deep-modules` skill and read `effect-query-start.md`, "Run Effect reads in a TanStack Start server function."
 
 ## Call a server function, not an internal API route
 

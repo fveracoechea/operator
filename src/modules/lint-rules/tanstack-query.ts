@@ -3,6 +3,7 @@ import type {ESTree, Rule, SourceCode, Variable} from '@oxlint/plugins'
 import {
   bindingForReference,
   calleeName,
+  isUnshadowedIdentifier,
   staticName,
   unwrapExpression,
 } from './ast.ts'
@@ -49,15 +50,6 @@ export const namedSelect: Rule = {
 
 type GroupedSource = 'namespace' | 'useQueries'
 
-function isGroupedKey(key: ESTree.Node, computed: boolean) {
-  if (computed && key.type === 'TemplateLiteral')
-    return (
-      key.expressions.length === 0 &&
-      key.quasis[0]?.value.cooked === 'useQueries'
-    )
-  return staticName(key, computed) === 'useQueries'
-}
-
 function importedGroupedSource(
   specifier: ESTree.Node
 ): GroupedSource | undefined {
@@ -78,85 +70,101 @@ function importedGroupedSource(
   return undefined
 }
 
-function reactQueryRequireCallee(call: ESTree.CallExpression) {
+function isReactQueryRequireCall(call: ESTree.CallExpression) {
   const [specifier] = call.arguments
   if (
     specifier?.type !== 'Literal' ||
     specifier.value !== REACT_QUERY ||
     call.arguments.length !== 1
   )
-    return undefined
+    return false
   const callee = unwrapExpression(call.callee)
   return callee.type === 'Identifier' && callee.name === 'require'
-    ? callee
+}
+
+function constInitializer(declaration: ESTree.Node) {
+  return declaration.type === 'VariableDeclarator' &&
+    declaration.parent.type === 'VariableDeclaration' &&
+    declaration.parent.kind === 'const'
+    ? (declaration.init ?? undefined)
     : undefined
 }
 
-function isReactQueryRequire(source: SourceCode, call: ESTree.CallExpression) {
-  const callee = reactQueryRequireCallee(call)
-  return (
-    callee !== undefined &&
-    (bindingForReference(source, callee)?.defs.length ?? 0) === 0
-  )
-}
+function groupedReadResolver(source: SourceCode) {
+  function isGroupedKey(key: ESTree.Node, computed: boolean): boolean {
+    if (!computed) return staticName(key, false) === 'useQueries'
+    const value = unwrapExpression(key)
+    if (value.type === 'TemplateLiteral')
+      return (
+        value.expressions.length === 0 &&
+        value.quasis[0]?.value.cooked === 'useQueries'
+      )
+    if (value.type !== 'Identifier')
+      return staticName(value, true) === 'useQueries'
 
-function isGroupedDestructure(pattern: ESTree.Node, name: ESTree.Node) {
-  return (
-    pattern.type === 'ObjectPattern' &&
-    pattern.properties.some(
-      property =>
-        property.type === 'Property' &&
-        property.value === name &&
-        isGroupedKey(property.key, property.computed)
+    const declaration = bindingForReference(source, value)?.defs[0]?.node
+    if (
+      declaration?.type !== 'VariableDeclarator' ||
+      declaration.id.type !== 'Identifier'
     )
-  )
-}
+      return false
+    const initializer = constInitializer(declaration)
+    return (
+      initializer !== undefined &&
+      staticName(unwrapExpression(initializer), true) === 'useQueries'
+    )
+  }
 
-function groupedBindingSource(
-  source: SourceCode,
-  binding: Variable,
-  seen: Set<Variable>
-): GroupedSource | undefined {
-  if (seen.has(binding)) return undefined
-  const [definition] = binding.defs
-  if (definition === undefined) return undefined
-  const declaration = definition.node
-  if (declaration.type !== 'VariableDeclarator')
-    return importedGroupedSource(declaration)
-  if (
-    declaration.parent.type !== 'VariableDeclaration' ||
-    declaration.parent.kind !== 'const' ||
-    declaration.init === null
-  )
+  function bindingSource(
+    binding: Variable,
+    seen: Set<Variable>
+  ): GroupedSource | undefined {
+    if (seen.has(binding)) return undefined
+    const [definition] = binding.defs
+    if (definition === undefined) return undefined
+    const declaration = definition.node
+    if (declaration.type !== 'VariableDeclarator')
+      return importedGroupedSource(declaration)
+    const initializer = constInitializer(declaration)
+    if (initializer === undefined) return undefined
+    seen.add(binding)
+    const {id} = declaration
+    if (id.type === 'Identifier') return groupedSource(initializer, seen)
+    if (
+      id.type === 'ObjectPattern' &&
+      id.properties.some(
+        property =>
+          property.type === 'Property' &&
+          property.value === definition.name &&
+          isGroupedKey(property.key, property.computed)
+      ) &&
+      groupedSource(initializer, seen) === 'namespace'
+    )
+      return 'useQueries'
     return undefined
-  seen.add(binding)
-  if (declaration.id.type === 'Identifier')
-    return groupedSource(source, declaration.init, seen)
-  if (
-    isGroupedDestructure(declaration.id, definition.name) &&
-    groupedSource(source, declaration.init, seen) === 'namespace'
-  )
-    return 'useQueries'
-  return undefined
-}
+  }
 
-function groupedSource(
-  source: SourceCode,
-  input: ESTree.Node,
-  seen: Set<Variable>
-): GroupedSource | undefined {
-  const node = unwrapExpression(input)
-  if (node.type === 'CallExpression')
-    return isReactQueryRequire(source, node) ? 'namespace' : undefined
-  if (node.type === 'MemberExpression')
-    return isGroupedKey(node.property, node.computed) &&
-      groupedSource(source, node.object, seen) === 'namespace'
-      ? 'useQueries'
-      : undefined
-  const binding = bindingForReference(source, node)
-  return binding === undefined
-    ? undefined
-    : groupedBindingSource(source, binding, seen)
+  function groupedSource(
+    input: ESTree.Node,
+    seen: Set<Variable>
+  ): GroupedSource | undefined {
+    const node = unwrapExpression(input)
+    if (node.type === 'CallExpression')
+      return isReactQueryRequireCall(node) &&
+        isUnshadowedIdentifier(source, unwrapExpression(node.callee), 'require')
+        ? 'namespace'
+        : undefined
+    if (node.type === 'MemberExpression')
+      return isGroupedKey(node.property, node.computed) &&
+        groupedSource(node.object, seen) === 'namespace'
+        ? 'useQueries'
+        : undefined
+    const binding = bindingForReference(source, node)
+    return binding === undefined ? undefined : bindingSource(binding, seen)
+  }
+
+  return (callee: ESTree.Node) =>
+    groupedSource(callee, new Set()) === 'useQueries'
 }
 
 export const suspendingQuery: Rule = {
@@ -183,17 +191,16 @@ export const suspendingQuery: Rule = {
           hasQueryOrigin = true
       },
       CallExpression(node) {
-        if (!hasQueryOrigin && reactQueryRequireCallee(node) !== undefined)
+        if (!hasQueryOrigin && isReactQueryRequireCall(node))
           hasQueryOrigin = true
         calls.push(node)
       },
       'Program:exit'() {
+        const isGroupedRead = hasQueryOrigin
+          ? groupedReadResolver(context.sourceCode)
+          : undefined
         for (const node of calls) {
-          if (
-            hasQueryOrigin &&
-            groupedSource(context.sourceCode, node.callee, new Set()) ===
-              'useQueries'
-          ) {
+          if (isGroupedRead?.(node.callee) === true) {
             context.report({node, messageId: 'grouped'})
             continue
           }

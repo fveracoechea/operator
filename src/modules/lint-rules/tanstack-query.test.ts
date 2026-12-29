@@ -60,6 +60,19 @@ describe('the TanStack Query rules', () => {
           'export const second = useGroup({queries: [comments]})',
           'export const dynamic = Query[`use${suffix}`]()',
         ].join('\n'),
+        'src/const-key-group.ts': [
+          "import * as Query from '@tanstack/react-query'",
+          "const hook = 'useQueries'",
+          'export const result = Query[hook]({queries: [tasks]})',
+          'export function shadowed(hook: "useSuspenseQueries") {',
+          '  return Query[hook]({queries: [tasks]})',
+          '}',
+          "let mutable = 'useQueries'",
+          "mutable = 'useSuspenseQueries'",
+          'export const dynamic = Query[mutable]({queries: [tasks]})',
+          "const [unresolved] = 'useQueries'",
+          'export const destructured = Query[unresolved]()',
+        ].join('\n'),
         'src/commonjs-group.cjs': [
           "const Query = require('@tanstack/react-query')",
           "const {useQueries: useGroup} = require('@tanstack/react-query')",
@@ -223,6 +236,14 @@ describe('the TanStack Query rules', () => {
         entry.filename === 'src/computed-group.ts' && entry.code === SUSPEND
     )
     expect(grouped.map(entry => entry.labels[0]?.span.line)).toEqual([3, 4])
+  })
+
+  test('only the member key bound to a constant string identifies a grouped read', () => {
+    const grouped = diagnostics.filter(
+      entry =>
+        entry.filename === 'src/const-key-group.ts' && entry.code === SUSPEND
+    )
+    expect(grouped.map(entry => entry.labels[0]?.span.line)).toEqual([3])
   })
 
   test('direct CommonJS requires and their const aliases get grouped guidance', () => {

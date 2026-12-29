@@ -1,6 +1,17 @@
-import type {Context, ESTree, SourceCode, Variable} from '@oxlint/plugins'
+import type {
+  Context,
+  ESTree,
+  Scope,
+  SourceCode,
+  Variable,
+} from '@oxlint/plugins'
 
 type Node = ESTree.Node
+
+const referenceBindings = new WeakMap<
+  Scope,
+  ReadonlyMap<Node, Variable | null>
+>()
 
 /** The variable an identifier reads, from the nearest scope that declares it. */
 export function bindingOf(
@@ -24,11 +35,33 @@ export function bindingForReference(
   if (node.type !== 'Identifier') return undefined
   let scope: ReturnType<SourceCode['getScope']> | null = source.getScope(node)
   while (scope !== null) {
-    const reference = scope.references.find(item => item.identifier === node)
-    if (reference !== undefined) return reference.resolved ?? undefined
+    let bindings = referenceBindings.get(scope)
+    if (bindings === undefined) {
+      bindings = new Map(
+        scope.references.map(reference => [
+          reference.identifier,
+          reference.resolved,
+        ])
+      )
+      referenceBindings.set(scope, bindings)
+    }
+    const binding = bindings.get(node)
+    if (binding !== undefined) return binding ?? undefined
     scope = scope.upper
   }
   return undefined
+}
+
+export function isUnshadowedIdentifier(
+  source: SourceCode,
+  node: Node,
+  name: string
+) {
+  return (
+    node.type === 'Identifier' &&
+    node.name === name &&
+    (bindingForReference(source, node)?.defs.length ?? 0) === 0
+  )
 }
 
 /** The expression that parentheses, type assertions and optional chains wrap. */
