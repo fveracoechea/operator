@@ -2,7 +2,7 @@
 
 ## Share one app-owned runtime and forward the abort signal
 
-When an app uses both Effect and TanStack Query, let each `queryFn` build its Effect and pass it to the app's `runtime.runQuery(effect, {signal})`.
+For a client Effect, build it in `queryFn` and pass it to the app's `runtime.runQuery(effect, {signal})`. For a single TanStack Start server call, [return the server function's promise](#run-the-effect-in-a-tanstack-start-server-function).
 Back the runner with one app-owned `ManagedRuntime`, shared with the app's other Effect entry points and disposed when the app shuts down.
 Forward Query's `AbortSignal` so cancellation interrupts the Effect. Use an existing Effect directly for a single operation and `Effect.gen` for multiple steps.
 
@@ -224,3 +224,88 @@ export function FilmErrorFallback() {
 ```
 
 This example uses `useQuery` because [TanStack Query cancellation](https://tanstack.com/query/latest/docs/framework/react/guides/query-cancellation#limitations) does not work with its Suspense hooks.
+
+## Run the Effect in a TanStack Start server function
+
+Return the server function's promise directly from `queryFn` when it makes one server call. Use the client `runtime.runQuery` when you compose the call with other client Effects. Keep cache keys, retries and refetch policy in the feature's query options.
+
+Validate incoming data in `.validator` with `Schema.toStandardSchemaV1`. Keep authorization, the runtime and its dependencies on the server. `readFilm` can fail with `FilmNotFound`, which carries the ID, or `FilmUnavailable`, which carries the upstream cause. A missing film answers the query. An outage leaves it unanswered.
+
+These examples use Effect 4.1.0 and TanStack Start 1.170.3.
+
+`src/modules/films/schemas.ts`:
+
+```ts
+import {Schema} from 'effect'
+
+export const Film = Schema.Struct({title: Schema.String})
+export const FilmRead = Schema.TaggedUnion({
+  Found: {film: Film},
+  NotFound: {},
+})
+```
+
+`src/modules/films/$functions.ts`:
+
+```ts
+import {createServerFn} from '@tanstack/react-start'
+import {getRequest} from '@tanstack/react-start/server'
+import {Cause, Effect, Schema} from 'effect'
+
+import {readFilm, serverRuntime} from './film.server.ts'
+import {FilmRead} from './schemas.ts'
+
+const FilmInput = Schema.Struct({id: Schema.String})
+
+export const $getFilm = createServerFn({method: 'GET'})
+  .validator(Schema.toStandardSchemaV1(FilmInput))
+  .handler(({data}) =>
+    serverRuntime.runPromise(
+      readFilm(data).pipe(
+        Effect.map(film => FilmRead.cases.Found.make({film})),
+        Effect.catchTag('FilmNotFound', () =>
+          Effect.succeed(FilmRead.cases.NotFound.make({}))
+        ),
+        Effect.catchCauseIf(
+          cause => !Cause.hasInterruptsOnly(cause),
+          cause =>
+            Effect.logError(cause).pipe(
+              Effect.andThen(Effect.fail(new Error('Could not load the film.')))
+            )
+        )
+      ),
+      {signal: getRequest().signal}
+    )
+  )
+```
+
+`src/modules/films/query-options.ts`:
+
+```ts
+import {queryOptions as defineQueryOptions} from '@tanstack/react-query'
+
+import {$getFilm} from './$functions.ts'
+
+export const filmQuery = (id: string) =>
+  defineQueryOptions({
+    queryKey: ['film', id],
+    queryFn: ({signal}) => $getFilm({data: {id}, signal}),
+  })
+```
+
+After handling loading and failure, match `query.data` exhaustively:
+
+```tsx
+return FilmRead.match(query.data, {
+  Found: ({film}) => <h1>{film.title}</h1>,
+  NotFound: () => <p>Film not found.</p>,
+})
+```
+
+Return valid outcomes as tagged data. Reject failed reads so Query sets `query.error` and applies its failure policy. The handler logs the cause on the server and rejects with a client-safe message. Start serializes rejections. Treat the server's error class, prototype and custom properties as server details.
+
+If the UI needs a specific failure tag, have the server return a separate serializable payload defined with Schema, such as `{_tag: 'Unavailable'}`. In `queryFn`, throw a client-side error for that payload and return the valid outcomes unchanged. Use a generic message for unexpected failures.
+
+Pass Query's signal to `$getFilm` and `getRequest().signal` to the server runtime. Server cancellation depends on the deployment propagating the disconnect to the request signal and the operation honoring interruption. Pass the Effect-provided signal to abortable I/O.
+
+Use the [server-function module test seam](module-tests.md#test-the-module-through-its-interface) to test validation and the handler in isolation. To test serialization and cancellation, call the compiled client stub against a running Start server. Check that the browser aborts the fetch. Check separately that your deployment signals the disconnect and the operation stops.
