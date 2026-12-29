@@ -1,4 +1,4 @@
-import type {ESTree, Rule, SourceCode} from '@oxlint/plugins'
+import type {ESTree, Rule, SourceCode, Variable} from '@oxlint/plugins'
 
 import {
   bindingForReference,
@@ -47,41 +47,116 @@ export const namedSelect: Rule = {
   },
 }
 
-function reactQueryImport(source: SourceCode, input: ESTree.Node) {
-  const node = unwrapExpression(input)
-  const definition = bindingForReference(source, node)?.defs[0]
-  if (definition === undefined) return undefined
-  const declaration = definition.parent
-  if (
-    declaration?.type === 'ImportDeclaration' &&
-    declaration.source.value === REACT_QUERY &&
-    declaration.importKind !== 'type'
-  )
-    return definition.node
-  return undefined
+type GroupedSource = 'namespace' | 'useQueries'
+
+function isGroupedKey(key: ESTree.Node, computed: boolean) {
+  if (computed && key.type === 'TemplateLiteral')
+    return (
+      key.expressions.length === 0 &&
+      key.quasis[0]?.value.cooked === 'useQueries'
+    )
+  return staticName(key, computed) === 'useQueries'
 }
 
-function isGroupedRead(source: SourceCode, input: ESTree.Node) {
-  const callee = unwrapExpression(input)
-  if (callee.type === 'MemberExpression')
-    return (
-      staticName(callee.property, callee.computed) === 'useQueries' &&
-      reactQueryImport(source, callee.object)?.type ===
-        'ImportNamespaceSpecifier'
-    )
-
-  const specifier = reactQueryImport(source, callee)
-  return (
-    specifier?.type === 'ImportSpecifier' &&
+function importedGroupedSource(
+  specifier: ESTree.Node
+): GroupedSource | undefined {
+  const declaration = specifier.parent
+  if (
+    declaration?.type !== 'ImportDeclaration' ||
+    declaration.source.value !== REACT_QUERY ||
+    declaration.importKind === 'type'
+  )
+    return undefined
+  if (specifier.type === 'ImportNamespaceSpecifier') return 'namespace'
+  if (
+    specifier.type === 'ImportSpecifier' &&
     specifier.importKind !== 'type' &&
     staticName(specifier.imported, false) === 'useQueries'
   )
+    return 'useQueries'
+  return undefined
+}
+
+function isReactQueryRequire(source: SourceCode, call: ESTree.CallExpression) {
+  const [specifier] = call.arguments
+  const callee = unwrapExpression(call.callee)
+  return (
+    specifier?.type === 'Literal' &&
+    specifier.value === REACT_QUERY &&
+    call.arguments.length === 1 &&
+    callee.type === 'Identifier' &&
+    callee.name === 'require' &&
+    (bindingForReference(source, callee)?.defs.length ?? 0) === 0
+  )
+}
+
+function isGroupedDestructure(pattern: ESTree.Node, name: ESTree.Node) {
+  return (
+    pattern.type === 'ObjectPattern' &&
+    pattern.properties.some(
+      property =>
+        property.type === 'Property' &&
+        property.value === name &&
+        isGroupedKey(property.key, property.computed)
+    )
+  )
+}
+
+function groupedBindingSource(
+  source: SourceCode,
+  binding: Variable,
+  seen: Set<Variable>
+): GroupedSource | undefined {
+  if (seen.has(binding)) return undefined
+  const [definition] = binding.defs
+  if (definition === undefined) return undefined
+  const declaration = definition.node
+  if (declaration.type !== 'VariableDeclarator')
+    return importedGroupedSource(declaration)
+  if (
+    declaration.parent.type !== 'VariableDeclaration' ||
+    declaration.parent.kind !== 'const' ||
+    declaration.init === null
+  )
+    return undefined
+  seen.add(binding)
+  if (declaration.id.type === 'Identifier')
+    return groupedSource(source, declaration.init, seen)
+  if (
+    isGroupedDestructure(declaration.id, definition.name) &&
+    groupedSource(source, declaration.init, seen) === 'namespace'
+  )
+    return 'useQueries'
+  return undefined
+}
+
+function groupedSource(
+  source: SourceCode,
+  input: ESTree.Node,
+  seen: Set<Variable>
+): GroupedSource | undefined {
+  const node = unwrapExpression(input)
+  if (node.type === 'CallExpression')
+    return isReactQueryRequire(source, node) ? 'namespace' : undefined
+  if (node.type === 'MemberExpression')
+    return isGroupedKey(node.property, node.computed) &&
+      groupedSource(source, node.object, seen) === 'namespace'
+      ? 'useQueries'
+      : undefined
+  const binding = bindingForReference(source, node)
+  return binding === undefined
+    ? undefined
+    : groupedBindingSource(source, binding, seen)
 }
 
 export const suspendingQuery: Rule = {
   meta: {
     type: 'suggestion',
-    docs: {description: 'Read query data with a suspending hook.'},
+    docs: {
+      description:
+        'Read query data with a suspending hook. Grouped reads are resolved within the file.',
+    },
     messages: {
       nonSuspending:
         'Read with `useSuspenseQuery` or `useSuspenseInfiniteQuery`, so the surface loads behind its skeleton. A read that must not suspend keeps `{{hook}}` with an inline disable that gives its reason: `// oxlint-disable-next-line operator/suspending-query -- <reason>`. See the `react-best-practices` skill, topic `loading.md`.',
@@ -91,18 +166,13 @@ export const suspendingQuery: Rule = {
     schema: [],
   },
   create(context) {
-    let importsReactQuery = false
     return {
-      Program(node) {
-        importsReactQuery = node.body.some(
-          statement =>
-            statement.type === 'ImportDeclaration' &&
-            statement.source.value === REACT_QUERY
-        )
-      },
       CallExpression(node) {
         const hook = calleeName(node)
-        if (importsReactQuery && isGroupedRead(context.sourceCode, node.callee))
+        if (
+          groupedSource(context.sourceCode, node.callee, new Set()) ===
+          'useQueries'
+        )
           context.report({node, messageId: 'grouped'})
         else if (hook !== undefined && NON_SUSPENDING.has(hook))
           context.report({node, messageId: 'nonSuspending', data: {hook}})

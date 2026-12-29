@@ -38,23 +38,80 @@ describe('the TanStack Query rules', () => {
           "import {useQueries} from '@tanstack/react-query'\nexport const results = useQueries({queries: [tasks, comments]})\n",
         'src/aliased-group.ts':
           "import {useQueries as useGroup} from '@tanstack/react-query'\nexport const results = useGroup({queries: [tasks, comments]})\n",
+        'src/const-group.ts': [
+          "import {useQueries as imported} from '@tanstack/react-query'",
+          'const useGroup = imported',
+          'const read = useGroup',
+          'export const results = read({queries: [tasks, comments]})',
+        ].join('\n'),
         'src/namespaced-group.ts':
           "import * as Query from '@tanstack/react-query'\nexport const results = Query.useQueries({queries: [tasks, comments]})\n",
+        'src/destructured-group.ts': [
+          "import * as Query from '@tanstack/react-query'",
+          'const namespace = Query',
+          'const {useQueries: useGroup, useSuspenseQueries: useSuspenseGroup} = namespace',
+          'export const results = useGroup({queries: [tasks, comments]})',
+          'export const suspending = useSuspenseGroup({queries: [tasks, comments]})',
+        ].join('\n'),
+        'src/computed-group.ts': [
+          "import * as Query from '@tanstack/react-query'",
+          'const {[`useQueries`]: useGroup} = Query',
+          'export const first = Query[`useQueries`]({queries: [tasks]})',
+          'export const second = useGroup({queries: [comments]})',
+          'export const dynamic = Query[`use${suffix}`]()',
+        ].join('\n'),
+        'src/commonjs-group.cjs': [
+          "const Query = require('@tanstack/react-query')",
+          "const {useQueries: useGroup} = require('@tanstack/react-query')",
+          'Query.useQueries({queries: [tasks]})',
+          'useGroup({queries: [comments]})',
+          "require('@tanstack/react-query').useQueries({queries: [tasks, comments]})",
+        ].join('\n'),
+        'src/other-commonjs-group.cjs': [
+          "const Query = require('./queries.cjs')",
+          'Query.useQueries()',
+          'function local(require) {',
+          "  return require('@tanstack/react-query').useQueries()",
+          '}',
+        ].join('\n'),
         'src/local-group.ts':
           "import {QueryClient} from '@tanstack/react-query'\nimport {useQueries} from './queries.ts'\nexport const results = useQueries(new QueryClient())\n",
         'src/local-namespace-group.ts':
           "import * as Query from './queries.ts'\nexport const results = Query.useQueries()\n",
         'src/queries.ts': 'export function useQueries() { return [] }\n',
+        'src/query-barrel.ts':
+          "export {useQueries} from '@tanstack/react-query'\n",
+        'src/barrel-group.ts': [
+          "import {useQueries} from './query-barrel.ts'",
+          "import {QueryClient} from '@tanstack/react-query'",
+          'export const results = useQueries(new QueryClient())',
+        ].join('\n'),
+        'src/unrelated-alias-group.ts': [
+          "import {useQueries as imported} from '@tanstack/react-query'",
+          'let reassigned = imported',
+          'reassigned = localRead',
+          'const read = reassigned',
+          'const {useQueries: localGroup} = {useQueries: localRead}',
+          'const first = second',
+          'const second = first',
+          'export const results = [read(), localGroup(), first()]',
+        ].join('\n'),
         'src/shadowed-group.ts': [
           "import {useQueries as useGroup} from '@tanstack/react-query'",
           "import * as Query from '@tanstack/react-query'",
           'export function local(useGroup: () => unknown, Query: {useQueries: () => unknown}) {',
-          '  return [useGroup(), Query.useQueries()]',
+          '  const read = useGroup',
+          '  const {useQueries: localGroup} = Query',
+          '  return [read(), localGroup(), useGroup(), Query.useQueries()]',
           '}',
           '',
         ].join('\n'),
-        'src/suspending.ts':
-          'export const me = useSuspenseQuery(options)\nexport const pages = useSuspenseInfiniteQuery(options)\nexport const results = useSuspenseQueries({queries: [tasks, comments]})\n',
+        'src/suspending.ts': [
+          "import * as Query from '@tanstack/react-query'",
+          'export const me = useSuspenseQuery(options)',
+          'export const pages = useSuspenseInfiniteQuery(options)',
+          'export const results = Query.useSuspenseQueries({queries: [tasks, comments]})',
+        ].join('\n'),
         'src/disabled.ts':
           '// oxlint-disable-next-line operator/suspending-query -- the chrome renders a fallback identity\nexport const me = useQuery(options)\n',
         'src/disabled-group.ts':
@@ -127,12 +184,48 @@ describe('the TanStack Query rules', () => {
     ])
   })
 
+  test('a grouped read through a chain of const aliases gets flagged', () => {
+    expect(codesFor(diagnostics, 'src/const-group.ts', SUSPEND)).toEqual([
+      SUSPEND,
+    ])
+  })
+
+  test('only the non-suspending alias destructured from the namespace gets flagged', () => {
+    const file = 'src/destructured-group.ts'
+    const grouped = diagnostics.filter(
+      entry => entry.filename === file && entry.code === SUSPEND
+    )
+    expect(grouped.map(entry => entry.labels[0]?.span.line)).toEqual([4])
+  })
+
+  test('static template keys identify a grouped member and destructured alias', () => {
+    const grouped = diagnostics.filter(
+      entry =>
+        entry.filename === 'src/computed-group.ts' && entry.code === SUSPEND
+    )
+    expect(grouped.map(entry => entry.labels[0]?.span.line)).toEqual([3, 4])
+  })
+
+  test('direct CommonJS requires and their const aliases get grouped guidance', () => {
+    expect(codesFor(diagnostics, 'src/commonjs-group.cjs', SUSPEND)).toEqual([
+      SUSPEND,
+      SUSPEND,
+      SUSPEND,
+    ])
+  })
+
   test.each([
     'src/local-group.ts',
     'src/local-namespace-group.ts',
+    'src/unrelated-alias-group.ts',
     'src/shadowed-group.ts',
+    'src/other-commonjs-group.cjs',
   ])('%s has no TanStack grouped read', file => {
     expect(codesFor(diagnostics, file, SUSPEND)).toEqual([])
+  })
+
+  test('the grouped rule does not follow re-exports through local barrels', () => {
+    expect(codesFor(diagnostics, 'src/barrel-group.ts', SUSPEND)).toEqual([])
   })
 
   test('each deprecated QueryClient method fails, naming its replacement', () => {
