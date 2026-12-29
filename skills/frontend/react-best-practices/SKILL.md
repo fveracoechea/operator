@@ -22,4 +22,4 @@ A loading boolean, a second copy of resolved data, and an effect that asks wheth
 
 - **An effect, or state that mirrors a prop**: [effects.md](effects.md).
 - **A component that renders more than it should**: [rendering-work.md](rendering-work.md).
-- **Data or code that arrives later than it should**: [loading.md](loading.md).
+- **Initial loading, slow data or code, or visible results that change through filtering, sorting, pagination, or refresh**: [loading.md](loading.md).
