@@ -1,7 +1,7 @@
 # Data or code that arrives later than it should
 
 A waterfall is work that waits for work it does not need.
-Each statement below removes one waterfall, and the last one keeps the code that draws the screen out of the first chunk.
+Start independent work together, and keep the current screen usable while new data or code loads.
 
 ## 1. Independent awaits run together
 
@@ -126,7 +126,75 @@ export const Route = createFileRoute('/tasks/$taskId')({
 A spinner that flashes for 80 milliseconds is worse than no spinner, and the router owns that timing.
 Set `defaultPendingMs` and `defaultPendingMinMs` on the router, rather than writing a delay into a component.
 
-## 8. Split the code the first screen does not draw
+## 8. Keep previous results visible when a filter changes
+
+Keep the text input controlled by the current text and use its deferred value for the results query.
+In this example, `TaskSearch` runs under a `QueryClientProvider`, and `fetchTasks` returns the tasks matching the filter.
+
+```tsx
+import {keepPreviousData, useQuery} from '@tanstack/react-query'
+import {memo, useDeferredValue, useState} from 'react'
+
+import {fetchTasks, type Task} from './tasks-api'
+
+export function TaskSearch() {
+  const [filter, setFilter] = useState('')
+  const deferredFilter = useDeferredValue(filter)
+  const {data, isError, isPending, isPlaceholderData} = useQuery({
+    queryKey: ['tasks', deferredFilter],
+    queryFn: ({signal}) => fetchTasks(deferredFilter, signal),
+    placeholderData: keepPreviousData,
+  })
+
+  const showingPreviousResults = filter !== deferredFilter || isPlaceholderData
+  let status = ''
+  if (isPending) {
+    status = 'Loading tasks…'
+  } else if (isError) {
+    status = 'Could not load tasks.'
+  } else if (showingPreviousResults) {
+    status = 'Showing previous results.'
+  }
+
+  return (
+    <>
+      <label>
+        Filter tasks
+        <input
+          value={filter}
+          onChange={event => setFilter(event.target.value)}
+        />
+      </label>
+      <p role="status">{status}</p>
+      {data !== undefined ? <TaskList tasks={data} /> : null}
+    </>
+  )
+}
+
+const TaskList = memo(function TaskList({tasks}: {tasks: Task[]}) {
+  if (tasks.length === 0) return <p>No matching tasks.</p>
+
+  return (
+    <ul>
+      {tasks.map(task => (
+        <li key={task.id}>{task.title}</li>
+      ))}
+    </ul>
+  )
+})
+```
+
+On the first uncached load, there are no previous results, so `isPending` shows “Loading tasks…”.
+On a filter change, React first updates the input while the query still reads the deferred filter; `TaskList` can skip rendering while its data is unchanged.
+Once the deferred filter catches up, `keepPreviousData` keeps the previous results visible for an uncached key and `isPlaceholderData` keeps the label in place until the new results arrive.
+If the new key already has cached results, Query can show them immediately.
+
+`useDeferredValue` controls render priority. It neither debounces requests nor tracks them.
+Use Query's `isFetching` when you need to know whether a request is in flight, including a background refetch for the current filter.
+Use `isPlaceholderData` to identify data carried over from a previous key; placeholder data is never written to the new key's cache entry.
+Render results from Query and keep only the input text in local state.
+
+## 9. Split the code the first screen does not draw
 
 Follow the project's route-splitting policy.
 When the project permits lazy loading a heavy leaf component, load it with `React.lazy` when the feature turns on.
