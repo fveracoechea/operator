@@ -197,18 +197,29 @@ function TaskList(props: TaskListProps) {
 }
 ```
 
-On an uncached first load, `isPending` means there is no data or error yet. The request can be paused (for example, offline); use `isFetching` to tell whether a request is in flight.
-On a filter change, React updates the input first. While the query still reads the deferred filter, label its rows as previous even if its last refetch failed. React Compiler lets the list skip work when its data is unchanged. In an app without the compiler, wrap `TaskList` in `memo` to skip that render.
+On an uncached first load, `isPending` means there is no data or error yet.
+The request can be paused (for example, offline); use `isFetching` to tell whether a request is in flight.
+On a filter change, React updates the input first.
+While the query still reads the deferred filter, label its rows as previous even if its last refetch failed.
+React Compiler lets the list skip work when its data is unchanged.
+In an app without the compiler, wrap `TaskList` in `memo` to skip that render.
 
 Once the deferred filter catches up, Query shows cached results for the new key if available.
-For an uncached key, `keepPreviousData` supplies the prior data while the new query is pending, including during retries. `isPlaceholderData` identifies that data, which is never written to the new key's cache.
-The placeholder ends on success or terminal failure. On terminal failure for an uncached key, the previous rows disappear and the load error appears. A failed refetch of the current key can still show that key's cached rows alongside the refresh error.
+For an uncached key, `keepPreviousData` supplies the prior data while the new query is pending, including during retries.
+`isPlaceholderData` identifies that data, which is never written to the new key's cache.
+The placeholder ends on success or terminal failure.
+On terminal failure for an uncached key, the previous rows disappear and the load error appears.
+A failed refetch of the current key can still show that key's cached rows alongside the refresh error.
 
-Keep the status region mounted. While updating, label any previous rows and leave the no-match message out. When the current filter succeeds, announce its count or empty result in that same region.
+Keep the status region mounted.
+While updating, label any previous rows and leave the no-match message out.
+When the current filter succeeds, announce its count or empty result in that same region.
 
 Keep only the input text in local state and render results from the query.
-`useDeferredValue` controls render priority. It neither debounces nor tracks requests.
-If request volume matters, debounce the value used by both the query key and query function. Keep the input immediate and compare it with the filter the query actually uses when marking results as stale.
+`useDeferredValue` controls render priority.
+It neither debounces nor tracks requests.
+If request volume matters, debounce the value used by both the query key and query function.
+Keep the input immediate and compare it with the filter the query actually uses when marking results as stale.
 
 ## 9. Split the code the first screen does not draw
 
