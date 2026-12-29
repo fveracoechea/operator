@@ -57,7 +57,7 @@ The entry files differ, and [module-shape.md](module-shape.md) lists the set for
 - **Choosing a module test seam, real or fake collaborators, or a test adapter**: [module-tests.md](module-tests.md).
 - **Defining expected failures, converting dependency failures, or handling failures at a caller or framework boundary**: [errors-as-values.md](errors-as-values.md).
 - **Writing a module whose operations return Effects: its service class, `make`, Layers, errors or settings**: [effect.md](effect.md).
-- **Running Effect reads through TanStack Query: runtime, cancellation, tagged outcomes and error handling**: [effect-query.md](effect-query.md).
+- **Effect reads in TanStack Query: runtime, cancellation and choosing between tagged data and rejected reads**: [effect-query.md](effect-query.md).
 - **Modeling state, events and transitions**: [State machines](effect.md#step-a-lifecycle-with-an-exhaustive-nested-match-in-a-private-machinets).
 - **Bounding an Effect retry, scoping interrupted work, or synchronizing a concurrent Effect test**: [effect-retries.md](effect-retries.md).
 - **Naming a module from the glossary, drawing a bounded context, or choosing a Repository, Aggregate or Domain Event**: [domain-driven-design.md](domain-driven-design.md).
