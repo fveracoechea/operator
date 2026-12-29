@@ -129,31 +129,39 @@ Set `defaultPendingMs` and `defaultPendingMinMs` on the router, rather than writ
 ## 8. Keep previous results visible when a filter changes
 
 Keep the text input controlled by the current text and use its deferred value for the results query.
-In this example, `TaskSearch` runs under a `QueryClientProvider`, and `fetchTasks` returns the tasks matching the filter.
+`TaskSearch` runs under a `QueryClientProvider`. The Tasks feature owns the search query's key and fetch function; `TaskListSkeleton` mirrors the list's layout and is hidden from assistive technology.
 
 ```tsx
 import {keepPreviousData, useQuery} from '@tanstack/react-query'
-import {memo, useDeferredValue, useState} from 'react'
+import {useDeferredValue, useState} from 'react'
 
-import {fetchTasks, type Task} from './tasks-api'
+import {TaskListSkeleton} from './task-list-skeleton'
+import {type Task, Tasks} from './tasks-api'
 
 export function TaskSearch() {
   const [filter, setFilter] = useState('')
   const deferredFilter = useDeferredValue(filter)
+  // oxlint-disable-next-line operator/suspending-query -- Keep the input and previous results mounted while placeholder data covers the new key.
   const {data, isError, isPending, isPlaceholderData} = useQuery({
-    queryKey: ['tasks', deferredFilter],
-    queryFn: ({signal}) => fetchTasks(deferredFilter, signal),
+    ...Tasks.queryOptions.search({filter: deferredFilter}),
     placeholderData: keepPreviousData,
   })
 
-  const showingPreviousResults = filter !== deferredFilter || isPlaceholderData
-  let status = ''
-  if (isPending) {
+  const resultsAreStale = filter !== deferredFilter || isPlaceholderData
+  const hasTasks = data !== undefined && data.length > 0
+  let status
+  if (resultsAreStale) {
+    status = hasTasks ? 'Showing previous results.' : 'Updating tasks…'
+  } else if (isPending) {
     status = 'Loading tasks…'
   } else if (isError) {
-    status = 'Could not load tasks.'
-  } else if (showingPreviousResults) {
-    status = 'Showing previous results.'
+    status =
+      data === undefined ? 'Could not load tasks.' : 'Could not refresh tasks.'
+  } else if (hasTasks) {
+    status =
+      data.length === 1 ? '1 matching task.' : `${data.length} matching tasks.`
+  } else {
+    status = 'No matching tasks.'
   }
 
   return (
@@ -166,13 +174,18 @@ export function TaskSearch() {
         />
       </label>
       <p role="status">{status}</p>
-      {data !== undefined ? <TaskList tasks={data} /> : null}
+      {isPending ? <TaskListSkeleton /> : null}
+      {hasTasks ? <TaskList tasks={data} /> : null}
     </>
   )
 }
 
-const TaskList = memo(function TaskList({tasks}: {tasks: Task[]}) {
-  if (tasks.length === 0) return <p>No matching tasks.</p>
+interface TaskListProps {
+  tasks: Task[]
+}
+
+function TaskList(props: TaskListProps) {
+  const {tasks} = props
 
   return (
     <ul>
@@ -181,18 +194,21 @@ const TaskList = memo(function TaskList({tasks}: {tasks: Task[]}) {
       ))}
     </ul>
   )
-})
+}
 ```
 
-On the first uncached load, there are no previous results, so `isPending` shows “Loading tasks…”.
-On a filter change, React first updates the input while the query still reads the deferred filter; `TaskList` can skip rendering while its data is unchanged.
-Once the deferred filter catches up, `keepPreviousData` keeps the previous results visible for an uncached key and `isPlaceholderData` keeps the label in place until the new results arrive.
-If the new key already has cached results, Query can show them immediately.
+On an uncached first load, `isPending` means there is no data or error yet. The request can be paused (for example, offline); use `isFetching` to tell whether a request is in flight.
+On a filter change, React updates the input first. While the query still reads the deferred filter, label its rows as previous even if its last refetch failed. React Compiler lets the list skip work when its data is unchanged. In an app without the compiler, wrap `TaskList` in `memo` to skip that render.
 
-`useDeferredValue` controls render priority. It neither debounces requests nor tracks them.
-Use Query's `isFetching` when you need to know whether a request is in flight, including a background refetch for the current filter.
-Use `isPlaceholderData` to identify data carried over from a previous key; placeholder data is never written to the new key's cache entry.
-Render results from Query and keep only the input text in local state.
+Once the deferred filter catches up, Query shows cached results for the new key if available.
+For an uncached key, `keepPreviousData` supplies the prior data while the new query is pending, including during retries. `isPlaceholderData` identifies that data, which is never written to the new key's cache.
+The placeholder ends on success or terminal failure. On terminal failure for an uncached key, the previous rows disappear and the load error appears. A failed refetch of the current key can still show that key's cached rows alongside the refresh error.
+
+Keep the status region mounted. While updating, label any previous rows and leave the no-match message out. When the current filter succeeds, announce its count or empty result in that same region.
+
+Keep only the input text in local state and render results from the query.
+`useDeferredValue` controls render priority. It neither debounces nor tracks requests.
+If request volume matters, debounce the value used by both the query key and query function. Keep the input immediate and compare it with the filter the query actually uses when marking results as stale.
 
 ## 9. Split the code the first screen does not draw
 
