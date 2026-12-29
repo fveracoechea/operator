@@ -1,6 +1,6 @@
 ---
 name: deep-modules
-description: 'Use for TypeScript feature and module boundaries, Effect services and Layers, state machines, retries and interruption, error handling, or a module test’s caller-facing seam and real or fake collaborators.'
+description: 'Use for TypeScript feature and module boundaries, Effect services and Layers, Effect reads in TanStack Query, state machines, retries and interruption, error handling, or a module test’s caller-facing seam and real or fake collaborators.'
 ---
 
 # Deep modules
@@ -57,6 +57,7 @@ The entry files differ, and [module-shape.md](module-shape.md) lists the set for
 - **Choosing a module test seam, real or fake collaborators, or a test adapter**: [module-tests.md](module-tests.md).
 - **Defining expected failures, converting dependency failures, or handling failures at a caller or framework boundary**: [errors-as-values.md](errors-as-values.md).
 - **Writing a module whose operations return Effects: its service class, `make`, Layers, errors or settings**: [effect.md](effect.md).
+- **Effect reads in TanStack Query**: [effect-query.md](effect-query.md) for outcomes and the client runtime. Use [effect-query-start.md](effect-query-start.md) when the query makes one Start server call.
 - **Modeling state, events and transitions**: [State machines](effect.md#step-a-lifecycle-with-an-exhaustive-nested-match-in-a-private-machinets).
 - **Bounding an Effect retry, scoping interrupted work, or synchronizing a concurrent Effect test**: [effect-retries.md](effect-retries.md).
 - **Naming a module from the glossary, drawing a bounded context, or choosing a Repository, Aggregate or Domain Event**: [domain-driven-design.md](domain-driven-design.md).

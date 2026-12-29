@@ -53,6 +53,10 @@ For a change to a TanStack API, name the relevant topic shipped with the install
 Use the installed types and upstream docs for the pinned version if there is no matching topic.
 For example, Router search changes can use `@tanstack/router-core#router-core/search-params` when the installed package ships it.
 
+When the project uses both Effect and TanStack Query, add this Code Style entry:
+
+- Effect reads in TanStack Query: installed `deep-modules` skill, topic `effect-query.md`. For a Start server function, use `effect-query-start.md`.
+
 Link relevant upstream docs or `llms.txt` for the rest of the detected stack.
 
 Check `package.json` for `operator.codeStyle` limits; defaults are 80 lines and 160 characters per line.

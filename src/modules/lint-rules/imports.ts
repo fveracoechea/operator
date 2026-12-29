@@ -1,6 +1,11 @@
 import type {Context, ESTree, SourceCode, Visitor} from '@oxlint/plugins'
 
-import {bindingOf, memberName, resolveLocalValue} from './ast.ts'
+import {
+  bindingOf,
+  isUnshadowedIdentifier,
+  memberName,
+  resolveLocalValue,
+} from './ast.ts'
 
 type Node = ESTree.Node
 
@@ -10,14 +15,6 @@ type ImportHandler = (
   specifier: string,
   typeOnly: boolean
 ) => void
-
-function isGlobal(source: SourceCode, node: Node, name: string) {
-  return (
-    node.type === 'Identifier' &&
-    node.name === name &&
-    (bindingOf(source, node)?.defs.length ?? 0) === 0
-  )
-}
 
 function importedName(node: Node) {
   if (node.type !== 'ImportSpecifier') return undefined
@@ -58,10 +55,11 @@ function isCreateRequire(source: SourceCode, input: Node) {
 /** Whether a callee is `require`, `module.require` or a `createRequire` result. */
 function isRequire(source: SourceCode, input: Node) {
   const node = resolveLocalValue(source, input)
-  if (isGlobal(source, node, 'require')) return true
+  if (isUnshadowedIdentifier(source, node, 'require')) return true
   if (node.type === 'MemberExpression')
     return (
-      memberName(node) === 'require' && isGlobal(source, node.object, 'module')
+      memberName(node) === 'require' &&
+      isUnshadowedIdentifier(source, node.object, 'module')
     )
   return node.type === 'CallExpression' && isCreateRequire(source, node.callee)
 }

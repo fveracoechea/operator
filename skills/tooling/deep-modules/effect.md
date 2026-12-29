@@ -245,6 +245,10 @@ The rest of [errors-as-values.md](errors-as-values.md) maps onto the error chann
 - `Effect.try` and `Effect.tryPromise` always take a `catch`. `Effect.catch` is for a deliberate program edge only, because it hides every new failure case.
 - A wrapped unknown cause is `cause: Schema.Defect()`.
 
+## Run Effect reads at the TanStack Query boundary
+
+For cancellable queries, feature-owned outcomes, and React error handling in an app that uses both libraries, see [effect-query.md](effect-query.md).
+
 ## Preserve safe evidence before narrowing a failure
 
 When an adapter maps or recovers from a dependency failure, expose only the failures the caller can act on.

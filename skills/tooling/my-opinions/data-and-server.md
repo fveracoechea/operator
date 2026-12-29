@@ -2,6 +2,8 @@
 
 # Server functions and schemas
 
+For a TanStack Query read backed by Effect in a Start server function, open the installed `deep-modules` skill and read `effect-query-start.md`, "Run Effect reads in a TanStack Start server function."
+
 ## Call a server function, not an internal API route
 
 Server functions, not internal API routes. A route exists only for callers outside the bundle.
