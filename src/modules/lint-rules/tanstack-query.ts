@@ -78,15 +78,24 @@ function importedGroupedSource(
   return undefined
 }
 
-function isReactQueryRequire(source: SourceCode, call: ESTree.CallExpression) {
+function reactQueryRequireCallee(call: ESTree.CallExpression) {
   const [specifier] = call.arguments
+  if (
+    specifier?.type !== 'Literal' ||
+    specifier.value !== REACT_QUERY ||
+    call.arguments.length !== 1
+  )
+    return undefined
   const callee = unwrapExpression(call.callee)
+  return callee.type === 'Identifier' && callee.name === 'require'
+    ? callee
+    : undefined
+}
+
+function isReactQueryRequire(source: SourceCode, call: ESTree.CallExpression) {
+  const callee = reactQueryRequireCallee(call)
   return (
-    specifier?.type === 'Literal' &&
-    specifier.value === REACT_QUERY &&
-    call.arguments.length === 1 &&
-    callee.type === 'Identifier' &&
-    callee.name === 'require' &&
+    callee !== undefined &&
     (bindingForReference(source, callee)?.defs.length ?? 0) === 0
   )
 }
@@ -166,16 +175,32 @@ export const suspendingQuery: Rule = {
     schema: [],
   },
   create(context) {
+    let hasQueryOrigin = false
+    const calls: ESTree.CallExpression[] = []
     return {
+      ImportDeclaration(node) {
+        if (node.source.value === REACT_QUERY && node.importKind !== 'type')
+          hasQueryOrigin = true
+      },
       CallExpression(node) {
-        const hook = calleeName(node)
-        if (
-          groupedSource(context.sourceCode, node.callee, new Set()) ===
-          'useQueries'
-        )
-          context.report({node, messageId: 'grouped'})
-        else if (hook !== undefined && NON_SUSPENDING.has(hook))
-          context.report({node, messageId: 'nonSuspending', data: {hook}})
+        if (!hasQueryOrigin && reactQueryRequireCallee(node) !== undefined)
+          hasQueryOrigin = true
+        calls.push(node)
+      },
+      'Program:exit'() {
+        for (const node of calls) {
+          if (
+            hasQueryOrigin &&
+            groupedSource(context.sourceCode, node.callee, new Set()) ===
+              'useQueries'
+          ) {
+            context.report({node, messageId: 'grouped'})
+            continue
+          }
+          const hook = calleeName(node)
+          if (hook !== undefined && NON_SUSPENDING.has(hook))
+            context.report({node, messageId: 'nonSuspending', data: {hook}})
+        }
       },
     }
   },

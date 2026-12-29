@@ -67,6 +67,25 @@ describe('the TanStack Query rules', () => {
           'useGroup({queries: [comments]})',
           "require('@tanstack/react-query').useQueries({queries: [tasks, comments]})",
         ].join('\n'),
+        'src/late-required-group.cjs': [
+          'function read() {',
+          '  return useGroup({queries: [tasks]})',
+          '}',
+          "const {useQueries: useGroup} = require('@tanstack/\\x72eact-query')",
+          'read()',
+        ].join('\n'),
+        'src/late-imported-group.ts': [
+          'const read = useGroup',
+          'export const results = read({queries: [tasks]})',
+          "import {useQueries as useGroup} from '@tanstack/\\x72eact-query'",
+        ].join('\n'),
+        'src/default-parameter-group.ts': [
+          "import {useQueries as useGroup} from '@tanstack/react-query'",
+          'export function read(results = useGroup({queries: [tasks]})) {',
+          '  const useGroup = localRead',
+          '  return [results, useGroup()]',
+          '}',
+        ].join('\n'),
         'src/other-commonjs-group.cjs': [
           "const Query = require('./queries.cjs')",
           'Query.useQueries()',
@@ -212,6 +231,22 @@ describe('the TanStack Query rules', () => {
       SUSPEND,
       SUSPEND,
     ])
+  })
+
+  test.each(['src/late-required-group.cjs', 'src/late-imported-group.ts'])(
+    '%s recognizes a later TanStack origin with an escaped package specifier',
+    file => {
+      expect(codesFor(diagnostics, file, SUSPEND)).toEqual([SUSPEND])
+    }
+  )
+
+  test('a default parameter resolves the import despite a shadowing body binding', () => {
+    const grouped = diagnostics.filter(
+      entry =>
+        entry.filename === 'src/default-parameter-group.ts' &&
+        entry.code === SUSPEND
+    )
+    expect(grouped.map(entry => entry.labels[0]?.span.line)).toEqual([2])
   })
 
   test.each([
