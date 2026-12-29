@@ -48,6 +48,8 @@ export const suspendingQuery: Rule = {
     messages: {
       nonSuspending:
         'Read with `useSuspenseQuery` or `useSuspenseInfiniteQuery`, so the surface loads behind its skeleton. A read that must not suspend keeps `{{hook}}` with an inline disable that gives its reason: `// oxlint-disable-next-line operator/suspending-query -- <reason>`. See the `react-best-practices` skill, topic `loading.md`.',
+      grouped:
+        'Read with `useSuspenseQueries` when the reads can share a Suspense boundary. If the UI needs independent loading, partial results, or local recovery, keep `useQueries` and give the reason at the call site: `// oxlint-disable-next-line operator/suspending-query -- <reason>`. See the `react-best-practices` skill, topic `loading.md`.',
     },
     schema: [],
   },
@@ -55,7 +57,8 @@ export const suspendingQuery: Rule = {
     return {
       CallExpression(node) {
         const hook = calleeName(node)
-        if (hook !== undefined && NON_SUSPENDING.has(hook))
+        if (hook === 'useQueries') context.report({node, messageId: 'grouped'})
+        else if (hook !== undefined && NON_SUSPENDING.has(hook))
           context.report({node, messageId: 'nonSuspending', data: {hook}})
       },
     }

@@ -33,10 +33,14 @@ describe('the TanStack Query rules', () => {
           'export function Me() {\n  const me = useQuery(options)\n  return <p>{me.data}</p>\n}\n',
         'src/use-infinite.ts':
           'export const pages = ReactQuery.useInfiniteQuery(options)\n',
+        'src/use-queries.ts':
+          'export const results = useQueries({queries: [tasks, comments]})\n',
         'src/suspending.ts':
-          'export const me = useSuspenseQuery(options)\nexport const pages = useSuspenseInfiniteQuery(options)\n',
+          'export const me = useSuspenseQuery(options)\nexport const pages = useSuspenseInfiniteQuery(options)\nexport const results = useSuspenseQueries({queries: [tasks, comments]})\n',
         'src/disabled.ts':
           '// oxlint-disable-next-line operator/suspending-query -- the chrome renders a fallback identity\nexport const me = useQuery(options)\n',
+        'src/disabled-group.ts':
+          '// oxlint-disable-next-line operator/suspending-query -- show each result while the others are still loading\nexport const results = useQueries({queries: [tasks, comments]})\n',
         'src/deprecated.ts': [
           'export async function loader() {',
           '  await queryClient.ensureQueryData(a)',
@@ -75,6 +79,24 @@ describe('the TanStack Query rules', () => {
   test('a suspending read passes, and so does a disable with its reason', () => {
     expect(codesFor(diagnostics, 'src/suspending.ts', SUSPEND)).toEqual([])
     expect(codesFor(diagnostics, 'src/disabled.ts', SUSPEND)).toEqual([])
+    expect(codesFor(diagnostics, 'src/disabled-group.ts', SUSPEND)).toEqual([])
+  })
+
+  test('a grouped read gets guidance on shared suspense and call-site exceptions', () => {
+    const messages = messagesFor(diagnostics, 'src/use-queries.ts', SUSPEND)
+    expect(messages).toHaveLength(1)
+    const [message] = messages
+    expect(message).toContain('`useSuspenseQueries`')
+    expect(message).toContain('share a Suspense boundary')
+    expect(message).toContain(
+      'independent loading, partial results, or local recovery'
+    )
+    expect(message).toContain(
+      '// oxlint-disable-next-line operator/suspending-query -- <reason>'
+    )
+    expect(message).toEndWith(
+      'See the `react-best-practices` skill, topic `loading.md`.'
+    )
   })
 
   test('each deprecated QueryClient method fails, naming its replacement', () => {
