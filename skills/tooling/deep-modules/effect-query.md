@@ -1,34 +1,58 @@
 # Run Effect reads at the TanStack Query boundary
 
-## Share one app-owned runtime and forward the abort signal
+For a read that runs in the browser, [run the Effect in the client runtime](#run-client-effects-in-one-app-owned-runtime). If `queryFn` makes one TanStack Start server call, [return the server function's promise](#run-the-effect-in-a-tanstack-start-server-function). Use the client runtime when the browser composes that call with other Effects.
+Both variants use the same outcome contract.
 
-For a client Effect, build it in `queryFn` and pass it to the app's `runtime.runQuery(effect, {signal})`. For a single TanStack Start server call, [return the server function's promise](#run-the-effect-in-a-tanstack-start-server-function).
-Back the runner with one app-owned `ManagedRuntime`, shared with the app's other Effect entry points and disposed when the app shuts down.
-Forward Query's `AbortSignal` so cancellation interrupts the Effect. Use an existing Effect directly for a single operation and `Effect.gen` for multiple steps.
+## Resolve answers in data and reject reads that could not answer
 
-In this example, the Task API service exposes `read(taskId: TaskId)` and its default Layer through `src/modules/task-api/main.ts`. Define `TaskId` in the API's `schemas.ts` and re-export it through that entry with `Task` and `TaskApiReadError`. Decode raw IDs at the app boundary, then pass a `TaskId` between modules.
+Resolve a flat `Schema.TaggedUnion` in `query.data` when the read produced an answer for this screen. A film, a confirmed absence and a confirmed access denial are all answers here.
+An outage is foreseeable but leaves the question unanswered. Let outages, transport failures and defects reject so Query can apply its retry and error-boundary policy.
+Query applies its normal cache, freshness, invalidation and refetch rules to every resolved variant. Resolved variants do not trigger failure retries or error boundaries.
 
-`src/modules/task-api/schemas.ts`:
+Set `staleTime` in the feature's [query options](sub-modules.md#keep-query-and-mutation-options-in-one-owning-group). Give `NotFound` a short freshness window if films can appear outside the app. Invalidate a cached `NotFound` after creation.
+Scope permission-sensitive reads to the current session. Cancel and clear the previous session's queries on sign-out or account switch.
+Invalidate affected reads when permissions change. Hide cached content if the screen must confirm access again before display.
+
+Define the read outcome once in a schema that either environment can import. Decode raw IDs at the route or RPC boundary and pass the branded `FilmId` between modules.
+For local events and other values that need no runtime decoding, use `Data.TaggedEnum` with `Data.taggedEnum` constructors.
+
+`src/modules/films/schemas.ts`:
 
 ```ts
 import {Schema} from 'effect'
 
-export const TaskId = Schema.String.pipe(Schema.brand('TaskId'))
-export type TaskId = typeof TaskId.Type
+export const FilmId = Schema.String.pipe(Schema.brand('FilmId'))
+export type FilmId = typeof FilmId.Type
+
+export const Film = Schema.Struct({title: Schema.String})
+export type Film = typeof Film.Type
+
+export const FilmRead = Schema.TaggedUnion({
+  Found: {film: Film},
+  NotFound: {},
+  AccessDenied: {},
+})
+export type FilmRead = typeof FilmRead.Type
 ```
+
+## Run client Effects in one app-owned runtime
+
+Pass the Effect to `runtime.runQuery(effect, {signal})`. Forward Query's `AbortSignal` so cancellation interrupts the Effect.
+Share one `ManagedRuntime` with the app's other Effect entry points and dispose it on shutdown.
+Pass an existing Effect for a single operation. Use `Effect.gen` to compose several steps.
 
 `src/runtime.ts`:
 
 ```ts
 import {Effect, ManagedRuntime} from 'effect'
 
-import {TaskApi} from './modules/task-api/main.ts'
+import {FilmApi} from './modules/film-api/main.ts'
 
-const managed = ManagedRuntime.make(TaskApi.layer)
+const managed = ManagedRuntime.make(FilmApi.layer)
 
 export const runtime = {
   runQuery<A, E>(
-    effect: Effect.Effect<A, E, TaskApi>,
+    effect: Effect.Effect<A, E, FilmApi>,
     options: {readonly signal: AbortSignal}
   ): Promise<A> {
     return managed.runPromise(effect, options)
@@ -37,150 +61,175 @@ export const runtime = {
 }
 ```
 
-## Normalize failures in the feature that owns the query
+## Normalize each request before recovering selected domain failures
 
-Normalize transport failures and recover on the particular Effect that needs it.
-Here a missing task is an expected success; forbidden and unavailable reads remain expected failures.
-The unavailable failure keeps the API's already-vetted reason code for diagnostics; the UI displays a stable message without exposing raw dependency error text.
-The app runtime executes the Effect, so another read can make a different decision about the same transport failure.
-TanStack Query owns caching, retries and refetches; configure those policies in the feature's [query options](sub-modules.md#keep-query-and-mutation-options-in-one-owning-group).
+The client `FilmApi` takes a `FilmId` in both operations. `resolveId` returns a canonical `FilmId` and `readFilm` returns its `Film`.
+Map recognized transport failures at each request. Keep the API's vetted reason codes for diagnostics and show stable messages to the user.
+Recover only the domain tags that answer this screen's question. Keep a typed error channel when the UI needs to distinguish failed reads.
 
-`src/modules/tasks/errors.ts`:
+`src/modules/films/errors.ts`:
 
 ```ts
 import {Schema} from 'effect'
 
-export class ReadForbidden extends Schema.TaggedError<ReadForbidden>()(
-  'Tasks.ReadForbidden',
-  {}
-) {}
-
-export class ReadUnavailable extends Schema.TaggedError<ReadUnavailable>()(
-  'Tasks.ReadUnavailable',
+export class FilmUnavailable extends Schema.TaggedError<FilmUnavailable>()(
+  'FilmUnavailable',
   {reason: Schema.Literals(['timeout', 'service-unavailable'])}
 ) {}
 
-const TaskReadFailure = Schema.Union([ReadForbidden, ReadUnavailable])
-export type TaskReadFailure = typeof TaskReadFailure.Type
-export const isReadFailure = Schema.is(TaskReadFailure)
+export class FilmConnectionFailed extends Schema.TaggedError<FilmConnectionFailed>()(
+  'FilmConnectionFailed',
+  {reason: Schema.Literals(['offline', 'connection-lost'])}
+) {}
+
+const FilmReadFailure = Schema.Union([FilmUnavailable, FilmConnectionFailed])
+export type FilmReadFailure = typeof FilmReadFailure.Type
+export const isReadFailure = Schema.is(FilmReadFailure)
 ```
 
-`src/modules/tasks/query-options.ts`:
+`sessionScope` is a nonsecret cache identifier for the active session. Use the same query options from the loader and the screen.
+
+`src/modules/films/query-options.ts`:
 
 ```ts
-import type {Task, TaskApiReadError, TaskId} from '../task-api/main.ts'
-import type {TaskReadFailure} from './errors.ts'
+import type {
+  FilmAccessDenied,
+  FilmApiReadError,
+  FilmNotFound,
+} from '../film-api/main.ts'
+import type {FilmReadFailure} from './errors.ts'
+import type {FilmId} from './schemas.ts'
 
 import {queryOptions as defineQueryOptions} from '@tanstack/react-query'
-import {Data, Effect} from 'effect'
+import {Effect} from 'effect'
 
 import {runtime} from '../../runtime.ts'
-import {TaskApi} from '../task-api/main.ts'
-import {isReadFailure, ReadForbidden, ReadUnavailable} from './errors.ts'
+import {FilmApi} from '../film-api/main.ts'
+import {FilmConnectionFailed, FilmUnavailable, isReadFailure} from './errors.ts'
+import {FilmRead} from './schemas.ts'
 
-type TaskRead = Data.TaggedEnum<{
-  Found: {readonly task: Task}
-  Missing: {}
-}>
-const TaskRead = Data.taggedEnum<TaskRead>()
-
-function normalizeRead(
-  read: Effect.Effect<Task, TaskApiReadError>
-): Effect.Effect<TaskRead, TaskReadFailure> {
+function normalizeRead<A>(
+  read: Effect.Effect<A, FilmApiReadError>
+): Effect.Effect<A, FilmNotFound | FilmAccessDenied | FilmReadFailure> {
   return read.pipe(
-    Effect.map(task => TaskRead.Found({task})),
     Effect.catchTags({
-      'TaskApi.NotFound': () => Effect.succeed(TaskRead.Missing()),
-      'TaskApi.Forbidden': () => Effect.fail(new ReadForbidden()),
-      'TaskApi.Unavailable': ({reason}) =>
-        Effect.fail(new ReadUnavailable({reason})),
+      FilmApiUnavailable: ({reason}) =>
+        Effect.fail(new FilmUnavailable({reason})),
+      FilmApiTransportFailure: ({reason}) =>
+        Effect.fail(new FilmConnectionFailed({reason})),
     })
   )
 }
 
 export const queryOptions = {
-  detail(taskId: TaskId) {
-    return defineQueryOptions<TaskRead, unknown>({
-      queryKey: ['tasks', taskId],
+  detail({id, sessionScope}: {id: FilmId; sessionScope: string}) {
+    return defineQueryOptions<FilmRead, unknown>({
+      queryKey: ['films', sessionScope, id],
       queryFn: ({signal}) =>
         runtime.runQuery(
           Effect.gen(function* () {
-            const api = yield* TaskApi
-            return yield* api.read(taskId).pipe(normalizeRead)
-          }),
+            const api = yield* FilmApi
+            const filmId = yield* api.resolveId(id).pipe(normalizeRead)
+            return yield* api.readFilm(filmId).pipe(normalizeRead)
+          }).pipe(
+            Effect.map(film => FilmRead.cases.Found.make({film})),
+            Effect.catchTags({
+              FilmNotFound: () =>
+                Effect.succeed(FilmRead.cases.NotFound.make({})),
+              FilmAccessDenied: () =>
+                Effect.succeed(FilmRead.cases.AccessDenied.make({})),
+            })
+          ),
           {signal}
         ),
-      throwOnError: error => !isReadFailure(error),
+      throwOnError: (error, query) =>
+        query.state.data === undefined && !isReadFailure(error),
     })
   },
 }
 ```
 
-`src/modules/tasks/main.ts`:
+`src/modules/films/main.ts`:
 
 ```ts
 import {isReadFailure} from './errors.ts'
 import {queryOptions} from './query-options.ts'
 
-export type {TaskReadFailure} from './errors.ts'
-export const Tasks = {isReadFailure, queryOptions}
+export type {FilmReadFailure} from './errors.ts'
+export type {Film} from './schemas.ts'
+export {FilmId, FilmRead} from './schemas.ts'
+export const Films = {isReadFailure, queryOptions}
 ```
 
-## Handle known failures before reading cached data
+## Render outcomes exhaustively and distinguish initial and refresh failures
 
-The tagged failures stay in Effect's error channel until `runPromise` rejects with them.
-Promises do not type their rejections. Treat `query.error` as `unknown` because defects can reach it too.
-Check for a known failure before matching exhaustively, and give the error boundary a generic fallback for anything else.
-A failed refetch can leave cached data present. Show the known failure first so a forbidden refetch replaces the previously visible task with the access message.
-Read tagged successes from `query.data`. Use `Data.TaggedEnum` and `Data.taggedEnum` for local outcomes and Schema when values need runtime decoding.
+Unrecovered tagged failures stay in Effect's error channel until `runPromise` rejects with them. Promises do not type their rejections, and defects can reach Query too. Treat `query.error` as `unknown` and narrow it before matching known tags.
+Show loading while the first read is pending. Offer a retry for known initial failures and show a generic error boundary for unknown initial failures.
+A failed background refresh can leave a usable cached answer. If it is safe to keep showing the answer, display a refresh notice alongside it and keep the refresh error out of the boundary.
+A resolved `AccessDenied` on refetch replaces the previously cached film and renders the access message.
 
-In the task route, pass the decoded `taskId` to this component and mount `TaskErrorFallback` on the boundary around it:
+Mount `FilmErrorFallback` on the boundary around `FilmScreen`.
+
+`src/routes/film-screen.tsx`:
 
 ```tsx
-import type {TaskId} from '../modules/task-api/main.ts'
-import type {TaskReadFailure} from '../modules/tasks/main.ts'
+import type {FilmId, FilmReadFailure} from '../modules/films/main.ts'
 
 import {useQuery} from '@tanstack/react-query'
 import {Match} from 'effect'
 
-import {Tasks} from '../modules/tasks/main.ts'
+import {FilmRead, Films} from '../modules/films/main.ts'
 
-function taskReadErrorMessage(error: TaskReadFailure): string {
+function filmReadErrorMessage(error: FilmReadFailure): string {
   return Match.value(error).pipe(
     Match.tagsExhaustive({
-      'Tasks.ReadForbidden': () => 'You do not have access to this task.',
-      'Tasks.ReadUnavailable': () => 'This task is temporarily unavailable.',
+      FilmUnavailable: () => 'This film is temporarily unavailable.',
+      FilmConnectionFailed: () => 'Could not reach the film service.',
     })
   )
 }
 
-function TaskDetails({taskId}: {taskId: TaskId}) {
-  // oxlint-disable-next-line operator/suspending-query -- cancel the read when the task view closes; TanStack Query's Suspense hooks cannot cancel.
-  const query = useQuery(Tasks.queryOptions.detail(taskId))
+export function FilmScreen({
+  id,
+  sessionScope,
+}: {
+  id: FilmId
+  sessionScope: string
+}) {
+  // oxlint-disable-next-line operator/suspending-query -- cancel the read when the film view closes; TanStack Query's Suspense hooks cannot cancel.
+  const query = useQuery(Films.queryOptions.detail({id, sessionScope}))
 
-  if (Tasks.isReadFailure(query.error))
-    return <p role="alert">{taskReadErrorMessage(query.error)}</p>
+  if (query.isPending) return <p>Loading film…</p>
 
-  if (query.data !== undefined) {
-    return Match.value(query.data).pipe(
-      Match.tagsExhaustive({
-        Found: ({task}) => <TaskCard task={task} />,
-        Missing: () => <p>Task not found.</p>,
-      })
+  if (query.isLoadingError) {
+    return (
+      <section>
+        <p role="alert">
+          {Films.isReadFailure(query.error)
+            ? filmReadErrorMessage(query.error)
+            : 'Could not load the film.'}
+        </p>
+        <button type="button" onClick={() => void query.refetch()}>
+          Retry
+        </button>
+      </section>
     )
   }
 
-  return <TaskSkeleton />
+  return (
+    <>
+      {query.isRefetchError && <p role="status">Could not refresh the film.</p>}
+      {FilmRead.match(query.data, {
+        Found: ({film}) => <h1>{film.title}</h1>,
+        NotFound: () => <p>Film not found.</p>,
+        AccessDenied: () => <p>You do not have access to this film.</p>,
+      })}
+    </>
+  )
 }
 
-function TaskErrorFallback({error}: {error: unknown}) {
-  return (
-    <p role="alert">
-      {Tasks.isReadFailure(error)
-        ? taskReadErrorMessage(error)
-        : 'Could not show this task.'}
-    </p>
-  )
+export function FilmErrorFallback() {
+  return <p role="alert">Could not show this film.</p>
 }
 ```
 
@@ -188,23 +237,11 @@ This example uses `useQuery` because [TanStack Query cancellation](https://tanst
 
 ## Run the Effect in a TanStack Start server function
 
-Return the server function's promise directly from `queryFn` when it makes one server call. Use the client `runtime.runQuery` when you compose the call with other client Effects. Keep cache keys, retries and refetch policy in the feature's query options.
+Return one server call's promise directly from `queryFn`. Keep authorization, the runtime and its dependencies on the server.
+Validate input with `Schema.toStandardSchemaV1` and return the shared `FilmRead` directly. Use the same outcome match as in the client example. The server's `readFilm` can fail with `FilmNotFound`, `FilmAccessDenied` or `FilmUnavailable`.
+Pass Query's signal to `$getFilm` and the incoming request's signal to the runtime. Server cancellation depends on the deployment signaling the disconnect and the operation honoring interruption. Pass the Effect-provided signal to abortable I/O.
 
-Validate incoming data in `.validator` with `Schema.toStandardSchemaV1`. Keep authorization, the runtime and its dependencies on the server. `readFilm` can fail with `FilmNotFound`, which carries the ID, or `FilmUnavailable`, which carries the upstream cause. A missing film answers the query. An outage leaves it unanswered.
-
-These examples use Effect 4.1.0 and TanStack Start 1.170.3.
-
-`src/modules/films/schemas.ts`:
-
-```ts
-import {Schema} from 'effect'
-
-export const Film = Schema.Struct({title: Schema.String})
-export const FilmRead = Schema.TaggedUnion({
-  Found: {film: Film},
-  NotFound: {},
-})
-```
+The Start example uses Effect 4.1.0 and TanStack Start 1.170.3.
 
 `src/modules/films/$functions.ts`:
 
@@ -214,9 +251,9 @@ import {getRequest} from '@tanstack/react-start/server'
 import {Cause, Effect, Schema} from 'effect'
 
 import {readFilm, serverRuntime} from './film.server.ts'
-import {FilmRead} from './schemas.ts'
+import {FilmId, FilmRead} from './schemas.ts'
 
-const FilmInput = Schema.Struct({id: Schema.String})
+const FilmInput = Schema.Struct({id: FilmId})
 
 export const $getFilm = createServerFn({method: 'GET'})
   .validator(Schema.toStandardSchemaV1(FilmInput))
@@ -224,9 +261,11 @@ export const $getFilm = createServerFn({method: 'GET'})
     serverRuntime.runPromise(
       readFilm(data).pipe(
         Effect.map(film => FilmRead.cases.Found.make({film})),
-        Effect.catchTag('FilmNotFound', () =>
-          Effect.succeed(FilmRead.cases.NotFound.make({}))
-        ),
+        Effect.catchTags({
+          FilmNotFound: () => Effect.succeed(FilmRead.cases.NotFound.make({})),
+          FilmAccessDenied: () =>
+            Effect.succeed(FilmRead.cases.AccessDenied.make({})),
+        }),
         Effect.catchCauseIf(
           cause => !Cause.hasInterruptsOnly(cause),
           cause =>
@@ -243,30 +282,23 @@ export const $getFilm = createServerFn({method: 'GET'})
 `src/modules/films/query-options.ts`:
 
 ```ts
+import type {FilmId, FilmRead} from './schemas.ts'
+
 import {queryOptions as defineQueryOptions} from '@tanstack/react-query'
 
 import {$getFilm} from './$functions.ts'
 
-export const filmQuery = (id: string) =>
-  defineQueryOptions({
-    queryKey: ['film', id],
-    queryFn: ({signal}) => $getFilm({data: {id}, signal}),
-  })
+export const queryOptions = {
+  detail({id, sessionScope}: {id: FilmId; sessionScope: string}) {
+    return defineQueryOptions<FilmRead, unknown>({
+      queryKey: ['films', sessionScope, id],
+      queryFn: ({signal}) => $getFilm({data: {id}, signal}),
+    })
+  },
+}
 ```
 
-After handling loading and failure, match `query.data` exhaustively:
+Log causes on the server and reject with a client-safe message. Leave interruption alone. Start serializes rejections, so the client cannot rely on the server's error class, prototype or custom properties.
+If the UI must distinguish specific failed reads, return a separate Schema-defined error payload for those failures, such as `{_tag: 'FilmUnavailable'}`. In that query's `queryFn`, recognize the payload with its schema and throw a client-side tagged error. Forward `FilmRead` unchanged and keep the generic rejection for unexpected failures.
 
-```tsx
-return FilmRead.match(query.data, {
-  Found: ({film}) => <h1>{film.title}</h1>,
-  NotFound: () => <p>Film not found.</p>,
-})
-```
-
-Return valid outcomes as tagged data. Reject failed reads so Query sets `query.error` and applies its failure policy. The handler logs the cause on the server and rejects with a client-safe message. Start serializes rejections. Treat the server's error class, prototype and custom properties as server details.
-
-If the UI needs a specific failure tag, have the server return a separate serializable payload defined with Schema, such as `{_tag: 'Unavailable'}`. In `queryFn`, throw a client-side error for that payload and return the valid outcomes unchanged. Use a generic message for unexpected failures.
-
-Pass Query's signal to `$getFilm` and `getRequest().signal` to the server runtime. Server cancellation depends on the deployment propagating the disconnect to the request signal and the operation honoring interruption. Pass the Effect-provided signal to abortable I/O.
-
-Use the [server-function module test seam](module-tests.md#test-the-module-through-its-interface) to test validation and the handler in isolation. To test serialization and cancellation, call the compiled client stub against a running Start server. Check that the browser aborts the fetch. Check separately that your deployment signals the disconnect and the operation stops.
+Use the [server-function module test seam](module-tests.md#test-the-module-through-its-interface) to run the validator and handler in isolation. For serialization and cancellation, call the compiled client stub against a running Start server. Check that the browser aborts the fetch, then check separately that your deployment signals the disconnect and stops the operation.
