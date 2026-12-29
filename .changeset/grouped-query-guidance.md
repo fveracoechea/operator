@@ -1,7 +1,7 @@
 ---
-'@fveracoechea/operator': patch
+'@fveracoechea/operator': minor
 ---
 
-- `operator/suspending-query` now covers `useQueries`. Use `useSuspenseQueries` when the reads can share a Suspense boundary, or document why the grouped read needs to stay non-suspending at its call site.
+- Existing TanStack `useQueries` calls can now fail `operator/suspending-query` under the same shared config. Switch to `useSuspenseQueries` when the reads can share a Suspense boundary, or keep `useQueries` with an `oxlint-disable-next-line operator/suspending-query -- <reason>` at the call site when the UI needs independent loading, partial results, or local recovery.
 - The React skill points to loading guidance for both initial loads and changes to visible data through filtering, sorting, pagination, or refresh.
 - Projects using Effect and TanStack Query together get a shared example for running cancellable queries through an app-owned runtime and handling tagged failures and outcomes.

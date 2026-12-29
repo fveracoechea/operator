@@ -1,8 +1,14 @@
-import type {Rule} from '@oxlint/plugins'
+import type {ESTree, Rule, SourceCode} from '@oxlint/plugins'
 
-import {calleeName, staticName} from './ast.ts'
+import {
+  bindingForReference,
+  calleeName,
+  staticName,
+  unwrapExpression,
+} from './ast.ts'
 
 const NON_SUSPENDING = new Set(['useQuery', 'useInfiniteQuery'])
+const REACT_QUERY = '@tanstack/react-query'
 
 /** Each deprecated `QueryClient` method, and the call that replaces it. */
 const REPLACEMENT = new Map([
@@ -41,6 +47,37 @@ export const namedSelect: Rule = {
   },
 }
 
+function reactQueryImport(source: SourceCode, input: ESTree.Node) {
+  const node = unwrapExpression(input)
+  const definition = bindingForReference(source, node)?.defs[0]
+  if (definition === undefined) return undefined
+  const declaration = definition.parent
+  if (
+    declaration?.type === 'ImportDeclaration' &&
+    declaration.source.value === REACT_QUERY &&
+    declaration.importKind !== 'type'
+  )
+    return definition.node
+  return undefined
+}
+
+function isGroupedRead(source: SourceCode, input: ESTree.Node) {
+  const callee = unwrapExpression(input)
+  if (callee.type === 'MemberExpression')
+    return (
+      staticName(callee.property, callee.computed) === 'useQueries' &&
+      reactQueryImport(source, callee.object)?.type ===
+        'ImportNamespaceSpecifier'
+    )
+
+  const specifier = reactQueryImport(source, callee)
+  return (
+    specifier?.type === 'ImportSpecifier' &&
+    specifier.importKind !== 'type' &&
+    staticName(specifier.imported, false) === 'useQueries'
+  )
+}
+
 export const suspendingQuery: Rule = {
   meta: {
     type: 'suggestion',
@@ -54,10 +91,19 @@ export const suspendingQuery: Rule = {
     schema: [],
   },
   create(context) {
+    let importsReactQuery = false
     return {
+      Program(node) {
+        importsReactQuery = node.body.some(
+          statement =>
+            statement.type === 'ImportDeclaration' &&
+            statement.source.value === REACT_QUERY
+        )
+      },
       CallExpression(node) {
         const hook = calleeName(node)
-        if (hook === 'useQueries') context.report({node, messageId: 'grouped'})
+        if (importsReactQuery && isGroupedRead(context.sourceCode, node.callee))
+          context.report({node, messageId: 'grouped'})
         else if (hook !== undefined && NON_SUSPENDING.has(hook))
           context.report({node, messageId: 'nonSuspending', data: {hook}})
       },

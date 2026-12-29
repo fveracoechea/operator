@@ -105,7 +105,7 @@ If the route loader warms the cache, have the component read the same query.
 const {data: task} = useSuspenseQuery(taskOptions(taskId))
 ```
 
-If the app also uses Effect, load `deep-modules`, topic `effect.md`, and follow [Run Effect reads at the TanStack Query boundary](https://github.com/fveracoechea/operator/blob/main/skills/tooling/deep-modules/effect.md#run-effect-reads-at-the-tanstack-query-boundary).
+If the app also uses Effect, load `deep-modules`, topic [effect-query.md](https://github.com/fveracoechea/operator/blob/main/skills/tooling/deep-modules/effect-query.md).
 
 ## 4. Read the world outside React with `useSyncExternalStore`
 

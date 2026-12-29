@@ -5,6 +5,7 @@ import {beforeAll, describe, expect, test} from 'bun:test'
 import {
   codesFor,
   consumerProject,
+  guidanceTopic,
   lint,
   messagesFor,
   spreadConfig,
@@ -34,13 +35,30 @@ describe('the TanStack Query rules', () => {
         'src/use-infinite.ts':
           'export const pages = ReactQuery.useInfiniteQuery(options)\n',
         'src/use-queries.ts':
-          'export const results = useQueries({queries: [tasks, comments]})\n',
+          "import {useQueries} from '@tanstack/react-query'\nexport const results = useQueries({queries: [tasks, comments]})\n",
+        'src/aliased-group.ts':
+          "import {useQueries as useGroup} from '@tanstack/react-query'\nexport const results = useGroup({queries: [tasks, comments]})\n",
+        'src/namespaced-group.ts':
+          "import * as Query from '@tanstack/react-query'\nexport const results = Query.useQueries({queries: [tasks, comments]})\n",
+        'src/local-group.ts':
+          "import {QueryClient} from '@tanstack/react-query'\nimport {useQueries} from './queries.ts'\nexport const results = useQueries(new QueryClient())\n",
+        'src/local-namespace-group.ts':
+          "import * as Query from './queries.ts'\nexport const results = Query.useQueries()\n",
+        'src/queries.ts': 'export function useQueries() { return [] }\n',
+        'src/shadowed-group.ts': [
+          "import {useQueries as useGroup} from '@tanstack/react-query'",
+          "import * as Query from '@tanstack/react-query'",
+          'export function local(useGroup: () => unknown, Query: {useQueries: () => unknown}) {',
+          '  return [useGroup(), Query.useQueries()]',
+          '}',
+          '',
+        ].join('\n'),
         'src/suspending.ts':
           'export const me = useSuspenseQuery(options)\nexport const pages = useSuspenseInfiniteQuery(options)\nexport const results = useSuspenseQueries({queries: [tasks, comments]})\n',
         'src/disabled.ts':
           '// oxlint-disable-next-line operator/suspending-query -- the chrome renders a fallback identity\nexport const me = useQuery(options)\n',
         'src/disabled-group.ts':
-          '// oxlint-disable-next-line operator/suspending-query -- show each result while the others are still loading\nexport const results = useQueries({queries: [tasks, comments]})\n',
+          "import {useQueries} from '@tanstack/react-query'\n// oxlint-disable-next-line operator/suspending-query -- show each result while the others are still loading\nexport const results = useQueries({queries: [tasks, comments]})\n",
         'src/deprecated.ts': [
           'export async function loader() {',
           '  await queryClient.ensureQueryData(a)',
@@ -82,7 +100,7 @@ describe('the TanStack Query rules', () => {
     expect(codesFor(diagnostics, 'src/disabled-group.ts', SUSPEND)).toEqual([])
   })
 
-  test('a grouped read gets guidance on shared suspense and call-site exceptions', () => {
+  test('a grouped read gets guidance on shared suspense and call-site exceptions', async () => {
     const messages = messagesFor(diagnostics, 'src/use-queries.ts', SUSPEND)
     expect(messages).toHaveLength(1)
     const [message] = messages
@@ -94,9 +112,27 @@ describe('the TanStack Query rules', () => {
     expect(message).toContain(
       '// oxlint-disable-next-line operator/suspending-query -- <reason>'
     )
-    expect(message).toEndWith(
-      'See the `react-best-practices` skill, topic `loading.md`.'
-    )
+    expect(await guidanceTopic(message)).toBe('react-best-practices/loading.md')
+  })
+
+  test('an aliased TanStack grouped read gets the same guidance', () => {
+    expect(codesFor(diagnostics, 'src/aliased-group.ts', SUSPEND)).toEqual([
+      SUSPEND,
+    ])
+  })
+
+  test('a grouped read on the TanStack namespace gets the same guidance', () => {
+    expect(codesFor(diagnostics, 'src/namespaced-group.ts', SUSPEND)).toEqual([
+      SUSPEND,
+    ])
+  })
+
+  test.each([
+    'src/local-group.ts',
+    'src/local-namespace-group.ts',
+    'src/shadowed-group.ts',
+  ])('%s has no TanStack grouped read', file => {
+    expect(codesFor(diagnostics, file, SUSPEND)).toEqual([])
   })
 
   test('each deprecated QueryClient method fails, naming its replacement', () => {
