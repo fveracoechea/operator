@@ -20,6 +20,7 @@ A loading boolean, a second copy of resolved data, and an effect that asks wheth
 
 ## Pick the task
 
+- **A TanStack Query read backed by Effect**: [Read remote data with TanStack Query](effects.md#3-read-remote-data-with-tanstack-query).
 - **An effect, or state that mirrors a prop**: [effects.md](effects.md).
 - **A component that renders more than it should**: [rendering-work.md](rendering-work.md).
 - **Data or code that arrives later than it should**: [loading.md](loading.md).

@@ -26,6 +26,7 @@ Keep programming defects and unexpected failures separate from those expected ou
 - Sort a rejection at the one call where it enters the module, such as a fetch. A missing record or a conflict becomes an expected failure. A cause the caller cannot act on stays a defect, out of the union.
 - Turn the outcome into the shape that crosses the wire once, at the boundary to the client, such as a server function or an HTTP handler, and log each failure there with its tag.
 - Throw only at a framework edge that acts on a throw, such as the query library, the router or an error boundary. A component never receives a failure-bearing value.
+- When using Effect with TanStack Query, see [Run Effect reads at the TanStack Query boundary](effect.md#run-effect-reads-at-the-tanstack-query-boundary) for rejected tagged failures and the unknown-error fallback.
 
 ## Handle or propagate every expected failure
 
