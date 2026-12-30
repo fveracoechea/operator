@@ -5,7 +5,7 @@ import {Console, Effect} from 'effect'
 import {SurvivorsFound, UnitsNotRun} from './errors.ts'
 
 const POINTER =
-  'To kill a survivor, read the `unit-testing` skill, topic `mutation-testing.md`.'
+  'To kill a survivor, read the `testing` skill, topic `mutation-testing.md`.'
 
 /** The longest snippet a line shows, so a finding stays one short line. */
 const SNIPPET_LIMIT = 60

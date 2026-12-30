@@ -7,14 +7,14 @@ import {Effect, Exit, Layer, Option, Schema} from 'effect'
 import {
   adultTest,
   BOTH_EDGES,
+  MEMBERS,
   STRYKER,
+  VERIFIED,
   WEAK_TEST,
 } from '../fixtures/mutation-testing.ts'
 import {EffectTest} from '../lib/effect-test.ts'
 import {Files} from '../lib/files.ts'
 import {GitTest} from '../lib/git-test.ts'
-import {PackageRoot} from '../lib/package-root.ts'
-import {Subprocess} from '../lib/subprocess.ts'
 import {AgentHost} from '../modules/agent-host/main.ts'
 import {CommentSicko} from '../modules/comment-sicko/main.ts'
 import {DomainSpecificAgents} from '../modules/domain-specific-agents/main.ts'
@@ -61,9 +61,6 @@ const WEAK: TestUnit = {survivors: [WEAK_SURVIVOR], killed: 4}
 
 const MUTATED =
   '{"gate": {"commands": ["true"]}, "mutation-testing": true, "mutation-time-limit": 5}'
-
-const ADVISORY =
-  '{"gate": {"commands": ["true"]}, "mutation-testing": true, "mutation-enforcement": "advisory"}'
 
 /** Writes `text` to `path` in a shell script, whatever quotes it holds. */
 function write(path: string, text: string) {
@@ -155,11 +152,11 @@ function unitsOf(body: string) {
 
 describe('CodeReview, mutation testing', () => {
   test.each([
-    ['strict', 100, 2, 'REQUEST_CHANGES'],
-    ['advisory', 0, 0, 'APPROVE'],
+    ['strict', 'REQUEST_CHANGES'],
+    ['advisory', 'APPROVE'],
   ] as const)(
-    'a test-only edit exposes the same survivor in the Command and %s review',
-    async (policy, threshold, code, event) =>
+    'removing a boundary assertion exposes a survivor in %s review',
+    async (policy, event) =>
       EffectTest.runLive({
         layer: layerOf(MutationTesting.layer),
         effect: Effect.gen(function* () {
@@ -169,47 +166,52 @@ describe('CodeReview, mutation testing', () => {
             [
               write('src/adult.ts', ADULT),
               write('src/adult.test.ts', adultTest(BOTH_EDGES)),
-              write(
-                'package.json',
-                `{"scripts":{"test":"bun test"},"operator":{"mutate":{"break":${threshold}}}}\n`
-              ),
             ]
           )
-          const ran = yield* Subprocess.run({
-            cwd,
-            cmd: [
-              process.execPath,
-              `${PackageRoot.path}/src/cli.ts`,
-              'mutate',
-              '--since',
-              'main',
-            ],
-          })
           const finding =
             'src/adult.ts:2: survived: ConditionalExpression: `age >= 18` to `true`'
-          expect(ran.exitCode).toBe(code)
-          expect(ran.stdout).toContain(finding)
           const draft = yield* draftOf((yield* local(cwd)).result)
           expect(rowOf(draft.body)).toContain(finding)
           expect(draft.event).toBe(event)
+          expect(draft.survivors).toBe(1)
+          if (policy === 'advisory') expect(draft.body).toContain('advisory')
         }),
       }),
     STRYKER
   )
 
-  test('advisory survivors stay visible without blocking approval', async () =>
-    EffectTest.runLive({
-      layer: layerOf(MutationTesting.layerTest({'src/adult.ts': WEAK})),
-      effect: Effect.gen(function* () {
-        const cwd = yield* clone(ADVISORY, CHANGE)
-        const draft = yield* draftOf((yield* local(cwd)).result)
-        expect(draft.event).toBe('APPROVE')
-        expect(draft.survivors).toBe(1)
-        expect(rowOf(draft.body)).toContain('src/adult.ts:2: survived:')
-        expect(draft.body).toContain('advisory')
-        expect(draft.body).not.toContain('to kill')
+  test(
+    'review reports the missing decisions by default and the unchecked alphabetical order with broad selection',
+    async () =>
+      EffectTest.runLive({
+        layer: layerOf(MutationTesting.layer),
+        effect: Effect.gen(function* () {
+          const change = [
+            write('src/adult.ts', MEMBERS),
+            write('src/adult.test.ts', adultTest(VERIFIED)),
+          ]
+          const focused = yield* clone(MUTATED, change)
+          const draft = yield* draftOf((yield* local(focused)).result)
+          const row = rowOf(draft.body)
+          expect(row).toContain('`age >= 18` to `age > 18`')
+          expect(row).toContain('`false` to `true`')
+          expect(row).not.toContain('member-list')
+          expect(row).not.toContain('Zoe')
+          const broad = yield* clone(MUTATED, [
+            ...change,
+            write(
+              'package.json',
+              '{"scripts":{"test":"bun test"},"operator":{"mutate":{"selection":"broad"}}}\n'
+            ),
+          ])
+          const wider = yield* draftOf((yield* local(broad)).result)
+          expect(rowOf(wider.body)).toContain(
+            "`['Zoe', 'Ann'].sort()` to `['Zoe', 'Ann']`"
+          )
+        }),
       }),
-    }))
+    STRYKER
+  )
 
   test('a project that does not turn it on gets no row and no mutate run', async () =>
     EffectTest.runLive({

@@ -14,9 +14,14 @@ export const TimingsFile = Schema.Struct({
 })
 
 const Count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))
+const Selection = Schema.Literals(['focused', 'broad'])
+export type Selection = typeof Selection.Type
 
 /** What a project may change, read from `operator.mutate` in its `package.json`. */
 export const MutateSettings = Schema.Struct({
+  selection: Selection.pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed('focused' as const))
+  ),
   ignore: Schema.Array(Schema.String).pipe(
     Schema.withDecodingDefaultKey(Effect.succeed([]))
   ),
@@ -110,6 +115,7 @@ export type StrykerOutcome = typeof StrykerOutcome.Type
 
 /** What one Stryker child run mutates, how it tests, and where it writes. */
 export const ChildRun = Schema.Struct({
+  selection: Selection,
   mutate: Schema.Array(Schema.String),
   command: Schema.String,
   workers: Schema.Int,

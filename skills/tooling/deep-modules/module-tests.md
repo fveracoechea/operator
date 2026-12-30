@@ -84,4 +84,4 @@ A module test calls the operation on the interface object.
 A route test starts the server on a free port, or calls its `fetch` handler with a real `Request`, and asserts the status and the body.
 The route is a caller, so a route test fakes the module at its entry file and never reaches past it.
 
-Use `unit-testing`, topic `writing-tests.md`, to check that the finished test catches a deliberate break.
+Use `testing`, topic `writing-tests.md`, to check that the finished test catches a deliberate break.

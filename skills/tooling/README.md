@@ -19,6 +19,6 @@ Manual skills also set `disable-model-invocation: true` and repeat the invocatio
 - **[no-comments](./no-comments/SKILL.md)** - Use before writing or editing a comment in any code, when the user wants comments cut, or when auditing a Comment Sicko report.
 - **[operator-init](./operator-init/SKILL.md)** - Initialize a TypeScript project with Operator conventions.
 - **[review-rules](./review-rules/SKILL.md)** - Use when you are an operator Reviewer that reports findings on a change, or when you change how a Reviewer reports its findings.
-- **[unit-testing](./unit-testing/SKILL.md)** - Test value, deliberate breaks, vacuous assertions and mutation testing survivors.
+- **[testing](./testing/SKILL.md)** - Test value, deliberate breaks, vacuous assertions and mutation testing survivors.
 
 For glossary and ADR work, use the vendored [domain-modeling](../vendor/mattpocock/domain-modeling/SKILL.md) Skill. Read the [ADR guide](../../docs/adr-guide.md) before writing a record.

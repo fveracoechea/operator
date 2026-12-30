@@ -1,9 +1,9 @@
 ---
-name: unit-testing
+name: testing
 description: 'Use to decide whether a unit test earns its place, prove that it catches a deliberate break, fix a vacuous assertion, or kill a mutation testing survivor.'
 ---
 
-# Unit testing
+# Testing
 
 A unit test earns its place when it catches a real break in the project's behavior.
 
