@@ -4,6 +4,14 @@ import {BunServices} from '@effect/platform-bun'
 import {describe, expect, test} from 'bun:test'
 import {Effect, Exit, Layer, Option, Schema} from 'effect'
 
+import {
+  adultTest,
+  BOTH_EDGES,
+  MEMBERS,
+  STRYKER,
+  VERIFIED,
+  WEAK_TEST,
+} from '../fixtures/mutation-testing.ts'
 import {EffectTest} from '../lib/effect-test.ts'
 import {Files} from '../lib/files.ts'
 import {GitTest} from '../lib/git-test.ts'
@@ -64,14 +72,16 @@ const ADULT = 'export function isAdult(age: number) {\n  return age >= 18\n}\n'
 /** One changed file, since a run on an unchanged working tree stops. */
 const CHANGE = [write('src/adult.ts', ADULT)]
 
-/**
- * A clone whose base runs `bun test` and sets `settings`, with `script` run in
- * the clone after it.
- */
+interface CloneInput {
+  readonly settings: string
+  readonly feature: readonly string[]
+  readonly base?: readonly string[]
+}
+
 const clone = Effect.fn('CodeReviewMutationTest.clone')(function* (
-  settings: string,
-  script: readonly string[]
+  input: CloneInput
 ) {
+  const {settings, feature, base = []} = input
   const cwd = yield* GitTest.clone([
     'mkdir -p .github src',
     write('.github/agent-review.json', `${settings}\n`),
@@ -79,12 +89,13 @@ const clone = Effect.fn('CodeReviewMutationTest.clone')(function* (
     write('stryker.config.json', '{"timeoutMS": 60000}\n'),
     write('.gitignore', 'node_modules\n'),
     write('src/base.ts', 'export const base = 1\n'),
+    ...base,
     'git add -A',
     'git commit -q -m base',
   ])
   yield* GitTest.shell({
     cwd,
-    script: ['git switch -q -c feature', ...script].join('\n'),
+    script: ['git switch -q -c feature', ...feature].join('\n'),
   })
   return cwd
 })
@@ -141,11 +152,87 @@ function unitsOf(body: string) {
 }
 
 describe('CodeReview, mutation testing', () => {
+  test.each([
+    ['strict', 'REQUEST_CHANGES'],
+    ['advisory', 'APPROVE'],
+  ] as const)(
+    'removing a boundary assertion exposes a survivor in %s review',
+    async (policy, event) =>
+      EffectTest.runLive({
+        layer: layerOf(MutationTesting.layer),
+        effect: Effect.gen(function* () {
+          const cwd = yield* clone({
+            settings: `{"gate":{"commands":["true"]},"mutation-testing":true,"mutation-enforcement":"${policy}"}`,
+            feature: [write('src/adult.test.ts', WEAK_TEST)],
+            base: [
+              write('src/adult.ts', ADULT),
+              write('src/adult.test.ts', adultTest(BOTH_EDGES)),
+            ],
+          })
+          const finding =
+            'src/adult.ts:2: survived: ConditionalExpression: `age >= 18` to `true`'
+          const draft = yield* draftOf((yield* local(cwd)).result)
+          expect(rowOf(draft.body)).toContain(finding)
+          expect(draft.event).toBe(event)
+          expect(draft.survivors).toBe(1)
+          if (policy === 'advisory') expect(draft.body).toContain('advisory')
+          else expect(draft.body).toContain('1 mutation survivor to kill')
+          const cached = yield* Files.readText(
+            `${cwd}/.operator/mutation-timings.json`
+          )
+          expect(Option.getOrElse(cached, () => '')).toContain('"src/adult.ts"')
+        }),
+      }),
+    STRYKER
+  )
+
+  test(
+    'review reports the missing decisions by default and the unchecked alphabetical order with broad selection',
+    async () =>
+      EffectTest.runLive({
+        layer: layerOf(MutationTesting.layer),
+        effect: Effect.gen(function* () {
+          const change = [
+            write('src/adult.ts', MEMBERS),
+            write('src/adult.test.ts', adultTest(VERIFIED)),
+          ]
+          const focused = yield* clone({settings: MUTATED, feature: change})
+          const draft = yield* draftOf((yield* local(focused)).result)
+          const row = rowOf(draft.body)
+          expect(row).toContain('`age >= 18` to `age > 18`')
+          expect(row).toContain('`false` to `true`')
+          expect(row).not.toContain('member-list')
+          expect(row).not.toContain('Zoe')
+          const broad = yield* clone({
+            settings:
+              '{"gate":{"commands":["true"]},"mutation-testing":true,"mutation-selection":"broad"}',
+            feature: [
+              ...change,
+              write(
+                'package.json',
+                '{"scripts":{"test":"bun test"},"operator":{"mutate":{"selection":"focused"}}}\n'
+              ),
+              write('.github/agent-review.json', `${MUTATED}\n`),
+            ],
+          })
+          const wider = yield* draftOf((yield* local(broad)).result)
+          expect(rowOf(wider.body)).toContain(
+            "`['Zoe', 'Ann'].sort()` to `['Zoe', 'Ann']`"
+          )
+          expect(rowOf(wider.body)).toContain('broad')
+        }),
+      }),
+    STRYKER
+  )
+
   test('a project that does not turn it on gets no row and no mutate run', async () =>
     EffectTest.runLive({
       layer: layerOf(MutationTesting.layerTest({'src/adult.ts': WEAK})),
       effect: Effect.gen(function* () {
-        const cwd = yield* clone('{"gate": {"commands": ["true"]}}', CHANGE)
+        const cwd = yield* clone({
+          settings: '{"gate": {"commands": ["true"]}}',
+          feature: CHANGE,
+        })
         const run = yield* local(cwd)
         const draft = yield* draftOf(run.result)
         expect(draft.event).toBe('APPROVE')
@@ -154,25 +241,6 @@ describe('CodeReview, mutation testing', () => {
           `${cwd}/.operator/mutation-timings.json`
         )
         expect(timings).toBe(false)
-      }),
-    }))
-
-  test('a survivor is a finding in the same draft, which requests changes', async () =>
-    EffectTest.runLive({
-      layer: layerOf(MutationTesting.layerTest({'src/adult.ts': WEAK})),
-      effect: Effect.gen(function* () {
-        const cwd = yield* clone(MUTATED, CHANGE)
-        const run = yield* local(cwd)
-        const draft = yield* draftOf(run.result)
-        expect(draft.event).toBe('REQUEST_CHANGES')
-        expect(draft.body).toContain('1 mutation survivor to kill')
-        expect(rowOf(draft.body)).toContain(
-          'src/adult.ts:2: survived: ConditionalExpression: `age >= 18` to `true`'
-        )
-        const cached = yield* Files.readText(
-          `${cwd}/.operator/mutation-timings.json`
-        )
-        expect(Option.getOrElse(cached, () => '')).toContain('"src/adult.ts"')
       }),
     }))
 
@@ -190,14 +258,17 @@ describe('CodeReview, mutation testing', () => {
         })
       ),
       effect: Effect.gen(function* () {
-        const cwd = yield* clone(MUTATED, [
-          ...CHANGE,
-          'mkdir -p .operator',
-          write(
-            '.operator/mutation-timings.json',
-            '{"version": 1, "units": {"src/slow.ts": 9000, "src/long.ts": 1000, "src/b.ts": 10, "src/c.ts": 10}}\n'
-          ),
-        ])
+        const cwd = yield* clone({
+          settings: MUTATED,
+          feature: [
+            ...CHANGE,
+            'mkdir -p .operator',
+            write(
+              '.operator/mutation-timings.json',
+              '{"version": 1, "units": {"src/slow.ts": 9000, "src/long.ts": 1000, "src/b.ts": 10, "src/c.ts": 10}}\n'
+            ),
+          ],
+        })
         const second = yield* Effect.exit(
           job({cwd, shard: new Shard({index: 2, count: 2})})
         )
@@ -232,7 +303,7 @@ describe('CodeReview, mutation testing', () => {
         })
       ),
       effect: Effect.gen(function* () {
-        const cwd = yield* clone(MUTATED, CHANGE)
+        const cwd = yield* clone({settings: MUTATED, feature: CHANGE})
         const alone = yield* local(cwd)
         const whole = yield* draftOf(alone.result)
         const jobs = [1, 2, 3, 4].map(index =>
@@ -256,11 +327,14 @@ describe('CodeReview, mutation testing', () => {
     EffectTest.runLive({
       layer: layerOf(MutationTesting.layer),
       effect: Effect.gen(function* () {
-        const cwd = yield* clone(MUTATED, [
-          write('src/own.ts', 'export const own = 1\n'),
-          'git add -A',
-          'git commit -q -m own',
-        ])
+        const cwd = yield* clone({
+          settings: MUTATED,
+          feature: [
+            write('src/own.ts', 'export const own = 1\n'),
+            'git add -A',
+            'git commit -q -m own',
+          ],
+        })
         yield* GitTest.shell({
           cwd: `${cwd}/../origin`,
           script: [
@@ -286,53 +360,54 @@ describe('CodeReview, mutation testing', () => {
       }),
     }))
 
-  test("a run gets the project's time limit and the branch's changes since its base", async () => {
-    const runs: unknown[] = []
-    const testing = Layer.mock(MutationTesting, {
-      run: run => {
-        runs.push(run)
-        return Effect.succeed({
-          dealt: 0,
-          survivors: [],
-          untested: [],
-          notTested: [],
-          failures: [],
-          detected: 0,
-          timings: {},
-          breakAt: 100,
-        })
-      },
-      readTimings: () => Effect.succeed({}),
-      writeTimings: () => Effect.void,
-    })
-    return EffectTest.runLive({
-      layer: layerOf(testing),
-      effect: Effect.gen(function* () {
-        const cwd = yield* clone(MUTATED, [write('src/adult.ts', ADULT)])
-        const base = yield* GitTest.shell({cwd, script: 'git rev-parse main'})
-        yield* local(cwd)
-        expect(runs).toEqual([
-          {
-            root: cwd,
-            since: {ref: base, base, changedOnly: true},
-            shard: {index: 1, count: 1},
-            timings: {},
-            timeLimit: 5,
-          },
-        ])
+  test(
+    'review keeps a mixed edit to its changed line and lists a unit whose beside test was renamed',
+    async () =>
+      EffectTest.runLive({
+        layer: layerOf(MutationTesting.layer),
+        effect: Effect.gen(function* () {
+          const source = `${ADULT}export const verified = false\n`
+          const cwd = yield* clone({
+            settings: MUTATED,
+            base: [
+              write('src/adult.ts', source),
+              write('src/adult.test.ts', adultTest(BOTH_EDGES)),
+              write(
+                'src/minor.ts',
+                'export const isMinor = (age: number) => age < 18\n'
+              ),
+              write('src/minor.test.ts', 'export {}\n'),
+            ],
+            feature: [
+              write('src/adult.ts', source.replace('>= 18', '>= 19')),
+              write(
+                'src/adult.test.ts',
+                adultTest(['expect(isAdult(19)).toBe(true)'])
+              ),
+              'git mv src/minor.test.ts src/minor.spec.ts',
+            ],
+          })
+          const draft = yield* draftOf((yield* local(cwd)).result)
+          expect(rowOf(draft.body)).toContain('src/adult.ts:2: survived:')
+          expect(rowOf(draft.body)).not.toContain('src/adult.ts:4: survived:')
+          expect(rowOf(draft.body)).toContain('src/minor.ts: untested:')
+        }),
       }),
-    })
-  })
+    STRYKER
+  )
 
   test('on the real module, a local run and a run in 4 shards list the same units', async () =>
     EffectTest.runLive({
       layer: layerOf(MutationTesting.layer),
       effect: Effect.gen(function* () {
-        const cwd = yield* clone(MUTATED, [
-          write('src/long.ts', ADULT.repeat(5)),
-          write('src/b.ts', ADULT),
-          write('src/c.ts', ADULT),
-        ])
+        const cwd = yield* clone({
+          settings: MUTATED,
+          feature: [
+            write('src/long.ts', ADULT.repeat(5)),
+            write('src/b.ts', ADULT),
+            write('src/c.ts', ADULT),
+          ],
+        })
         const alone = yield* local(cwd)
         const whole = yield* draftOf(alone.result)
         const jobs = [2, 3, 4].map(index =>

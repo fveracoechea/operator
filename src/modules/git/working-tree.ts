@@ -84,7 +84,10 @@ export const WorkingTree = {
   }),
   changedNames: Effect.fn('Git.changedNames')(function* (input: ChangedInput) {
     const {cwd, from} = input
-    const result = yield* git({cwd, args: [...DIFF, '-z', '--name-only', from]})
+    const result = yield* git({
+      cwd,
+      args: [...DIFF, '-z', '--name-only', '--no-renames', from],
+    })
     return names(result.stdout)
   }),
   untracked: Effect.fn('Git.untracked')(function* (input: UntrackedInput) {

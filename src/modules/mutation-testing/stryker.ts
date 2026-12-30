@@ -1,3 +1,4 @@
+import type {Selection} from './schemas.ts'
 import type {Duration} from 'effect'
 
 import {Effect, Option, Schema} from 'effect'
@@ -9,6 +10,7 @@ import {ChildRunJson, StrykerOutcome} from './schemas.ts'
 
 /** One Stryker run: what to mutate, the command that tests it, its workers. */
 export interface StrykerRunInput {
+  readonly selection: Selection
   readonly root: string
   readonly mutate: readonly string[]
   readonly command: string
@@ -37,6 +39,7 @@ export const Stryker = {
     const folder = yield* Files.tempFolder
     const out = `${folder}/outcome.json`
     const run = yield* Schema.encodeEffect(ChildRunJson)({
+      selection: input.selection,
       mutate,
       command,
       workers,

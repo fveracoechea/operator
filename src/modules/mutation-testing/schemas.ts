@@ -14,9 +14,15 @@ export const TimingsFile = Schema.Struct({
 })
 
 const Count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))
+export const Selection = Schema.Literals(['focused', 'broad'])
+export type Selection = typeof Selection.Type
+export const DEFAULT_SELECTION = 'focused'
 
 /** What a project may change, read from `operator.mutate` in its `package.json`. */
 export const MutateSettings = Schema.Struct({
+  selection: Selection.pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_SELECTION))
+  ),
   ignore: Schema.Array(Schema.String).pipe(
     Schema.withDecodingDefaultKey(Effect.succeed([]))
   ),
@@ -77,6 +83,7 @@ export type NotTested = typeof NotTested.Type
  * did not finish, and the others still count.
  */
 export const Mutated = Schema.Struct({
+  selection: Selection,
   dealt: Schema.Int,
   survivors: Schema.Array(Survivor),
   untested: Schema.Array(Schema.String),
@@ -110,6 +117,7 @@ export type StrykerOutcome = typeof StrykerOutcome.Type
 
 /** What one Stryker child run mutates, how it tests, and where it writes. */
 export const ChildRun = Schema.Struct({
+  selection: Selection,
   mutate: Schema.Array(Schema.String),
   command: Schema.String,
   workers: Schema.Int,

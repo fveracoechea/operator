@@ -27,7 +27,7 @@ import {
   REPLY_MARKER,
   roundMarker,
 } from './markers.ts'
-import {mutationFacts} from './mutation-row.ts'
+import {mutationFacts} from './mutation-policy.ts'
 import {newFindings} from './new-findings.ts'
 import {isOptIn} from './roster.ts'
 import {roundBody} from './round-body.ts'
@@ -244,9 +244,9 @@ export const concludeRound = Effect.fn('Review.concludeRound')(function* (
       )
     ),
     openBlockers: found.blockers.length + carried.length,
-    survivors: mutated.survivors,
+    survivors: mutated.blockingSurvivors,
     failed: failed.length,
-    mutationIncomplete: mutated.mutationIncomplete,
+    mutationIncomplete: mutated.incompleteShards > 0,
     ownLabel: state.ownLabel,
     moved: moved !== undefined,
     approval: context.approval,

@@ -11,10 +11,15 @@ Use the skill or reference for your task.
 - Sharing a state machine in React: `/react-composition`, topic `state-machine.md`.
 - Designing a function's parameters or a module's interface: `/deep-modules`, topic `interface-design.md`.
 - Using a Bun API, built-in check, test runner or script: the Bun docs below.
-- Choosing a module's test seam, real or fake collaborators, or a test adapter: `/deep-modules`, topic `module-tests.md`.
+- Choosing a module's test seam or wiring a test adapter: `/deep-modules`, topic `module-tests.md`.
 - Synchronizing a retry or interruption test: `/deep-modules`, topic `effect-retries.md`.
-- Deciding whether a test earns its place, checking that it catches a break, or killing a survivor: `/unit-testing`.
-- Working test-first or following a red-green-refactor request: `/tdd`.
+- Choosing or running unit, integration, system or end-to-end tests: `/testing`. See [the worker cap test](src/modules/mutation-testing/workers.test.ts).
+- Reproducing a bug, choosing collaborators, checking assertions or investigating a survivor: `/testing`.
+- Focus a file with `bun run test ./src/modules/mutation-testing/workers.test.ts`.
+  Add `-t 'a project that sets no cores gets four workers'` to run one scenario.
+  Check that the summary shows at least one passing test. Bun can exit 0 when every selected test is skipped.
+  Run `bun run test` before handing off behavior changes.
+- Working test-first: `/tdd` for the loop, `/testing` for collaborator choices.
 - Sorting, filtering or looping over an array, a Set, a Map or an object: `/collections-and-iteration`.
 - Writing or editing a comment: `/no-comments`.
 - Troubleshooting a built-in diagnostic listed by `/lint-fixing`: follow its Topic File. For an `operator/*` diagnostic, follow the pointer in the message.

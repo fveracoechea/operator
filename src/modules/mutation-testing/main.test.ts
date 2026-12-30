@@ -173,7 +173,7 @@ describe('MutationTesting.run, named units', () => {
           })
           expect(MutationTesting.passes(mutated)).toBe(true)
           expect(survivors(stdout)).toHaveLength(1)
-          expect(stdout).toContain('score 80.0 (break 75)')
+          expect(stdout).toContain('score 80.0 (break 75; selection: focused)')
         }),
       }),
     STRYKER
@@ -191,7 +191,7 @@ describe('MutationTesting.run, named units', () => {
             last
           )?.groups
         expect(named).toEqual({
-          skill: 'unit-testing',
+          skill: 'testing',
           topic: 'mutation-testing.md',
         })
         const topic = yield* Files.readText(

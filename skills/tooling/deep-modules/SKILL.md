@@ -54,7 +54,7 @@ The entry files differ, and [module-shape.md](module-shape.md) lists the set for
 - **Adding a sub-module, selectors, or query, mutation or form options**: [sub-modules.md](sub-modules.md).
 - **Reading environment variables, storing shared data, or owning request, transient or listener-lifecycle state**: [server-state.md](server-state.md).
 - **Designing or reviewing an interface, a function's parameter, or deciding whether a module earns its place**: [interface-design.md](interface-design.md).
-- **Choosing a module test seam, real or fake collaborators, or a test adapter**: [module-tests.md](module-tests.md).
+- **Choosing a module test seam or wiring a test adapter**: [module-tests.md](module-tests.md). For collaborator choices use `testing`, topic `collaborators.md`.
 - **Defining expected failures, converting dependency failures, or handling failures at a caller or framework boundary**: [errors-as-values.md](errors-as-values.md).
 - **Writing a module whose operations return Effects: its service class, `make`, Layers, errors or settings**: [effect.md](effect.md).
 - **Effect reads in TanStack Query**: [effect-query.md](effect-query.md) for outcomes and the client runtime. Use [effect-query-start.md](effect-query-start.md) when the query makes one Start server call.
@@ -62,4 +62,4 @@ The entry files differ, and [module-shape.md](module-shape.md) lists the set for
 - **Bounding an Effect retry, scoping interrupted work, or synchronizing a concurrent Effect test**: [effect-retries.md](effect-retries.md).
 - **Naming a module from the glossary, drawing a bounded context, or choosing a Repository, Aggregate or Domain Event**: [domain-driven-design.md](domain-driven-design.md).
 
-To prove that a finished test catches a break, use `unit-testing`, topic `writing-tests.md`.
+To prove that a finished test catches a break, use `testing`, topic `writing-tests.md`.

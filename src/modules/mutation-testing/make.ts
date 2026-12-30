@@ -1,6 +1,6 @@
 import type {ProjectRoot} from '../project/main.ts'
 import type {MutationTestingShape} from './main.ts'
-import type {MutationTimings, Shard, Survivor} from './schemas.ts'
+import type {MutationTimings, Selection, Shard, Survivor} from './schemas.ts'
 import type {Since, Target} from './targets.ts'
 import type {UnitResult} from './units.ts'
 
@@ -22,6 +22,7 @@ import {Workers} from './workers.ts'
  */
 export interface RunInput {
   readonly root: ProjectRoot
+  readonly selection?: Selection
   readonly cwd?: string | undefined
   readonly files?: readonly string[] | undefined
   readonly since?: Since | undefined
@@ -36,6 +37,7 @@ interface MutatedInput {
   readonly dealt: readonly Target[]
   readonly results: readonly UnitResult[]
   readonly breakAt: number
+  readonly selection: Selection
 }
 
 /** A mutant no beside test caught; a line no test reaches counts too. */
@@ -77,7 +79,7 @@ function byPlace(a: Mutant, b: Mutant) {
 }
 
 const mutatedOf = Effect.fnUntraced(function* (input: MutatedInput) {
-  const {root, dealt, results, breakAt} = input
+  const {root, dealt, results, breakAt, selection} = input
   const ran = results.flatMap(result =>
     result._tag === 'Mutated' ? [result] : []
   )
@@ -98,6 +100,7 @@ const mutatedOf = Effect.fnUntraced(function* (input: MutatedInput) {
     ])
   )
   return {
+    selection,
     dealt: dealt.length,
     survivors: survived.map((mutant): Survivor => ({
       file: mutant.file,
@@ -136,7 +139,7 @@ export const make = Effect.gen(function* () {
       root,
       key: 'mutate',
       schema: MutateSettings,
-      flags: {cores: input.cores},
+      flags: {cores: input.cores, selection: input.selection},
     })
     const found = yield* targets.find({
       root,
@@ -153,6 +156,7 @@ export const make = Effect.gen(function* () {
     })
     const results = yield* Units.run({
       root,
+      selection: settings.selection,
       runner: yield* runnerOf(root),
       targets: dealt.filter(target => target.tests.length > 0),
       workers: Workers.count({
@@ -161,7 +165,13 @@ export const make = Effect.gen(function* () {
       }),
       timeLimit: input.timeLimit,
     })
-    return yield* mutatedOf({root, dealt, results, breakAt: settings.break})
+    return yield* mutatedOf({
+      root,
+      dealt,
+      results,
+      breakAt: settings.break,
+      selection: settings.selection,
+    })
   })
 
   return {run, ...Timings} satisfies MutationTestingShape

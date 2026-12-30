@@ -101,6 +101,25 @@ const twoSkills = {
 }
 
 describe('sync.sh', () => {
+  test('both agents migrate managed unit-testing to the published testing skill', async () => {
+    const dest = await tempDir('dest')
+    const agents = 'claude-code,opencode'
+    const previous = await sourceTree({'tooling/unit-testing': 'Old guidance'})
+    const current = resolve(import.meta.dir, '../skills')
+    await sync(previous, dest, agents)
+
+    await sync(current, dest, agents)
+    await Promise.all(
+      ['.claude/skills', '.agents/skills'].map(async tree => {
+        const root = join(dest, tree)
+        expect(await names(root)).not.toContain('unit-testing')
+        expect(await Bun.file(join(root, 'testing/SKILL.md')).text()).toContain(
+          'name: testing'
+        )
+      })
+    )
+  })
+
   test('writes both agent trees, each with a sentinel', async () => {
     const source = await sourceTree(twoSkills)
     const dest = await tempDir('dest')

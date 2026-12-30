@@ -26,6 +26,18 @@ export function adultTest(assertions: readonly string[]) {
 
 export const WEAK_TEST = adultTest(['expect(isAdult(18)).toBe(true)'])
 
+export const MEMBERS = `export const className = 'member-list'
+export const names = ['Zoe', 'Ann'].sort()
+export function isAdult(age: number, verified = false) {
+  return verified && age >= 18
+}
+`
+
+export const VERIFIED = [
+  'expect(isAdult(19, true)).toBe(true)',
+  'expect(isAdult(17, true)).toBe(false)',
+]
+
 export const BOTH_EDGES = [
   'expect(isAdult(18)).toBe(true)',
   'expect(isAdult(17)).toBe(false)',

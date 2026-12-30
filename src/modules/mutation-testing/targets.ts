@@ -16,13 +16,12 @@ export interface Target {
 
 /**
  * The lines changed between the merge base with `ref` and the working tree;
- * with `base`, only the files the branch changes since its fork from it, and
- * with `changedOnly`, no unit for a changed test.
+ * with `base`, only the files the branch changes since its fork from it.
  */
 export interface Since {
   readonly ref: string
   readonly base?: string | undefined
-  readonly changedOnly?: boolean | undefined
+  readonly testEdits: 'ignore' | 'whole-unit' | 'unchanged-unit'
 }
 
 export interface FindInput {
@@ -176,7 +175,7 @@ interface AddInput {
 }
 
 /** What to mutate in each file, where an undefined entry is the whole file. */
-function changesOf(changedOnly: boolean) {
+function changesOf() {
   const files = new Map<string, readonly LineRange[] | undefined>()
   function add(input: AddInput) {
     const {path, lines} = input
@@ -190,25 +189,7 @@ function changesOf(changedOnly: boolean) {
   return {
     files,
     add,
-    addChanged: Effect.fnUntraced(function* (input: ChangedInput) {
-      const {root, path, lines} = input
-      const project = yield* Project
-      const units = yield* project.unitsOfTest(path)
-      if (units.length === 0) {
-        add({path, lines})
-        return
-      }
-      if (changedOnly) return
-      const existing = yield* existingUnits({root, path})
-      for (const unit of existing) add({path: unit})
-    }),
   }
-}
-
-interface ChangedInput {
-  readonly root: string
-  readonly path: string
-  readonly lines?: readonly LineRange[]
 }
 
 type Changes = ReturnType<typeof changesOf>
@@ -227,17 +208,37 @@ const addSince = Effect.fnUntraced(function* (input: AddSinceInput) {
   const {root, since, changes} = input
   const git = yield* Git
   const {from, own} = yield* start({root, since})
-  const ranges = yield* git.changedRanges({cwd: root, from}).pipe(Effect.orDie)
-  const untracked = yield* git.untracked({cwd: root}).pipe(Effect.orDie)
-  yield* Effect.forEach(
-    ranges.filter(file => own?.has(file.path) ?? true),
-    file => changes.addChanged({root, path: file.path, lines: file.ranges}),
-    {discard: true, concurrency: 'unbounded'}
+  const {testEdits} = since
+  const [ranges, added, names] = yield* Effect.all(
+    [
+      git.changedRanges({cwd: root, from}),
+      git.untracked({cwd: root}),
+      testEdits === 'ignore'
+        ? Effect.succeed([])
+        : git.changedNames({cwd: root, from}),
+    ],
+    {concurrency: 'unbounded'}
+  ).pipe(Effect.orDie)
+  const untracked = new Set(added)
+  const lines = new Map<string, readonly LineRange[] | undefined>(
+    ranges.map(file => [file.path, file.ranges])
   )
-  yield* Effect.forEach(untracked, path => changes.addChanged({root, path}), {
-    discard: true,
-    concurrency: 'unbounded',
-  })
+  for (const path of added) lines.set(path, undefined)
+  const project = yield* Project
+  const beside = new Set<string>()
+  const paths = new Set([...lines.keys(), ...names])
+  for (const path of paths) {
+    if (!untracked.has(path) && own?.has(path) === false) continue
+    const units = yield* project.unitsOfTest(path)
+    if (units.length > 0) {
+      if (testEdits === 'ignore') continue
+      for (const unit of units) beside.add(unit)
+    } else if (lines.has(path)) changes.add({path, lines: lines.get(path)})
+  }
+  for (const path of beside) {
+    if (testEdits === 'whole-unit' || !changes.files.has(path))
+      changes.add({path})
+  }
 })
 
 interface NamedInput {
@@ -312,7 +313,7 @@ const targetsOf = Effect.fnUntraced(function* (input: TargetsInput) {
 export const Targets = {
   find: Effect.fn('MutationTesting.targets')(function* (input: FindInput) {
     const {root, cwd, files, since, ignore} = input
-    const changes = changesOf(since?.changedOnly === true)
+    const changes = changesOf()
     const units = yield* Effect.forEach(
       files,
       file => named({root, cwd, file, ignore}),

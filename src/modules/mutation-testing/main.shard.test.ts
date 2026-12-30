@@ -189,7 +189,7 @@ describe('MutationTesting.run, split into shards', () => {
           files: ['src/adult.ts'],
           shard: {index: 2, count: 2},
         })
-        expect(stdout).toBe('mutate: nothing to mutate.\n')
+        expect(stdout).toBe('mutate: nothing to mutate (selection: focused).\n')
         expect(MutationTesting.passes(mutated)).toBe(true)
       }),
     }))
@@ -343,6 +343,7 @@ describe('MutationTesting.run, the time limit', () => {
       layer,
       effect: Effect.gen(function* () {
         const root = yield* consumer({
+          'package.json': '{"operator":{"mutate":{"break":0}}}',
           'src/adult.test.ts': [
             "import {test} from 'bun:test'",
             "test('hangs', () => new Promise(() => {}), 60_000)",
@@ -357,6 +358,7 @@ describe('MutationTesting.run, the time limit', () => {
         })
         const ended = yield* Clock.currentTimeMillis
         expect(ended - started).toBeLessThan(3000)
+        expect(MutationTesting.passes(mutated)).toBe(false)
         expect(mutated.failures).toEqual([
           'the time limit of 0.005 minutes stopped the run in src/adult.ts.',
         ])

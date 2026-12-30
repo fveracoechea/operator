@@ -308,6 +308,23 @@ const mutatedDraftOf = Effect.fn('ReviewApproveTest.mutatedDraftOf')(function* (
 })
 
 describe('Review.approve, with mutation testing', () => {
+  test('dropping the last blocker leaves advisory survivors visible without requesting changes', async () =>
+    EffectTest.run({
+      layer,
+      effect: Effect.gen(function* () {
+        const draft = yield* mutatedDraftOf({
+          ...MUTATION,
+          advisory: true,
+          survivors: [SURVIVOR],
+        })
+        expect(draft.event).toBe('REQUEST_CHANGES')
+        const review = yield* Review
+        const approved = yield* review.approve({draft, decision: {keep: []}})
+        expect(approved.event).toBe('APPROVE')
+        expect(approved.body).toContain(SURVIVOR)
+      }),
+    }))
+
   test('still requests changes when only a survivor is left, and shows the row', async () =>
     EffectTest.run({
       layer,

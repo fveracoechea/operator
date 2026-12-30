@@ -10,6 +10,7 @@ For example, when the project has these files and scripts:
 
 ```md
 - Read [`CODE_STYLE.md`](CODE_STYLE.md) before writing or reviewing code.
+- Read [`LLMS.md`](LLMS.md) for scope, design and trade-offs.
 - Run `bun run verify` before handing back changes.
 - Run `bun run test` to check behavior changes.
 ```
@@ -26,6 +27,10 @@ Start with one line that tells readers how to use the file.
 Group tasks separately from upstream references.
 For each task, name the skill, topic or doc to read. Add project conventions and example paths where they help.
 Use the project's own tasks and tools. Keep rules already enforced by lint in the config.
+
+Add concise pointers for choosing and running tests (focused and fast), reproducing defects, selecting collaborators and investigating mutation survivors.
+Point to installed `testing` for strategy and to a representative local test when one exists.
+If `testing` is absent, link to valid project or runner guidance where possible and report the missing Skill in the setup plan. Omit unresolved Skill references.
 
 ```md
 # Code style

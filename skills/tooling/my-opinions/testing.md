@@ -9,16 +9,16 @@ Strength: opinion
 
 ## Test app logic, not the framework
 
-For test value, see [writing-tests.md](../unit-testing/writing-tests.md).
+For test value, see [writing-tests.md](../testing/writing-tests.md).
 Evidence: the diff adds a test whose assertions only restate a constant, a config value or a library's documented behaviour.
 Not a finding: a test of how the app uses a library option, where the app's code decides the result.
 Strength: opinion
 
 ## Fake only at a boundary
 
-For test seams, function-level injection and mocks of public collaborator entries, use [module-tests.md](../deep-modules/module-tests.md).
-Evidence: the diff fakes a collaborator in a way that `module-tests.md` does not give, such as a mock of a path to a module's internal file.
-Not a finding: a mock of a public collaborator entry, or a fake passed in through function-level injection.
+For new or changed tests, prefer deterministic real collaborators, then small behavioral fakes at [public boundaries](../deep-modules/module-tests.md). Judge [doubles](../testing/collaborators.md) by what they do.
+Evidence: the diff mocks an internal file, scripts private calls or substitutes a response that contradicts the real contract.
+Not a finding: an injected fake, a stub for an impractical response or a mock checking a required interaction no real or fake collaborator exposes.
 Strength: principle
 
 ## Test a route through the real route tree
@@ -37,7 +37,7 @@ Strength: opinion
 
 ## Run mutation testing in the review, and from the CLI during a task
 
-For focused mutation runs, see [mutation-testing.md](../unit-testing/mutation-testing.md). Keep the configured review check; requiring mutation testing on every task can stall feature work.
+For focused mutation runs, see [mutation-testing.md](../testing/mutation-testing.md). Keep the configured review check; requiring mutation testing on every task can stall feature work.
 Evidence: the diff disables configured mutation testing in the review workflow or makes it a gate on every task.
 Not a finding: checking a focused set of completed tests for a deliberate break.
 Strength: opinion
@@ -72,7 +72,7 @@ Strength: opinion
 
 ## Reproduce a bug end to end before you fix it
 
-Reproduce a bug end to end, the way an operator hits it, before fixing it.
+Reproduce a bug through the user's path before fixing it. Keep the [regression test](../testing/regressions.md) at the smallest level that exposes that failure.
 Evidence: the diff fixes a bug with no test that drives the path a user takes and fails before the fix.
 Not a finding: a fix whose reproduction needs a system that no test can run, with the manual steps in the pull request.
 Strength: opinion

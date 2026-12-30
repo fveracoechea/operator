@@ -31,6 +31,12 @@ A push to `main` with pending changesets starts the [release workflow](.github/w
 One version identifies the JSR package, Nix package and Git tag.
 See the [release setup](docs/release-setup.md) for publication and smoke checks.
 
+## Project boundaries
+
+- [Ship TypeScript source under Bun](docs/adr/0002-cli-is-bun-only.md). New commands run directly from source without a build step.
+- [Keep one root package](docs/adr/0003-one-root-manifest.md). A new command or skill belongs here; a workspace earns its place when there is a second publishable artifact.
+- [Keep judgment in agents and side effects in Steps](docs/adr/0015-domain-specific-agents-judge-deterministic-steps-act-and-workflows-run-on-an-embedded-opencode-host.md). A Reviewer can recommend a change; the Workflow decides what runs and what gets posted.
+
 ## Edit skills
 
 Add an authored skill at `skills/tooling/<name>/SKILL.md` or `skills/frontend/<name>/SKILL.md`.
@@ -43,7 +49,7 @@ Update the category README, run `bun run link:skills` to refresh the committed l
 To update an upstream skill, change its ref there and regenerate `skills/vendor/` with `bun run sync:skills`.
 The next regeneration replaces hand edits.
 To take ownership of an upstream skill, remove it from the allowlist and add it to an authored category in the same change.
-Each skill has one home. Moving a published skill path requires a major release. See [ADR-0006](docs/adr/0006-single-home-not-shadow.md).
+Each skill has [one home](docs/adr/0006-single-home-not-shadow.md). For release sizing when a Skill Path changes, see [ADR-0009](docs/adr/0009-one-version-for-operator.md).
 
 Use `bun run check:discovery <ref>` to verify that the skills CLI finds every skill at a pushed ref.
 
@@ -135,6 +141,21 @@ Review the proposal before confirming. Run it again to check for missing setup.
 For ADR authoring, install `domain-modeling` and copy [`docs/adr-guide.md`](docs/adr-guide.md) from the pinned release into the same path in the project.
 Link the guide from the project instructions and tell authors to read it after invoking the skill and before writing.
 In the Nix package, the guide is under `lib/operator/node_modules/@fveracoechea/operator/docs/adr-guide.md`.
+
+### Migrate unit-testing to testing
+
+Operator moved `skills/tooling/unit-testing/SKILL.md` to `skills/tooling/testing/SKILL.md`. Both Topic Files moved with it.
+
+**Before syncing**, check both agents for a local `testing` skill. Sync overwrites a matching directory even without `.operator-managed`.
+To keep your own version, add `testing` to the action's `skip` list. This skips Operator's replacement for both agents.
+To keep both, rename your local directory and its frontmatter `name` together and update its callers before installing.
+
+- **Managed project:** Update the `sync-skills` action ref to a release with the rename and rerun the workflow. Review the pull request for `testing` and the removal of managed `unit-testing` copies. Remove `unit-testing` from `skip` if you want sync to prune them.
+- **Manual project:** Remove the old Operator copies from `.agents/skills/` and `.claude/skills/`. Run the [copy command](README.md#get-started) with the new tag and `--skill testing` in place of `--skill '*'`. Commit the copies and updated `skills-lock.json`, removing the stale `unit-testing` entry.
+- **Device:** [Upgrade Operator](#install-on-a-device) and reapply the configuration that links its skills. For manual links, replace `unit-testing` with a link to the new `skills/tooling/testing/` directory in each location you use: `~/.claude/skills/`, `~/.config/opencode/skills/` or `~/.agents/skills/`.
+
+Replace `/unit-testing` with `/testing` in Code Style and update explicit paths, Reviewer instructions, install filters and ignore lists.
+Check that each agent resolves `testing` from the intended source, then run `operator code-style` with the upgraded CLI.
 
 ### Copy skills by hand
 
@@ -269,7 +290,7 @@ Set `minor-drift-threshold` to change when the action warns. The default is five
 ## Use the CLI and OpenCode tools
 
 Use `operator --help`, `operator <command> --help` or `operator workflow <name> --help` for arguments and flags.
-From this checkout, run `bun src/bin.ts --help`. With a local JSR install, run `bun node_modules/@fveracoechea/operator/src/bin.ts --help`.
+From this checkout, run `bun run ./src/bin.ts --help`. With a local JSR install, run `bun node_modules/@fveracoechea/operator/src/bin.ts --help`.
 Use the [command docs](src/commands/) for exit codes and configuration.
 The CLI does not install or update skills.
 

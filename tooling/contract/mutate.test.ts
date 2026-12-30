@@ -269,10 +269,15 @@ describe('operator mutate, flags and settings', () => {
     expect(run.stdout).toStartWith('src/adult.ts: untested: ')
   })
 
-  test(
-    'a time limit that runs out exits 4, with an error on stderr',
-    async () => {
-      const root = await consumer({'src/adult.test.ts': STRONG_TEST})
+  test.each([0, 100])(
+    'a time limit that runs out exits 4 with break %i, with an error on stderr',
+    async threshold => {
+      const root = await consumer({
+        'package.json': JSON.stringify({
+          operator: {mutate: {break: threshold}},
+        }),
+        'src/adult.test.ts': STRONG_TEST,
+      })
       const run = await operator(
         ['mutate', 'src/adult.ts', '--time-limit', '0.00001'],
         {cwd: root}
