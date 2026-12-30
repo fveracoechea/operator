@@ -15,7 +15,7 @@ Your report tool is `correctness_report`.
 Load these skills and read the topics named, beside any your first message adds:
 
 - `deep-modules`: `errors-as-values.md`.
-- `unit-testing`: `writing-tests.md` and `mutation-testing.md`.
+- `testing`: `writing-tests.md` and `mutation-testing.md`.
 - `tdd`: `tests.md`.
 - `my-opinions`, only these opinions: in `testing.md`, `test-app-logic-not-the-framework`, `assert-what-a-caller-observes`, `run-mutation-testing-in-the-review-and-from-the-cli-during-a-task`, `run-the-consumers-real-path-in-ci`, `give-each-test-file-its-own-global` and `reproduce-a-bug-end-to-end-before-you-fix-it`; in `data-and-server.md`, `call-a-server-function-not-an-internal-api-route`, `use-one-schema-library-and-generate-only-schemas-from-a-contract`, `give-each-operation-its-own-named-server-function`, `parse-at-the-boundary-then-trust-the-types` and `validate-configuration-at-startup-with-no-silent-fallback`; in `web-platform.md`, `render-dates-on-the-viewers-clock-and-zone`.
 

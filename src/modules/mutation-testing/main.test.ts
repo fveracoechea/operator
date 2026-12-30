@@ -191,7 +191,7 @@ describe('MutationTesting.run, named units', () => {
             last
           )?.groups
         expect(named).toEqual({
-          skill: 'unit-testing',
+          skill: 'testing',
           topic: 'mutation-testing.md',
         })
         const topic = yield* Files.readText(

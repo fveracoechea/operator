@@ -62,4 +62,4 @@ The entry files differ, and [module-shape.md](module-shape.md) lists the set for
 - **Bounding an Effect retry, scoping interrupted work, or synchronizing a concurrent Effect test**: [effect-retries.md](effect-retries.md).
 - **Naming a module from the glossary, drawing a bounded context, or choosing a Repository, Aggregate or Domain Event**: [domain-driven-design.md](domain-driven-design.md).
 
-To prove that a finished test catches a break, use `unit-testing`, topic `writing-tests.md`.
+To prove that a finished test catches a break, use `testing`, topic `writing-tests.md`.
