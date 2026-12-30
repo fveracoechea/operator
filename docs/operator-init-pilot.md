@@ -39,3 +39,24 @@ The fixture uses unit and integration tests. It has no system or browser suite. 
 ## Operator
 
 The existing README and LLMS already serve their respective audiences, and the testing strategy is installed under the project's skill paths. The local plan retained the Bun script, verification steps, four file workers and existing CI, and added the focused command to Code Style. `bun run test ./src/modules/mutation-testing/workers.test.ts` passed 3 tests; `bun run test ./tooling/contract/code-style.test.ts` passed 7. A bad scenario filter in the workers file matched zero tests. The full handoff command is `bun run test`; `bun run verify` and `bun run check:code-style` remain separate.
+
+## Optional Library Desk CI pilot for #508
+
+A disposable Bun workspace used the same Library Desk setup: the root `test:desk` forwarded arguments to the package runner and kept the package-local `.env.test`. Two fast files covered the loan limit and SQLite checkout. The extended fixture added terminal journeys that launched the desk as a separate process: a critical checkout and a loan-limit check across launches with a real SQLite file. `test:e2e` selected both; `test:e2e:critical` selected checkout only.
+
+The pilot extracted the YAML, report checker and baseline command from [the CI examples](../skills/tooling/operator-init/ci-testing.md). `actionlint` 1.7.12 accepted the starting, scheduled/dispatch and sharded workflow variants. The jobs' exact `run` blocks ran in Bash with `CI=true`, `GITHUB_ACTIONS=true` and separate runner temp directories using Bun 1.5.0; the pilot copied artifacts locally. No hosted workflow ran, so check delivery, hosted scheduling and artifact transfer were not exercised.
+
+| Check                                                                               | Observed result                                                                                                                                |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fast pull request job                                                               | 3 tests executed; exit 0                                                                                                                       |
+| Full journeys on pull requests or dispatch                                          | 2 tests executed; exit 0                                                                                                                       |
+| Critical journeys on pull requests after the split                                  | 1 test executed; exit 0                                                                                                                        |
+| Known scenario and unmatched filter through `test:desk`                             | 1 test executed, exit 0; no match, exit 1                                                                                                      |
+| All-skipped required run                                                            | Bun exited 0; the report checker exited 1                                                                                                      |
+| Three Bun partitions with a two-worker cap per job                                  | 1 + 2 + 0 tests; file, line, test name and status matched the unsharded three-test report                                                      |
+| One-file, two-partition control                                                     | The empty partition produced no JUnit file; the guarded fallback supplied a valid empty report and the aggregate passed with one executed test |
+| Empty aggregate, missing report, and undiscovered suite with `--pass-with-no-tests` | Each exited 1                                                                                                                                  |
+| Equal total with a duplicated partition replacing other test cases                  | Baseline comparison exited 1, showing missing and extra identities                                                                             |
+| Deliberately failing checkout assertion                                             | Both the unsharded command and the affected shard exited 1; the aggregate rejected failed, cancelled and skipped shard results                 |
+
+Across five warm local runs, the median single-job elapsed time was 88 ms. The two-job matrix finished in 78 ms wall time with 118 ms of summed job time, including local dependency installation and aggregation. Summed job time is a cost proxy; these are not billed runner minutes. This fixture stays on one job: the small time saving did not justify the extra work even before hosted job startup and artifact transfer.

@@ -5,6 +5,7 @@
 For each test level in use, find the owning workspace, runner and required environment, setup, framework or build steps. Work out how to run just that package, file or named scenario where the runner supports it. Check that the script forwards the arguments, or use the verified workspace command that preserves its setup. Document the actual commands and a wider run for changes that reach other callers. Add a script only if the project is missing a usable command. If there are no tests, report that gap and keep verification intact.
 
 Identify the fast handoff suite and retain every existing verification requirement. Keep this local setup independent of CI. Include any proposed CI changes in a separate, opt-in plan; leave scheduling and enforcement to the project owner.
+For an owner-requested CI plan, use [optional CI patterns](ci-testing.md) after verifying the local commands.
 
 ## Prove that the selector runs the intended test
 
