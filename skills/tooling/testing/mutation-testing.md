@@ -2,13 +2,13 @@
 
 `operator mutate` changes one small piece of a unit at a time, and runs the tests beside the unit on each change.
 Each change is a mutant.
-A mutant that no test catches is a survivor: a break in the unit that the tests let through.
+A mutant that no test catches is a survivor. Check whether the change breaks a requirement.
 
-When a project turns mutation testing on, the code-review Workflow runs it on the lines a change adds, and lists each survivor in the review's Mutation Testing Row.
+When a project turns mutation testing on, the code-review Workflow checks changed source lines or the whole unit for a test-only edit. Read the Mutation Testing Row even when advisory findings allow approval.
 To check that a new test kills a survivor, run `operator mutate` on the unit, or on its test file, which stands for its unit.
 `operator mutate --help` lists the flags, and names the doc that lists the exit codes.
 
-## Kill each survivor with an input that tells the mutant apart
+## Check a survivor against the requirement
 
 Each survivor is one line:
 
@@ -19,7 +19,7 @@ src/lib/age.ts:2: survived: ConditionalExpression: `age >= 18` to `true`
 The line names the file and line, the kind of change, the original code and its replacement.
 Find an input for which the replacement gives a different result from the original, as the caller sees it.
 Write a test with that input, in the test beside the unit, because only the tests beside the unit run.
-Then run the Command again on the same file, and watch the survivor go.
+Check nearby inputs governed by the same rule, then rerun `operator mutate src/lib/age.ts` and confirm the survivor is gone.
 
 Incorrect.
 The test calls `isAdult` only with an adult age, so `true` in place of `age >= 18` passes.
@@ -44,7 +44,7 @@ test('isAdult', () => {
 
 A unit with no test beside it shows as `untested`, and none of its mutants can be killed.
 Write `<unit>.test.ts` beside it, then run the Command again.
-A file with no logic of its own needs no test: add it to `ignore` in `operator.mutate`.
+For `not tested`, run the printed command and check why every test skipped. Fix a failing baseline before assessing mutants. A timed-out or interrupted run gives partial evidence only; rerun the unfinished units.
 
 If a test already looks like it should catch the replacement, check for a [vacuous assertion](writing-tests.md#drive-a-negative-assertion-to-the-decision-it-checks).
 
@@ -54,12 +54,8 @@ An equivalent mutant changes the code but not the behavior, so no test can kill 
 In `max`, the change from `a > b ? a : b` to `a >= b ? a : b` is one: when `a` equals `b`, both return the same value.
 
 To tell one from a real gap, look for one input for which the original and the replacement give different results to the caller.
-If you find one, the survivor is a gap: write the test.
-If no such input exists, the mutant is equivalent.
+If the difference violates a requirement, assert the required behavior. If the contract allows either result, explain that distinction instead of pinning incidental details.
 
 ## Explain an equivalent mutant without weakening the tests or the threshold
 
-First look for a simpler form of the code that has no such mutant, such as `Math.max(a, b)` in place of the conditional.
-If the code should stay and the equivalent mutant blocks the review, use `// Stryker disable next-line <Mutator>: <reason>` immediately above the line, naming the reported mutator and explaining why the replacement preserves the behavior.
-
-Keep tests focused on behavior and leave the project's `operator.mutate.break` threshold in place.
+Show why every valid input gives the same observable outcome. If you cannot establish that, leave the survivor open for review. Keep the finding visible and preserve the project's threshold and enforcement settings.
