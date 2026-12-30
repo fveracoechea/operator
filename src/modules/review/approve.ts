@@ -11,6 +11,7 @@ import {Prompt} from 'effect/cli'
 import {Markdown} from '../../lib/markdown.ts'
 import {bodyOf, eventOf} from './conclude.ts'
 import {ApprovalQuit, InvalidDecision} from './errors.ts'
+import {blockingSurvivors} from './mutation-policy.ts'
 
 export interface ApproveInput {
   readonly draft: ReviewDraft
@@ -57,8 +58,7 @@ function defaultEvent(input: DefaultEventInput) {
   return eventOf({
     blockers: comments.filter(({tier}) => tier === 'blocker').length,
     incomplete: draft.planned - draft.completed - (draft.optInIncomplete ?? 0),
-    survivors: draft.survivors,
-    advisory: draft.advisory === true,
+    blockingSurvivors: blockingSurvivors(draft),
     incompleteShards: draft.incompleteShards,
   })
 }
@@ -101,7 +101,12 @@ export function applyDecision(input: ApplyInput) {
   const chosen = decision.event ?? event ?? defaultEvent({draft, comments})
   return Result.succeed({
     event: chosen,
-    body: bodyOf({...draft, event: chosen, comments}),
+    body: bodyOf({
+      ...draft,
+      event: chosen,
+      comments,
+      blockingSurvivors: blockingSurvivors(draft),
+    }),
     comments,
   })
 }

@@ -138,21 +138,22 @@ A pull request that changes its round workflow gets one comment review, `needs-h
 Review settings live in `.github/agent-review.json`, read at the merge-base, so a CI run and a local run read the same values and a pull request cannot change its own settings.
 The file decodes strictly: a key it does not know fails the run.
 
-| Key                                              | Value                                                                                                |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `project-context`                                | Project facts for every Reviewer but accessibility.                                                  |
-| `accessibility-project-context`                  | Project facts for the accessibility Reviewer.                                                        |
-| `quality-checks`                                 | The checks a Round waits for, as a list of names. Unset waits for the default match.                 |
-| `wait-for-checks`                                | `false` runs a Round without waiting for the checks.                                                 |
-| `gate.commands`                                  | The commands a local run runs before any Reviewer, in order.                                         |
-| `mutation-testing`                               | `true` runs mutation testing in the Round.                                                           |
-| `mutation-enforcement`                           | `strict` (default) requests changes for survivors. `advisory` reports them without blocking.         |
-| `mutation-install`                               | The command that installs the project's dependencies for mutation testing.                           |
-| `mutation-time-limit`                            | The minutes each mutation testing shard may take, 20 by default.                                     |
-| `review-correctness`, and each other Reviewer id | That Reviewer's own guidance: `skills`, a list of skill IDs, and `docs`, a list of doc paths.        |
-| `adrs`                                           | ADRs that Reviewers other than architecture check, with the paths each covers.                       |
-| `reviewers`                                      | The opt-in Reviewers to run, today only `comment-sicko`.                                             |
-| `vendored`                                       | The folders the review and `comment-cleanup` leave out, such as `["third-party/"]`. None when unset. |
+| Key                                              | Value                                                                                                        |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `project-context`                                | Project facts for every Reviewer but accessibility.                                                          |
+| `accessibility-project-context`                  | Project facts for the accessibility Reviewer.                                                                |
+| `quality-checks`                                 | The checks a Round waits for, as a list of names. Unset waits for the default match.                         |
+| `wait-for-checks`                                | `false` runs a Round without waiting for the checks.                                                         |
+| `gate.commands`                                  | The commands a local run runs before any Reviewer, in order.                                                 |
+| `mutation-testing`                               | `true` runs mutation testing in the Round.                                                                   |
+| `mutation-selection`                             | `focused` (default) checks decisions, arithmetic and block removal; `broad` also checks values and ordering. |
+| `mutation-enforcement`                           | `strict` (default) requests changes for survivors. `advisory` reports them without blocking.                 |
+| `mutation-install`                               | The command that installs the project's dependencies for mutation testing.                                   |
+| `mutation-time-limit`                            | The minutes each mutation testing shard may take, 20 by default.                                             |
+| `review-correctness`, and each other Reviewer id | That Reviewer's own guidance: `skills`, a list of skill IDs, and `docs`, a list of doc paths.                |
+| `adrs`                                           | ADRs that Reviewers other than architecture check, with the paths each covers.                               |
+| `reviewers`                                      | The opt-in Reviewers to run, today only `comment-sicko`.                                                     |
+| `vendored`                                       | The folders the review and `comment-cleanup` leave out, such as `["third-party/"]`. None when unset.         |
 
 ```json
 {
@@ -202,10 +203,13 @@ Its findings never block, and its threads resolve once the comment is gone at th
 ### Mutation testing
 
 With `mutation-testing` on, the Round runs [`operator mutate`](../src/commands/mutate.md) in 4 shards beside the Reviewers, with no model, dealt by each unit's cached run time.
-Round 1 mutates the lines the pull request changes, and a later Round only the lines changed since the newest Round where mutation testing passed, so it repeats no survivor from before it.
-A test file changed since that Round starts a later Round at the pull request's lines again, since the change may let a mutant through.
+Round 1 mutates the lines the pull request changes. A later Round starts at the newest passing Round when its commit is still in the head's history and its selection matches.
+A changed test, a changed selection or an older marker with no recorded selection starts the run at the pull request base again.
 When only the beside test changes, even if it just loses an assertion, the Round checks the whole unit. If the source also has changed lines, it checks those lines.
-The Mutation Testing Row shows the survivor count and folds the findings underneath. By default a single survivor requests changes, regardless of the Command's score threshold.
+The Mutation Testing Row shows the effective selection and survivor count, with the findings underneath.
+To keep the previous broad selection, upgrade Operator, then set `"mutation-selection": "broad"` in the base branch's `.github/agent-review.json`.
+The head's `operator.mutate.selection` setting applies to the standalone Command only.
+By default a single survivor requests changes, regardless of the Command's score threshold.
 For a new setup that reports survivors without blocking, merge these settings into `.github/agent-review.json` on the base branch:
 
 ```json
@@ -216,7 +220,7 @@ For a new setup that reports survivors without blocking, merge these settings in
 ```
 
 Enforcement alone never enables Mutation Testing. Existing projects need no change to retain strict review. To migrate, upgrade Operator before adding the new key; older versions reject unknown settings. Set `strict` or remove the key to restore blocking.
-Advisory findings remain in the review and the Round marker records `survivors`. With no other blocker or hold the review can approve.
+Advisory findings remain in the review and the Round marker records `survivors`. With no other blocker or hold the review can approve. A later Round retests advisory survivors rather than advancing its baseline past them.
 A failed baseline or interrupted shard keeps earlier findings and reports why it did not complete. In either mode the review can only comment or request changes, never approve.
 Units with no beside tests (`untested`) and suites that ran no tests (`not tested`) are listed separately and do not block review.
 The shards install your dependencies with `mutation-install`, `bun install --frozen-lockfile` by default.

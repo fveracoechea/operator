@@ -1,6 +1,7 @@
 import {Effect, Schema} from 'effect'
 
 import {Sha} from '../git/main.ts'
+import {Selection} from '../mutation-testing/main.ts'
 import {Escalation, FindingId, Tier} from './finding-schemas.ts'
 import {PositiveInt} from './primitive-schemas.ts'
 
@@ -31,6 +32,7 @@ export const RoundMarker = Schema.Struct({
   openBlockers: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
   run: Schema.optionalKey(PositiveInt),
   mutation: dropInvalid(MutationStatus),
+  mutationSelection: dropInvalid(Selection),
 })
 export type RoundMarker = typeof RoundMarker.Type
 

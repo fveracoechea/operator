@@ -269,7 +269,11 @@ describe('Review.planRound', () => {
         }
         const passed = {
           ...round(first, {}),
-          marker: {...round(first, {}).marker, mutation: 'passed' as const},
+          marker: {
+            ...round(first, {}).marker,
+            mutation: 'passed' as const,
+            mutationSelection: 'focused' as const,
+          },
         }
         const survived = {
           ...round(second, {}),
@@ -315,7 +319,11 @@ describe('Review.planRound', () => {
           state: stateOf([
             {
               ...round(second, {}),
-              marker: {...round(second, {}).marker, mutation: 'passed'},
+              marker: {
+                ...round(second, {}).marker,
+                mutation: 'passed',
+                mutationSelection: 'focused',
+              },
             },
           ]),
           head: weakened,

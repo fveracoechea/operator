@@ -110,7 +110,7 @@ test('a local run records each Step under its name, version and key input', asyn
             ({id}) => `${id}@1 agent,baseTree,files,head,plan`
           ),
           'verify@1 base,files,head,reports',
-          'mutation-shard@1 base,count,head,index,install,since,timeLimit,timings',
+          'mutation-shard@1 base,count,head,index,install,selection,since,timeLimit,timings',
           'mutation@1 shards',
           'conclude@1 incomplete,mutation,verified',
         ].toSorted()

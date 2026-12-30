@@ -3,6 +3,7 @@ import type {Mutated, NotTested, Survivor} from './schemas.ts'
 
 import {Effect} from 'effect'
 
+import {DEFAULT_SELECTION} from './schemas.ts'
 import {Shards} from './shards.ts'
 import {Timings} from './timings.ts'
 
@@ -77,6 +78,7 @@ export function makeTest(project: TestProject) {
             )
             const entries = Object.entries(picked)
             return {
+              selection: input.selection ?? DEFAULT_SELECTION,
               dealt: dealt.length,
               survivors: survivorsOf(picked),
               untested: entries.flatMap(([unit, out]) =>

@@ -3,6 +3,7 @@ import type {
   FileNotMutable,
   Mutated,
   NoMergeBase,
+  Selection,
   Survivor,
 } from '../mutation-testing/main.ts'
 import type {InvalidSettings} from '../project/main.ts'
@@ -16,7 +17,7 @@ import type {
 import {Effect} from 'effect'
 
 import {Files} from '../../lib/files.ts'
-import {MutationTesting} from '../mutation-testing/main.ts'
+import {DEFAULT_SELECTION, MutationTesting} from '../mutation-testing/main.ts'
 import {ProjectRoot} from '../project/main.ts'
 import {MutationIncomplete} from './errors.ts'
 import {MutationShard} from './schemas.ts'
@@ -31,6 +32,7 @@ export interface MutateInput {
   readonly shard: {readonly index: number; readonly count: number}
   readonly timings: MutationTimings
   readonly timeLimit: number
+  readonly selection?: Selection
 }
 
 export interface MutationRunInput {
@@ -51,6 +53,7 @@ export function mutationRun(input: MutationRunInput): MutationRun {
   const {settings, ...run} = input
   return {
     ...run,
+    selection: settings['mutation-selection'] ?? DEFAULT_SELECTION,
     ...(settings['mutation-enforcement'] === 'advisory'
       ? {advisory: true}
       : {}),
@@ -147,7 +150,8 @@ function crashOf(defect: unknown) {
 
 /**
  * Runs one shard of mutation testing on the lines changed since `since`, of
- * the files the branch changes since its fork from `base`, dealt by `timings`.
+ * the files the branch changes since its fork from `base`, or the whole unit
+ * when just its beside test changed; the units are dealt by `timings`.
  */
 const mutate = Effect.fn('Review.mutate')(function* (input: MutateInput) {
   const testing = yield* MutationTesting
@@ -155,7 +159,8 @@ const mutate = Effect.fn('Review.mutate')(function* (input: MutateInput) {
   const mutated = yield* testing
     .run({
       root: ProjectRoot.make(cwd),
-      since: {ref: since, base, testOnlyUnits: true},
+      selection: input.selection ?? DEFAULT_SELECTION,
+      since: {ref: since, base, testEdits: 'unchanged-unit'},
       shard,
       timings,
       timeLimit,

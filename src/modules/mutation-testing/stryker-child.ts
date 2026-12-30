@@ -24,6 +24,59 @@ const FOCUSED_EXCLUSIONS = [
   'StringLiteral',
 ]
 
+/** @see https://github.com/stryker-mutator/stryker-js/blob/v10.1.1/packages/core/src/config/config-file-formats.ts */
+const CONFIG_FILES = ['', '.'].flatMap(prefix =>
+  ['conf', 'config'].flatMap(suffix =>
+    ['json', 'js', 'mjs', 'cjs'].map(
+      extension => `${prefix}stryker.${suffix}.${extension}`
+    )
+  )
+)
+
+const ConfigExclusions = Schema.Struct({
+  mutator: Schema.optionalKey(
+    Schema.Union([
+      Schema.String,
+      Schema.Struct({
+        excludedMutations: Schema.String.pipe(Schema.Array, Schema.optionalKey),
+      }),
+    ])
+  ),
+})
+
+const ConfigModule = Schema.Struct({default: ConfigExclusions})
+
+async function readConfig(name: string) {
+  if (name.endsWith('.json')) {
+    const config: unknown = await Bun.file(name).json()
+    return Schema.decodeUnknownSync(ConfigExclusions)(config)
+  }
+  const module: unknown = await import(
+    Bun.pathToFileURL(`${process.cwd()}/${name}`).href
+  )
+  return Schema.decodeUnknownSync(ConfigModule)(module).default
+}
+
+async function focusedOptions(): Promise<
+  ConstructorParameters<typeof Stryker>[0]
+> {
+  const present = await Promise.all(
+    CONFIG_FILES.map(async name => Bun.file(name).exists())
+  )
+  const configFile = CONFIG_FILES.find((_, index) => present[index])
+  if (configFile === undefined)
+    return {mutator: {excludedMutations: FOCUSED_EXCLUSIONS}}
+  const {mutator} = await readConfig(configFile)
+  const exclusions =
+    typeof mutator === 'object' ? (mutator.excludedMutations ?? []) : []
+  return {
+    configFile,
+    mutator: {
+      excludedMutations: [...new Set([...exclusions, ...FOCUSED_EXCLUSIONS])],
+    },
+  }
+}
+
 /**
  * The command runner, with incremental mode off, and a `tsconfigFile` that
  * names no file, so core skips its tsconfig rewrite, which cannot load
@@ -38,9 +91,6 @@ function options(run: ChildRun): ConstructorParameters<typeof Stryker>[0] {
     coverageAnalysis: 'off',
     concurrency: run.workers,
     mutate: [...run.mutate],
-    ...(run.selection === 'focused'
-      ? {mutator: {excludedMutations: FOCUSED_EXCLUSIONS}}
-      : {}),
     ignorePatterns: [...run.ignorePatterns],
     reporters: [],
     incremental: false,
@@ -69,7 +119,11 @@ async function main(run: ChildRun): Promise<StrykerOutcome> {
   listenOnLoopback()
   const {Stryker: Runner} = await import('@stryker-mutator/core')
   try {
-    const results = await new Runner(options(run)).runMutationTest()
+    const selection = run.selection === 'focused' ? await focusedOptions() : {}
+    const results = await new Runner({
+      ...options(run),
+      ...selection,
+    }).runMutationTest()
     return {
       _tag: 'Ran',
       mutants: results.map(mutant => ({

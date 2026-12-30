@@ -13,6 +13,7 @@ import type {
 import {Effect, Option} from 'effect'
 
 import {Git} from '../git/main.ts'
+import {DEFAULT_SELECTION} from '../mutation-testing/main.ts'
 import {planReview} from './plan.ts'
 
 export interface PlanRoundInput {
@@ -178,17 +179,22 @@ interface MutationSinceInput {
   readonly cwd: string
   readonly head: Sha
   readonly rounds: readonly EarlierRound[]
+  readonly settings: Settings
 }
 
 const mutationSinceOf = Effect.fnUntraced(function* (
   input: MutationSinceInput
 ) {
-  const {cwd, head} = input
-  const since = newestFirst(input.rounds).find(
+  const {cwd, head, settings} = input
+  if (settings['mutation-testing'] !== true) return {}
+  const pass = newestFirst(input.rounds).find(
     ({marker}) => marker.mutation === 'passed'
-  )?.marker.commit
+  )?.marker
+  const selection = settings['mutation-selection'] ?? DEFAULT_SELECTION
+  if (pass?.mutationSelection !== selection) return {}
+  const since = pass.commit
   const kept = yield* inHistory({cwd, since, head})
-  if (!kept || since === undefined) return {}
+  if (!kept) return {}
   const git = yield* Git
   const changed = yield* git.diffNames({cwd, from: since, to: head})
   return changed.some(path => TEST_FILE.test(path))
@@ -289,7 +295,12 @@ export const planRound = Effect.fn('Review.planRound')(function* (
     ({work, lines, threads}) =>
       work._tag === 'Since' && lines.length === 0 && threads.length === 0
   )
-  const mutation = yield* mutationSinceOf({cwd, head, rounds: state.rounds})
+  const mutation = yield* mutationSinceOf({
+    cwd,
+    head,
+    settings,
+    rounds: state.rounds,
+  })
   return {
     files: plan.files,
     reviewers: planned.filter(reviewer => !idle.includes(reviewer)),

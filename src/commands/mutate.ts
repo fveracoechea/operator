@@ -130,7 +130,9 @@ export const mutate = Command.make('mutate', flags, config =>
         Option.map(ref => ({
           ref,
           base: Option.getOrUndefined(config.base),
-          changedOnly: config.changedOnly,
+          testEdits: config.changedOnly
+            ? ('ignore' as const)
+            : ('whole-unit' as const),
         })),
         Option.getOrUndefined
       ),
