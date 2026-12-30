@@ -2,10 +2,22 @@
 
 ## Interview the owner before proposing edits
 
-Use the project files to resolve facts first. In a few sentences, summarize the purpose, intended users and direction you infer. Label any inference the owner could reasonably correct.
-Ask one round of at most three project-specific questions about material gaps or conflicts. Prioritize goals, deliberate non-goals and trade-offs that affect decisions. Number questions, use a concrete proposal when helpful, and state why you recommend it. Invite corrections or a skip and wait for the reply before drafting the setup plan. This procedure needs no other Skill.
+Use the project files to resolve facts first.
+On every run, check for a settled long-term vision and deliberate non-goals in project docs or earlier owner answers.
+Treat a clear decision as settled unless new evidence conflicts with it.
+If both are settled and there is no other material gap or conflict, skip the interview.
 
-On reruns, treat existing docs and earlier answers as evidence of settled decisions. Skip the round unless a new material gap or conflict warrants a question. Carry the owner's corrections into both docs where relevant. If the owner skips or leaves an answer open, omit unsupported claims and note the uncertainty in the single setup plan.
+Summarize the purpose and intended users from the project files.
+For an unresolved vision, ask what the project should help those users do over time.
+For unresolved non-goals, ask which plausible requests the project would deliberately decline and where that boundary stops.
+Use the repository's evidence to propose wording and explain your recommendation.
+Label inferences as proposals, not decisions.
+
+Ask numbered questions in rounds and wait for the owner's reply.
+Ask follow-up questions when an answer leaves an ambiguity that could change a decision about the project.
+Before drafting the setup plan, confirm the proposed statements with the owner unless the project docs or earlier answers already settle them.
+If the owner skips a topic or leaves it open, omit unsupported claims and list the unresolved topic in the setup plan.
+This interview needs no other Skill.
 
 ## Show people what the project does and where to start
 
@@ -15,6 +27,10 @@ Put the smallest useful visual beside the idea it explains. Use actual project n
 
 ## Explain how the project makes decisions
 
-In the root `LLMS.md`, describe the project vision, users, scope, explicit non-goals, technical constraints, integration boundaries and non-style rules that affect decisions. Explain when a principle applies and why it matters. Distinguish requirements from preferences and current limitations from deliberate exclusions. A missing feature by itself is no evidence of a non-goal.
+In the root `LLMS.md`, make the confirmed long-term vision and deliberate non-goals easy to find under clear headings.
+Describe the users, scope, technical constraints, integration boundaries and non-style rules that affect decisions.
+Explain when a principle applies and why it matters.
+Distinguish requirements from preferences and current limitations from deliberate exclusions.
+A missing feature by itself is no evidence of a non-goal.
 
 Use repository evidence and confirmed decisions. Link to existing glossary entries, ADRs, package docs and technical references rather than restating them. Route agents from `AGENTS.md` to `LLMS.md` for scope, design and trade-offs; keep coding and testing conventions in Code Style. On reruns, merge only supported changes and preserve existing editorial choices. Verify the guide by using it to judge one realistic proposal.

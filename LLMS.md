@@ -2,7 +2,12 @@
 
 Operator helps TypeScript maintainers share guidance, checks and review Workflows across repositories.
 Its main users are the people who maintain those repositories and the coding agents that work in them.
-The direction is to give agents more precise context and make repeatable checks deterministic, while keeping project decisions with the maintainers who own them.
+
+## Long-term vision
+
+Give TypeScript maintainers a solid foundation for agentic engineering: reusable Skills, development tooling and guardrails that help coding agents get consistent, verifiable results across repositories.
+As a practice proves useful across projects, share it as a Skill when it needs judgment or turn it into a deterministic check when the rule can be stated precisely.
+Maintainers choose which practices to adopt and decide what their projects accept.
 
 ## Project boundaries
 
@@ -10,6 +15,11 @@ The direction is to give agents more precise context and make repeatable checks 
   OpenCode hosts Domain-specific Agents, and Claude Code uses Skills and Hooks.
   A Consumer Project can adopt those pieces independently and keep its runner, test schedule and merge policy.
   [`operator-init`](skills/tooling/operator-init/SKILL.md) proposes local changes for approval and leaves CI to a separate decision.
+- **Keep model choice with the project.** Use [OpenCode's model and provider configuration](docs/opencode-setup.md#model-selection) for agent-backed Workflows.
+  Provider-specific integrations can be optional; a Workflow must not require a particular AI model provider.
+- **Build for Francisco's setup.** Francisco Veracoechea is Operator's sole owner and chooses what to maintain based on his own setup.
+  Ideas from other users are welcome without creating a support obligation.
+  Francisco may reuse useful ideas from Operator in other projects.
 - **Keep one product.** Bun runs the TypeScript sources directly, so a CLI change belongs in the root package and does not need a build target.
   A second workspace earns its place when there is a second publishable artifact.
   See [Bun as the runtime](docs/adr/0002-cli-is-bun-only.md), [the root manifest](docs/adr/0003-one-root-manifest.md) and [JSR and the flake](docs/adr/0022-operator-ships-through-jsr-and-the-nix-flake.md).
@@ -31,6 +41,20 @@ The direction is to give agents more precise context and make repeatable checks 
 - **Keep test decisions with the project.** Mutation Testing is opt-in and uses the [project's test script and beside tests](docs/adr/0012-mutation-testing-runs-the-project-test-script-on-beside-tests.md).
   For example, a project that promises an ordering can opt into broad mutation selection without changing whether survivors block a review.
   See the separate [CLI](src/commands/mutate.md) and [review settings](docs/agent-review.md#mutation-testing).
+
+## Out of scope
+
+- **Supporting non-TypeScript projects.** Tooling and setup cover TypeScript, including the TypeScript parts of mixed-language projects.
+  Skills and principles can be useful outside TypeScript without extending that support.
+- **Building a general-purpose coding agent.** Operator builds Workflows for specific maintenance tasks.
+  The agent hosts own the coding session.
+- **Maintaining Claude Code Hooks long term.** Remove the current Hook integration and keep Skills available in Claude Code.
+  OpenCode remains the host for agent-backed Workflows and runtime guardrails.
+- **Owning a project's toolchain or CI.** Operator integrates with the project's existing runner and checks.
+  The project owns its dependencies, test schedule and merge policy.
+- **Automating maintainer decisions.** Workflows can run checks and publish review findings under the project's policy.
+  Choosing what to build, accepting trade-offs and setting merge criteria belong to maintainers.
+- **Commercializing Operator.** Operator is a personal toolkit and will not become a commercial product.
 
 ## Find the source of truth
 

@@ -21,7 +21,7 @@ If you cannot identify the TypeScript project, ask for its location before proce
 
 Compare what you find with these topics, resolving links relative to this skill:
 
-- [Project documentation](project-docs.md): interview the owner before proposing changes, then draft the README and LLMS.
+- [Project documentation](project-docs.md): confirm the long-term vision and deliberate non-goals with the owner before drafting the README and LLMS.
 - [Tooling](tooling.md): strict TypeScript, `bunfig.toml` for lint and format, migrations and verification.
 - [Local testing](local-testing.md): preserve project runners, prove focused selection and identify a fast handoff suite.
 - [OpenCode](opencode.md): existing Operator registration and formatting on edit.
