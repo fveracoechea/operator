@@ -16,9 +16,9 @@ Strength: opinion
 
 ## Fake only at a boundary
 
-For test seams, function-level injection and mocks of public collaborator entries, use [module-tests.md](../deep-modules/module-tests.md).
-Evidence: the diff fakes a collaborator in a way that `module-tests.md` does not give, such as a mock of a path to a module's internal file.
-Not a finding: a mock of a public collaborator entry, or a fake passed in through function-level injection.
+For new or changed tests, prefer deterministic real collaborators, then small behavioral fakes at [public boundaries](../deep-modules/module-tests.md). Judge [doubles](../testing/collaborators.md) by what they do.
+Evidence: the diff mocks an internal file, scripts private calls or substitutes a response that contradicts the real contract.
+Not a finding: an injected fake, a stub for an impractical response or a mock checking a required interaction no real or fake collaborator exposes.
 Strength: principle
 
 ## Test a route through the real route tree
@@ -72,7 +72,7 @@ Strength: opinion
 
 ## Reproduce a bug end to end before you fix it
 
-Reproduce a bug end to end, the way an operator hits it, before fixing it.
+Reproduce a bug through the user's path before fixing it. Keep the [regression test](../testing/regressions.md) at the smallest level that exposes that failure.
 Evidence: the diff fixes a bug with no test that drives the path a user takes and fails before the fix.
 Not a finding: a fix whose reproduction needs a system that no test can run, with the manual steps in the pull request.
 Strength: opinion
