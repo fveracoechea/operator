@@ -10,7 +10,7 @@ To check that a new test kills a survivor, run `operator mutate` on the unit, or
 
 The default focused selection checks decisions such as equality at a limit. When a payment status, error tag or promised sort order is part of the contract, use `operator.mutate.selection: "broad"` in the project's configuration or introduce the specific break by hand. A clean focused run says nothing about changes it never tried.
 
-## Kill behavior-changing survivors with a distinguishing input
+## Check a survivor against the requirement
 
 Each survivor is one line:
 
@@ -60,5 +60,4 @@ If the difference violates a requirement, assert the required behavior. If the c
 
 ## Explain an equivalent mutant without weakening the tests or the threshold
 
-Show why every valid input gives the same observable outcome. If you cannot establish that, leave the survivor open for review. Keep the finding visible and preserve the project's threshold and enforcement settings.
-An absent beside test, an all-skipped suite and a failed run give no evidence of equivalence. Resolve those separately and leave suppression decisions to the project owner.
+Show why every valid input gives the same observable outcome and report the reasoning alongside the survivor. A missing beside test, an all-skipped suite and a failed run give no evidence of equivalence. If you cannot establish equivalence, leave the survivor open for review. Keep the finding visible and preserve the project's threshold and enforcement settings.

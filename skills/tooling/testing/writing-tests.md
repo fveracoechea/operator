@@ -34,7 +34,7 @@ test('labels an unknown status as Unknown', () => {
 
 ## Prove the finished test catches a deliberate break
 
-Name the behavior the finished test would catch and confirm the test starts green. If the project uses Mutation Testing, select a unit during edits (`operator mutate src/lib/age.ts`) or changed lines for a pull request (`operator mutate --since main --changed-only`, substituting the base ref). For a test-only edit select the unit or its beside test explicitly. Only beside tests run. See [mutation-testing.md](mutation-testing.md) for survivors.
+Name the behavior the finished test would catch and confirm the test starts green. If the project uses Mutation Testing, select a unit during edits (`operator mutate src/lib/age.ts`) or changed source lines for a pull request (`operator mutate --since main --changed-only`, substituting the base ref). To include units with test-only edits, omit `--changed-only` or select the unit or its beside test explicitly. Only beside tests run. See [mutation-testing.md](mutation-testing.md) for survivors.
 
 When the mutator cannot express the break or the project skips Mutation Testing, temporarily introduce the defect. For example, in Operator pass `./src/modules/mutation-testing/workers.test.ts -t 'never starts more workers'` to the project's test script. Bypass the availability cap in `Workers.count` and rerun. The assertion should report eight requested workers instead of the two available. Restore just the deliberate break and rerun for green.
 
