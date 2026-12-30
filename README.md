@@ -11,7 +11,7 @@ The name comes from _The Matrix_, where the operator loads programs and guides t
 
 ## Get started
 
-Install the CLI and device skills with [Nix and Home Manager](https://github.com/fveracoechea/operator/blob/main/LLMS.md#nix-flake) or [JSR and Bun](https://github.com/fveracoechea/operator/blob/main/LLMS.md#jsr-with-bun).
+Install the CLI and device skills with [Nix and Home Manager](https://github.com/fveracoechea/operator/blob/main/docs/setup.md#nix-flake) or [JSR and Bun](https://github.com/fveracoechea/operator/blob/main/docs/setup.md#jsr-with-bun).
 
 ```sh
 operator --help
@@ -20,20 +20,20 @@ operator --help
 | Task                        | Start here                                                                                                                                                           |
 | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Set up a TypeScript project | Open the project in OpenCode, type `@operator-init` and review the proposed changes before applying them.                                                            |
-| Add skills to a repo        | Copy them with the command below or [sync them by pull request](https://github.com/fveracoechea/operator/blob/main/LLMS.md#sync-skills-in-github-actions).           |
+| Add skills to a repo        | Copy them with the command below or [sync them by pull request](https://github.com/fveracoechea/operator/blob/main/docs/setup.md#sync-skills-in-github-actions).     |
 | Enable agent checks         | Follow the [OpenCode setup](https://github.com/fveracoechea/operator/blob/main/docs/opencode-setup.md) or run `operator claude-hooks list` for Claude Code settings. |
-| Share lint and format rules | Use the [oxlint and oxfmt configs](https://github.com/fveracoechea/operator/blob/main/LLMS.md#shared-lint-and-format-config).                                        |
+| Share lint and format rules | Use the [oxlint and oxfmt configs](https://github.com/fveracoechea/operator/blob/main/docs/setup.md#shared-lint-and-format-config).                                  |
 | Prepare new Herdr worktrees | Run `operator herdr link`. It copies missing ignored root `.env` and `.env.*` files and installs dependencies when a Bun lockfile exists.                            |
 
-To copy skills into a project without installing the CLI, run this from its root:
+To copy skills without installing the CLI, replace `<tag>` with a tag from [GitHub Releases](https://github.com/fveracoechea/operator/releases) and run this from the project root:
 
 ```sh
-bunx skills add 'fveracoechea/operator#v6.0.1' \
+bunx skills add 'fveracoechea/operator#<tag>' \
   --skill '*' --agent claude-code --agent opencode --copy -y
 ```
 
-Use the tag you want from [GitHub Releases](https://github.com/fveracoechea/operator/releases) and commit the copied skills.
-See the [4.0 upgrade guide](https://github.com/fveracoechea/operator/blob/main/docs/upgrading-to-4.md) for Operator 3.x or the [6.0 upgrade guide](https://github.com/fveracoechea/operator/blob/main/docs/upgrading-to-6.md) for changes to the ADR workflow.
+Commit the copied skills and `skills-lock.json`.
+When upgrading, see the [changelog](https://github.com/fveracoechea/operator/blob/main/CHANGELOG.md) for changes that affect your project.
 
 ## Run the review bots on your pull requests
 
@@ -67,4 +67,4 @@ bun run verify
 bun run test
 ```
 
-**Coding agents:** Read [LLMS.md](https://github.com/fveracoechea/operator/blob/main/LLMS.md) for repository layout, commands, config examples and workflow details.
+**Coding agents:** Read [LLMS.md](https://github.com/fveracoechea/operator/blob/main/LLMS.md) for Operator's project boundaries, design decisions and trade-offs.

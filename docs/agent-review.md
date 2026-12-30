@@ -247,11 +247,11 @@ A run writes `input.json`, `result.json` and `review.md` to `.operator/runs/<run
 `--post` posts at once with no Approval, and a post on your own pull request falls back to a comment.
 In OpenCode, the `operator_code_review` tool drafts the same review, and `publish_review` posts it once you approve.
 
-A local run bills your Claude subscription, not an API key (ADR-0020).
-It runs each Reviewer's Claude family, such as Opus for `anthropic/claude-opus-5-5#medium`, through OpenCode's Claude Agent provider, which runs Claude Code on your login with the same effort, and only operator's tools.
-It needs Claude Code 2.1.248 or later and `claude auth login`, and nothing else: operator connects Claude Agent in its own host.
-`--model-source api-key`, or `OPERATOR_MODEL_SOURCE=api-key`, runs on `ANTHROPIC_API_KEY` instead, and `--model-source subscription` puts a `--profile ci` run, such as a comparison with CI, on your subscription.
-A CI job passes `--profile ci`, so it always runs on the model key.
+A local run defaults to the signed-in OpenCode service and uses its resolved default model.
+Run it on projects whose OpenCode configuration and Plugins you trust.
+Use `--model-source subscription` for an embedded host that uses your Claude Code login, or `--model-source api-key` for an embedded host that uses the models named in the Reviewer files.
+A CI job passes `--profile ci` and defaults to the API key.
+See [model selection](opencode-setup.md#model-selection) for authentication and Plugin requirements.
 
 ## Opinion fixtures
 

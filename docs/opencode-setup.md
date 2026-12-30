@@ -37,7 +37,6 @@ It has two parts: the operator Plugin for the Policies, and OpenCode's own `form
 ```
 
 Put it in `~/.config/opencode/opencode.json` for every project on your device, or in a project's own `opencode.json`.
-Quit and restart OpenCode after you change it.
 
 Operator's root `opencode.json` runs `bun fmt --no-script` with its own `bunfig.toml` instead of the oxfmt command above.
 It loads the Plugin from source through `.opencode/plugins/operator.ts` instead of a `plugins` entry.
@@ -45,10 +44,35 @@ It loads the Plugin from source through `.opencode/plugins/operator.ts` instead 
 ## 1. Install the Plugin
 
 The Plugin applies the Policies: `block-prettier`, `bun-only`, `bun-run-test`, `no-co-authored-by`, `adr-gate`, `structure` and `code-style`.
-Follow the [device install](../LLMS.md#install-on-a-device) to link the plugin from Nix or load it from JSR.
-A project that pins its own Operator uses a shim file in `.opencode/plugins/` instead.
+Use one Plugin installation per session.
+The [Nix device install](setup.md#nix-flake) includes the Plugin link.
+For a [JSR device install](setup.md#jsr-with-bun), create `~/.config/opencode/plugins/operator.ts` with an import from the installed package's absolute path:
 
-See [The OpenCode plugin](../LLMS.md#the-opencode-plugin) for the supported OpenCode version, the project shim and the `options.disable` setting.
+```ts
+export {default} from '/absolute/path/to/operator/src/opencode-server.ts'
+```
+
+For a project pin, install Operator as a dev dependency and create `.opencode/plugins/operator.ts`:
+
+```ts
+export {default} from '@fveracoechea/operator/opencode'
+```
+
+To configure `options.disable`, use a package entry instead of a shim.
+Configure OpenCode's registry for the `@jsr` scope and pin the release:
+
+```json
+{
+  "plugins": [
+    {
+      "package": "@jsr/fveracoechea__operator@<version>",
+      "options": {"disable": ["block-prettier"]}
+    }
+  ]
+}
+```
+
+An invalid `disable` value leaves the Policies enabled and logs a warning.
 
 For ADR authoring, invoke `domain-modeling` successfully and read the project's `docs/adr-guide.md`. The direct `adr-critic` mode is registered by the Plugin and uses the review guidance from that same Operator installation.
 
@@ -67,7 +91,7 @@ An older Operator plugin can therefore keep assigning `claude-agent/opus` to dir
 OpenCode formats a written file only when a config file sets `formatter`.
 The entry above runs the project's own oxfmt on each file an edit tool wrote, with the project's `oxfmt.config.ts`.
 
-The project needs oxfmt as a dev dependency and an [oxfmt config](../LLMS.md#use-the-formatter-config):
+The project needs oxfmt as a dev dependency and an [oxfmt config](setup.md#use-the-formatter-config):
 
 ```sh
 bun add -d oxfmt "@fveracoechea/operator@npm:@jsr/fveracoechea__operator@<version>"
