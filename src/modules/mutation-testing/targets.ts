@@ -23,6 +23,7 @@ export interface Since {
   readonly ref: string
   readonly base?: string | undefined
   readonly changedOnly?: boolean | undefined
+  readonly testOnlyUnits?: boolean
 }
 
 export interface FindInput {
@@ -176,7 +177,7 @@ interface AddInput {
 }
 
 /** What to mutate in each file, where an undefined entry is the whole file. */
-function changesOf(changedOnly: boolean) {
+function changesOf() {
   const files = new Map<string, readonly LineRange[] | undefined>()
   function add(input: AddInput) {
     const {path, lines} = input
@@ -190,25 +191,7 @@ function changesOf(changedOnly: boolean) {
   return {
     files,
     add,
-    addChanged: Effect.fnUntraced(function* (input: ChangedInput) {
-      const {root, path, lines} = input
-      const project = yield* Project
-      const units = yield* project.unitsOfTest(path)
-      if (units.length === 0) {
-        add({path, lines})
-        return
-      }
-      if (changedOnly) return
-      const existing = yield* existingUnits({root, path})
-      for (const unit of existing) add({path: unit})
-    }),
   }
-}
-
-interface ChangedInput {
-  readonly root: string
-  readonly path: string
-  readonly lines?: readonly LineRange[]
 }
 
 type Changes = ReturnType<typeof changesOf>
@@ -228,16 +211,27 @@ const addSince = Effect.fnUntraced(function* (input: AddSinceInput) {
   const git = yield* Git
   const {from, own} = yield* start({root, since})
   const ranges = yield* git.changedRanges({cwd: root, from}).pipe(Effect.orDie)
-  const untracked = yield* git.untracked({cwd: root}).pipe(Effect.orDie)
-  yield* Effect.forEach(
-    ranges.filter(file => own?.has(file.path) ?? true),
-    file => changes.addChanged({root, path: file.path, lines: file.ranges}),
-    {discard: true, concurrency: 'unbounded'}
-  )
-  yield* Effect.forEach(untracked, path => changes.addChanged({root, path}), {
-    discard: true,
-    concurrency: 'unbounded',
-  })
+  const added = yield* git.untracked({cwd: root}).pipe(Effect.orDie)
+  const untracked = new Set(added)
+  const names = yield* git.changedNames({cwd: root, from}).pipe(Effect.orDie)
+  const lines = new Map(ranges.map(file => [file.path, file.ranges]))
+  const project = yield* Project
+  const beside = new Set<string>()
+  for (const path of [
+    ...names.filter(name => own?.has(name) ?? true),
+    ...untracked,
+  ]) {
+    const units = yield* project.unitsOfTest(path)
+    if (units.length > 0) {
+      if (since.changedOnly === true) continue
+      for (const unit of units) beside.add(unit)
+    } else if (lines.has(path) || untracked.has(path))
+      changes.add({path, lines: lines.get(path)})
+  }
+  for (const path of beside) {
+    if (since.testOnlyUnits !== true || !changes.files.has(path))
+      changes.add({path})
+  }
 })
 
 interface NamedInput {
@@ -312,7 +306,7 @@ const targetsOf = Effect.fnUntraced(function* (input: TargetsInput) {
 export const Targets = {
   find: Effect.fn('MutationTesting.targets')(function* (input: FindInput) {
     const {root, cwd, files, since, ignore} = input
-    const changes = changesOf(since?.changedOnly === true)
+    const changes = changesOf()
     const units = yield* Effect.forEach(
       files,
       file => named({root, cwd, file, ignore}),

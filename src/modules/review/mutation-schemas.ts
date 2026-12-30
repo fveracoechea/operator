@@ -30,6 +30,7 @@ export type MutationShard = typeof MutationShard.Type
  * `timings`.
  */
 export const MutationRun = Schema.Struct({
+  advisory: Schema.optionalKey(Schema.Boolean),
   since: Sha,
   base: Sha,
   timeLimit: PositiveInt,
@@ -40,6 +41,7 @@ export type MutationRun = typeof MutationRun.Type
 
 /** What every shard of mutation testing found, for the Mutation Testing Row. */
 export const Mutation = Schema.Struct({
+  advisory: Schema.optionalKey(Schema.Boolean),
   shards: PositiveInt,
   ...MutationLines,
   incomplete: Schema.Array(

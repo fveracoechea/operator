@@ -34,6 +34,7 @@ export const ReviewDraft = Schema.Struct({
   planned: Schema.Int,
   optInIncomplete: Schema.optionalKey(Schema.Int),
   survivors: Schema.Int,
+  advisory: Schema.optionalKey(Schema.Boolean),
   incompleteShards: Schema.Int,
   notes: Schema.String,
   body: Schema.String,

@@ -51,6 +51,9 @@ export function mutationRun(input: MutationRunInput): MutationRun {
   const {settings, ...run} = input
   return {
     ...run,
+    ...(settings['mutation-enforcement'] === 'advisory'
+      ? {advisory: true}
+      : {}),
     timeLimit: settings['mutation-time-limit'] ?? TIME_LIMIT,
     install: settings['mutation-install'] ?? INSTALL,
   }
@@ -152,7 +155,7 @@ const mutate = Effect.fn('Review.mutate')(function* (input: MutateInput) {
   const mutated = yield* testing
     .run({
       root: ProjectRoot.make(cwd),
-      since: {ref: since, base, changedOnly: true},
+      since: {ref: since, base, testOnlyUnits: true},
       shard,
       timings,
       timeLimit,

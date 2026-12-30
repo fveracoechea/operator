@@ -44,6 +44,9 @@ export const Settings = Schema.Struct({
   'project-context': Schema.optionalKey(Schema.String),
   'accessibility-project-context': Schema.optionalKey(Schema.String),
   'mutation-testing': Schema.optionalKey(Schema.Boolean),
+  'mutation-enforcement': Schema.optionalKey(
+    Schema.Literals(['strict', 'advisory'])
+  ),
   'mutation-install': Schema.optionalKey(NonEmpty),
   'mutation-time-limit': Schema.optionalKey(PositiveInt),
   'quality-checks': NonEmpty.pipe(Schema.Array, Schema.optionalKey),

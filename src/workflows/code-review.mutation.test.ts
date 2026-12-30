@@ -4,9 +4,17 @@ import {BunServices} from '@effect/platform-bun'
 import {describe, expect, test} from 'bun:test'
 import {Effect, Exit, Layer, Option, Schema} from 'effect'
 
+import {
+  adultTest,
+  BOTH_EDGES,
+  STRYKER,
+  WEAK_TEST,
+} from '../fixtures/mutation-testing.ts'
 import {EffectTest} from '../lib/effect-test.ts'
 import {Files} from '../lib/files.ts'
 import {GitTest} from '../lib/git-test.ts'
+import {PackageRoot} from '../lib/package-root.ts'
+import {Subprocess} from '../lib/subprocess.ts'
 import {AgentHost} from '../modules/agent-host/main.ts'
 import {CommentSicko} from '../modules/comment-sicko/main.ts'
 import {DomainSpecificAgents} from '../modules/domain-specific-agents/main.ts'
@@ -54,6 +62,9 @@ const WEAK: TestUnit = {survivors: [WEAK_SURVIVOR], killed: 4}
 const MUTATED =
   '{"gate": {"commands": ["true"]}, "mutation-testing": true, "mutation-time-limit": 5}'
 
+const ADVISORY =
+  '{"gate": {"commands": ["true"]}, "mutation-testing": true, "mutation-enforcement": "advisory"}'
+
 /** Writes `text` to `path` in a shell script, whatever quotes it holds. */
 function write(path: string, text: string) {
   return `cat > ${path} <<'EOF'\n${text}EOF`
@@ -70,7 +81,8 @@ const CHANGE = [write('src/adult.ts', ADULT)]
  */
 const clone = Effect.fn('CodeReviewMutationTest.clone')(function* (
   settings: string,
-  script: readonly string[]
+  script: readonly string[],
+  setup: readonly string[] = []
 ) {
   const cwd = yield* GitTest.clone([
     'mkdir -p .github src',
@@ -79,6 +91,7 @@ const clone = Effect.fn('CodeReviewMutationTest.clone')(function* (
     write('stryker.config.json', '{"timeoutMS": 60000}\n'),
     write('.gitignore', 'node_modules\n'),
     write('src/base.ts', 'export const base = 1\n'),
+    ...setup,
     'git add -A',
     'git commit -q -m base',
   ])
@@ -141,6 +154,63 @@ function unitsOf(body: string) {
 }
 
 describe('CodeReview, mutation testing', () => {
+  test.each([
+    ['strict', 100, 2, 'REQUEST_CHANGES'],
+    ['advisory', 0, 0, 'APPROVE'],
+  ] as const)(
+    'a test-only edit exposes the same survivor in the Command and %s review',
+    async (policy, threshold, code, event) =>
+      EffectTest.runLive({
+        layer: layerOf(MutationTesting.layer),
+        effect: Effect.gen(function* () {
+          const cwd = yield* clone(
+            `{"gate":{"commands":["true"]},"mutation-testing":true,"mutation-enforcement":"${policy}"}`,
+            [write('src/adult.test.ts', WEAK_TEST)],
+            [
+              write('src/adult.ts', ADULT),
+              write('src/adult.test.ts', adultTest(BOTH_EDGES)),
+              write(
+                'package.json',
+                `{"scripts":{"test":"bun test"},"operator":{"mutate":{"break":${threshold}}}}\n`
+              ),
+            ]
+          )
+          const ran = yield* Subprocess.run({
+            cwd,
+            cmd: [
+              process.execPath,
+              `${PackageRoot.path}/src/cli.ts`,
+              'mutate',
+              '--since',
+              'main',
+            ],
+          })
+          const finding =
+            'src/adult.ts:2: survived: ConditionalExpression: `age >= 18` to `true`'
+          expect(ran.exitCode).toBe(code)
+          expect(ran.stdout).toContain(finding)
+          const draft = yield* draftOf((yield* local(cwd)).result)
+          expect(rowOf(draft.body)).toContain(finding)
+          expect(draft.event).toBe(event)
+        }),
+      }),
+    STRYKER
+  )
+
+  test('advisory survivors stay visible without blocking approval', async () =>
+    EffectTest.runLive({
+      layer: layerOf(MutationTesting.layerTest({'src/adult.ts': WEAK})),
+      effect: Effect.gen(function* () {
+        const cwd = yield* clone(ADVISORY, CHANGE)
+        const draft = yield* draftOf((yield* local(cwd)).result)
+        expect(draft.event).toBe('APPROVE')
+        expect(draft.survivors).toBe(1)
+        expect(rowOf(draft.body)).toContain('src/adult.ts:2: survived:')
+        expect(draft.body).toContain('advisory')
+        expect(draft.body).not.toContain('to kill')
+      }),
+    }))
+
   test('a project that does not turn it on gets no row and no mutate run', async () =>
     EffectTest.runLive({
       layer: layerOf(MutationTesting.layerTest({'src/adult.ts': WEAK})),
@@ -314,7 +384,7 @@ describe('CodeReview, mutation testing', () => {
         expect(runs).toEqual([
           {
             root: cwd,
-            since: {ref: base, base, changedOnly: true},
+            since: {ref: base, base, testOnlyUnits: true},
             shard: {index: 1, count: 1},
             timings: {},
             timeLimit: 5,

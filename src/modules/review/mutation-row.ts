@@ -74,7 +74,7 @@ export function mutationRow(mutation: Mutation) {
   const {incomplete, shards} = mutation
   return [
     '',
-    `${ICON.mutation} Mutation testing: ${found(mutation)}.`,
+    `${ICON.mutation} Mutation testing: ${found(mutation)}${mutation.advisory === true ? ' (advisory)' : ''}.`,
     ...incomplete.map(
       ({shard, reason}) =>
         `${ICON.warning} Mutation testing${shard === undefined ? '' : ` shard ${shard} of ${shards}`} did not complete: ${Markdown.plain(reason)}.`
@@ -96,7 +96,7 @@ export function mutationFacts(mutation: Mutation | undefined) {
   if (mutation === undefined)
     return {survivors: 0, mutationIncomplete: false, marker: {}}
   return {
-    survivors: mutation.survivors.length,
+    survivors: mutation.advisory === true ? 0 : mutation.survivors.length,
     mutationIncomplete: mutation.incomplete.length > 0,
     marker: {mutation: mutationStatus(mutation)},
   }

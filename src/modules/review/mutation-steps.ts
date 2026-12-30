@@ -142,7 +142,7 @@ export function mutationSteps(input: StepsInput) {
       review.mergeMutation({shards})
     )
     yield* review.saveMutationTimings({cwd, previous: run.timings, shards})
-    return merged
+    return {...merged, advisory: run.advisory === true}
   })
 
   return {

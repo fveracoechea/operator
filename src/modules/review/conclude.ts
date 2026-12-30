@@ -25,6 +25,7 @@ export interface CountInput {
 }
 
 interface EventInput {
+  readonly advisory?: boolean
   readonly blockers: number
   readonly incomplete: number
   readonly survivors: number
@@ -180,7 +181,8 @@ export function commentOf(finding: VerifiedFinding): ReviewComment {
  */
 export function eventOf(input: EventInput): ReviewEvent {
   const {blockers, incomplete, survivors, incompleteShards} = input
-  if (blockers > 0 || survivors > 0) return 'REQUEST_CHANGES'
+  if (blockers > 0 || (input.advisory !== true && survivors > 0))
+    return 'REQUEST_CHANGES'
   return incomplete > 0 || incompleteShards > 0 ? 'COMMENT' : 'APPROVE'
 }
 
@@ -231,6 +233,7 @@ export function droppedLines(verified: readonly Verified[]) {
 }
 
 export interface BodyInput {
+  readonly advisory?: boolean
   readonly event: ReviewEvent
   readonly comments: readonly ReviewComment[]
   readonly completed: number
@@ -250,7 +253,7 @@ export function bodyOf(input: BodyInput) {
   return [
     `## ${ICON[event]}`,
     '',
-    `${count({n: blockers.length, one: 'blocker'})} and ${count({n: nice.length, one: 'nice to have'})} from ${completed} of ${planned} Reviewers${survivorsOf(survivors)}.`,
+    `${count({n: blockers.length, one: 'blocker'})} and ${count({n: nice.length, one: 'nice to have'})} from ${completed} of ${planned} Reviewers${input.advisory === true ? '' : survivorsOf(survivors)}.`,
     ...titled({title: 'Blockers', lines: listed(blockers)}),
     ...titled({title: 'Nice to haves', lines: listed(nice)}),
     ...(notes === '' ? [] : [notes]),
@@ -270,11 +273,13 @@ export function concludeReview(input: ConcludeInput): ReviewDraft {
     .toSorted(byRank)
     .map(finding => commentOf(finding))
   const survivors = mutation?.survivors.length ?? 0
+  const policy = mutation?.advisory === true ? {advisory: true} : {}
   const incompleteShards = mutation?.incomplete.length ?? 0
   const optInIncomplete = incomplete.filter(({reviewer}) =>
     isOptIn(reviewer)
   ).length
   const event = eventOf({
+    ...policy,
     blockers: comments.filter(({tier}) => tier === 'blocker').length,
     incomplete: incomplete.length - optInIncomplete,
     survivors,
@@ -295,6 +300,7 @@ export function concludeReview(input: ConcludeInput): ReviewDraft {
     ...titled({title: 'Not posted', lines: droppedLines(verified)}),
   ].join('\n')
   return {
+    ...policy,
     event,
     completed,
     planned,
@@ -302,7 +308,15 @@ export function concludeReview(input: ConcludeInput): ReviewDraft {
     survivors,
     incompleteShards,
     notes,
-    body: bodyOf({event, comments, completed, planned, survivors, notes}),
+    body: bodyOf({
+      ...policy,
+      event,
+      comments,
+      completed,
+      planned,
+      survivors,
+      notes,
+    }),
     comments,
   }
 }

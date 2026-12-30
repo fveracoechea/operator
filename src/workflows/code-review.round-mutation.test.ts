@@ -29,23 +29,25 @@ import {CodeReview} from './code-review.ts'
  * A clone where pull request 7 adds `a.ts` line 2 in its first commit, tagged
  * `first`, and `b.ts` in its second.
  */
-const twoCommits = GitTest.clone([
-  'mkdir -p .github',
-  "printf '{}' > .github/agent-review.json",
-  "printf 'a1\\n' > a.ts",
-  'git add -A',
-  'git commit -q -m init',
-  'git switch -q -c feature',
-  "printf 'a1\\na2\\n' > a.ts",
-  'git add -A',
-  'git commit -q -m first',
-  'git tag first',
-  "printf 'b1\\n' > b.ts",
-  'git add -A',
-  'git commit -q -m second',
-  'git update-ref refs/pull/7/head HEAD',
-  'git switch -q main',
-])
+function twoCommits(settings = '{}') {
+  return GitTest.clone([
+    'mkdir -p .github',
+    `printf '%s' '${settings}' > .github/agent-review.json`,
+    "printf 'a1\\n' > a.ts",
+    'git add -A',
+    'git commit -q -m init',
+    'git switch -q -c feature',
+    "printf 'a1\\na2\\n' > a.ts",
+    'git add -A',
+    'git commit -q -m first',
+    'git tag first',
+    "printf 'b1\\n' > b.ts",
+    'git add -A',
+    'git commit -q -m second',
+    'git update-ref refs/pull/7/head HEAD',
+    'git switch -q main',
+  ])
+}
 
 const SURVIVOR = {
   line: 2,
@@ -55,14 +57,14 @@ const SURVIVOR = {
 }
 
 /** Runs Round 1 on pull request 7 by a listed author, with mutation testing on. */
-async function roundWith(mutation: TestUnits) {
+async function roundWith(mutation: TestUnits, settings?: string) {
   const calls: RunInput<ReportSchema>[] = []
   const writes: TestWrite[] = []
   const seed: Seed = {}
   await EffectTest.runLive({
     layer: roundLayer({calls, writes, seed, author: LISTED, mutation}),
     effect: Effect.gen(function* () {
-      const cwd = yield* pulled
+      const cwd = yield* settings === undefined ? pulled : twoCommits(settings)
       seed.head = yield* headOf(cwd)
       yield* runSelected({
         definition: CodeReview,
@@ -80,6 +82,27 @@ async function roundWith(mutation: TestUnits) {
 }
 
 describe('mutation testing in a Round', () => {
+  test.each([
+    [false, 'APPROVE', 'survivors'],
+    [true, 'COMMENT', 'failed'],
+  ] as const)(
+    'advisory survivors remain in the Round; interrupted: %s',
+    async (interrupted, event, marker) => {
+      const review = await roundWith(
+        {
+          'a.ts': {survivors: [SURVIVOR]},
+          ...(interrupted ? {'b.ts': {fails: 'b.ts ran out of time'}} : {}),
+        },
+        '{"mutation-enforcement":"advisory"}'
+      )
+      expect(review?.event).toBe(event)
+      expect(review?.body).toContain('a.ts:2: survived:')
+      expect(review?.body).toContain(`"mutation":"${marker}"`)
+      if (interrupted)
+        expect(review?.body).toContain('did not complete: b.ts ran out of time')
+    }
+  )
+
   test('a survivor requests changes with no Reviewer blocker, and the marker says survivors', async () => {
     const review = await roundWith({
       'a.ts': {
@@ -136,7 +159,7 @@ describe('mutation testing in a Round', () => {
         mutation: project,
       }),
       effect: Effect.gen(function* () {
-        const cwd = yield* twoCommits
+        const cwd = yield* twoCommits()
         seed.head = yield* headOf(cwd)
         first.current = yield* GitTest.shell({
           cwd,

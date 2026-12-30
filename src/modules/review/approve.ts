@@ -58,6 +58,7 @@ function defaultEvent(input: DefaultEventInput) {
     blockers: comments.filter(({tier}) => tier === 'blocker').length,
     incomplete: draft.planned - draft.completed - (draft.optInIncomplete ?? 0),
     survivors: draft.survivors,
+    advisory: draft.advisory === true,
     incompleteShards: draft.incompleteShards,
   })
 }

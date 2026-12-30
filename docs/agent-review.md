@@ -146,6 +146,7 @@ The file decodes strictly: a key it does not know fails the run.
 | `wait-for-checks`                                | `false` runs a Round without waiting for the checks.                                                 |
 | `gate.commands`                                  | The commands a local run runs before any Reviewer, in order.                                         |
 | `mutation-testing`                               | `true` runs mutation testing in the Round.                                                           |
+| `mutation-enforcement`                           | `strict` (default) requests changes for survivors. `advisory` reports them without blocking.         |
 | `mutation-install`                               | The command that installs the project's dependencies for mutation testing.                           |
 | `mutation-time-limit`                            | The minutes each mutation testing shard may take, 20 by default.                                     |
 | `review-correctness`, and each other Reviewer id | That Reviewer's own guidance: `skills`, a list of skill IDs, and `docs`, a list of doc paths.        |
@@ -203,9 +204,21 @@ Its findings never block, and its threads resolve once the comment is gone at th
 With `mutation-testing` on, the Round runs [`operator mutate`](../src/commands/mutate.md) in 4 shards beside the Reviewers, with no model, dealt by each unit's cached run time.
 Round 1 mutates the lines the pull request changes, and a later Round only the lines changed since the newest Round where mutation testing passed, so it repeats no survivor from before it.
 A test file changed since that Round starts a later Round at the pull request's lines again, since the change may let a mutant through.
-The review gets a "Mutation testing" row with the survivor count, and the survivors folded under it. One survivor or more requests changes.
-A shard that fails or times out does not complete, and the Round does not approve.
-A unit with no test beside it, or whose tests run none, is listed and does not block.
+When only the beside test changes, even if it just loses an assertion, the Round checks the whole unit. If the source also has changed lines, it checks those lines.
+The Mutation Testing Row shows the survivor count and folds the findings underneath. By default a single survivor requests changes, regardless of the Command's score threshold.
+For a new setup that reports survivors without blocking, merge these settings into `.github/agent-review.json` on the base branch:
+
+```json
+{
+  "mutation-testing": true,
+  "mutation-enforcement": "advisory"
+}
+```
+
+Enforcement alone never enables Mutation Testing. Existing projects need no change to retain strict review. To migrate, upgrade Operator before adding the new key; older versions reject unknown settings. Set `strict` or remove the key to restore blocking.
+Advisory findings remain in the review and the Round marker records `survivors`. With no other blocker or hold the review can approve.
+A failed baseline or interrupted shard keeps earlier findings and reports why it did not complete. In either mode the review can only comment or request changes, never approve.
+Units with no beside tests (`untested`) and suites that ran no tests (`not tested`) are listed separately and do not block review.
 The shards install your dependencies with `mutation-install`, `bun install --frozen-lockfile` by default.
 A local `--pr` review runs the shards in the pull request's head worktree and installs there with `mutation-install` too, so a rerun after an interrupted run has its dependencies.
 

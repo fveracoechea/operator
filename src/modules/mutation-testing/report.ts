@@ -71,7 +71,11 @@ function listed(mutated: Mutated) {
 
 /** Whether a run exits 0: nothing listed, and a score at the break or above. */
 function passes(mutated: Mutated) {
-  return listed(mutated) === 0 && scoreOf(mutated) >= mutated.breakAt
+  return (
+    mutated.failures.length === 0 &&
+    listed(mutated) === 0 &&
+    scoreOf(mutated) >= mutated.breakAt
+  )
 }
 
 /** What `operator mutate` prints on stdout, each line ending in a newline. */

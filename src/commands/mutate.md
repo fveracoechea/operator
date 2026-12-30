@@ -11,7 +11,7 @@ operator mutate [files...] [--since <ref> [--base <ref>] [--changed-only]] [--pr
 
 - A file is a source file, or a test file that stands for the unit beside it. `a.test.ts` stands for `a.ts`, and `a.dev-server.test.ts` for `a.dev-server.ts` or `a.ts`, through the same mapping that `operator structure` uses for `test-beside-unit`.
 - `--since <ref>` mutates the lines that changed between the merge base with `<ref>` and the working tree, so commits, staged and unstaged edits all count. An untracked file counts as a whole. A changed test file adds its whole unit, so an agent that changed a test sees whether that test can fail.
-- `--changed-only`, with `--since`, mutates only the changed lines: a changed test file adds nothing. The agent review round runs with it, because it answers only for the lines a pull request changes.
+- `--changed-only`, with `--since`, mutates only the changed lines: a changed test file adds nothing. Review checks changed source lines and also checks the whole unit when only its test changes, including a removed assertion.
 - `--base <ref>`, with `--since`, names the branch's base branch. Only the files the branch changes since its merge base with `<ref>` count, and the lines a merge of `<ref>` brought in after `--since` are left out, as the review bots read them. The agent review round runs with it, so merging the base branch into a reviewed pull request adds nothing to the next round.
 - Files and `--since` add up, and a unit named whole is mutated whole.
 - With no file and no `--since`, the Command exits 1. It never mutates the whole project.
@@ -87,13 +87,22 @@ A project sets its values once, under `operator.mutate` in `package.json`:
 | `break`  | `100`   | The score, from 0 to 100, at or above which survivors still exit 0. The survivors still print. The agent review round ignores it. |
 | `cores`  | `4`     | The Stryker test workers a run shares across its units, never more than the machine's cores. `--cores` overrides it.              |
 
+## Choose enforcement
+
+For advisory survivors in a new setup, set `operator.mutate.break` to `0` in `package.json`. The Command prints every survivor even when the score meets the threshold.
+Keep an existing threshold to preserve its exit behavior. The default `100` fails on any survivor. Missing or skipped tests still exit 2 and an incomplete run exits 4 at every threshold.
+Review is opt-in and has its own [enforcement setting](../../docs/agent-review.md#mutation-testing). A CLI threshold never changes a review verdict.
+
+For each survivor, identify an allowed input where the replacement changes a required result or side effect. For `age >= 18` replaced by `true`, check 17 and the boundary at 18, then rerun `operator mutate src/lib/age.ts`.
+Check nearby cases that rely on the same rule. If no valid input can change an observable outcome, explain why the mutant is equivalent in review. Leave the finding visible; an unexplained survivor is still an open question.
+
 ## Exit codes
 
 | Code | Meaning                                                                                                                                                                                                                                                                                                          |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0    | No survivor, or the score is at the `break` threshold or above.                                                                                                                                                                                                                                                  |
+| 0    | Complete run with no missing or skipped suites and a score at or above `break`, or nothing to mutate.                                                                                                                                                                                                            |
 | 1    | Usage error: no file and no `--since`, `--changed-only` or `--base` with no `--since`, a `--base` with no merge base, a named file that does not exist or that it never mutates, a named test with no unit beside it, a ref with no merge base, or a `--shard` that is not `<i>/<n>` or is past the shard count. |
-| 2    | Survivors, `untested` units or `not tested` units, listed on stdout.                                                                                                                                                                                                                                             |
+| 2    | Score below `break`, `untested` units or `not tested` units, listed on stdout.                                                                                                                                                                                                                                   |
 | 3    | `operator.mutate` is not valid. The reason is on stderr.                                                                                                                                                                                                                                                         |
 | 4    | Stryker could not finish a unit, for example because its beside tests fail before any mutant runs, because Stryker cannot match its path as a glob, or because the time limit stopped it or ran out before it. The reason is on stderr. The other units still run, and their findings print on stdout.           |
 
