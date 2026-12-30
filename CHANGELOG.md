@@ -1,5 +1,11 @@
 # @fveracoechea/operator
 
+## 8.0.2
+
+### Patch Changes
+
+- 9248a1b: Have `operator-init` confirm a project's long-term vision and deliberate non-goals with its owner before drafting `LLMS.md`, and reuse settled decisions on reruns.
+
 ## 8.0.1
 
 ### Patch Changes
