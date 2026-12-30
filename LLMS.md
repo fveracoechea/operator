@@ -31,6 +31,12 @@ A push to `main` with pending changesets starts the [release workflow](.github/w
 One version identifies the JSR package, Nix package and Git tag.
 See the [release setup](docs/release-setup.md) for publication and smoke checks.
 
+## Project boundaries
+
+- [Ship TypeScript source under Bun](docs/adr/0002-cli-is-bun-only.md). New commands run directly from source without a build step.
+- [Keep one root package](docs/adr/0003-one-root-manifest.md). A new command or skill belongs here; a workspace earns its place when there is a second publishable artifact.
+- [Keep judgment in agents and side effects in Steps](docs/adr/0015-domain-specific-agents-judge-deterministic-steps-act-and-workflows-run-on-an-embedded-opencode-host.md). A Reviewer can recommend a change; the Workflow decides what runs and what gets posted.
+
 ## Edit skills
 
 Add an authored skill at `skills/tooling/<name>/SKILL.md` or `skills/frontend/<name>/SKILL.md`.
@@ -284,7 +290,7 @@ Set `minor-drift-threshold` to change when the action warns. The default is five
 ## Use the CLI and OpenCode tools
 
 Use `operator --help`, `operator <command> --help` or `operator workflow <name> --help` for arguments and flags.
-From this checkout, run `bun src/bin.ts --help`. With a local JSR install, run `bun node_modules/@fveracoechea/operator/src/bin.ts --help`.
+From this checkout, run `bun run ./src/bin.ts --help`. With a local JSR install, run `bun node_modules/@fveracoechea/operator/src/bin.ts --help`.
 Use the [command docs](src/commands/) for exit codes and configuration.
 The CLI does not install or update skills.
 

@@ -15,7 +15,10 @@ Use the skill or reference for your task.
 - Synchronizing a retry or interruption test: `/deep-modules`, topic `effect-retries.md`.
 - Choosing or running unit, integration, system or end-to-end tests: `/testing`. See [the worker cap test](src/modules/mutation-testing/workers.test.ts).
 - Reproducing a bug, choosing collaborators, checking assertions or investigating a survivor: `/testing`.
-- Focus with `bun run test ./src/modules/mutation-testing/workers.test.ts` (add `-t` for a scenario). Run `bun run test` before handoff.
+- Focus a file with `bun run test ./src/modules/mutation-testing/workers.test.ts`.
+  Add `-t 'a project that sets no cores gets four workers'` to run one scenario.
+  Check that the summary shows at least one passing test. Bun can exit 0 when every selected test is skipped.
+  Run `bun run test` before handing off behavior changes.
 - Working test-first: `/tdd` for the loop, `/testing` for collaborator choices.
 - Sorting, filtering or looping over an array, a Set, a Map or an object: `/collections-and-iteration`.
 - Writing or editing a comment: `/no-comments`.
