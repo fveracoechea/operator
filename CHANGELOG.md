@@ -1,5 +1,11 @@
 # @fveracoechea/operator
 
+## 8.0.1
+
+### Patch Changes
+
+- d5b784b: Point the published README and `operator structure` reference to the current setup guide.
+
 ## 8.0.0
 
 ### Major Changes
