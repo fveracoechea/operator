@@ -2,11 +2,13 @@
 
 `operator mutate` changes one small piece of a unit at a time, and runs the tests beside the unit on each change.
 Each change is a mutant.
-A mutant that no test catches is a survivor. Check whether the change breaks a requirement.
+A mutant that passes the tests is a survivor. Check whether the change violates a requirement before adding an assertion.
 
 When a project turns mutation testing on, the code-review Workflow checks changed source lines or the whole unit for a test-only edit. Read the Mutation Testing Row even when advisory findings allow approval.
 To check that a new test kills a survivor, run `operator mutate` on the unit, or on its test file, which stands for its unit.
 `operator mutate --help` lists the flags, and names the doc that lists the exit codes.
+
+The default focused selection checks decisions such as equality at a limit. When a payment status, error tag or promised sort order is part of the contract, use `operator.mutate.selection: "broad"` in the project's configuration or introduce the specific break by hand. A clean focused run says nothing about changes it never tried.
 
 ## Check a survivor against the requirement
 
@@ -58,4 +60,4 @@ If the difference violates a requirement, assert the required behavior. If the c
 
 ## Explain an equivalent mutant without weakening the tests or the threshold
 
-Show why every valid input gives the same observable outcome. If you cannot establish that, leave the survivor open for review. Keep the finding visible and preserve the project's threshold and enforcement settings.
+Show why every valid input gives the same observable outcome and report the reasoning alongside the survivor. A missing beside test, an all-skipped suite and a failed run give no evidence of equivalence. If you cannot establish equivalence, leave the survivor open for review. Keep the finding visible and preserve the project's threshold and enforcement settings.

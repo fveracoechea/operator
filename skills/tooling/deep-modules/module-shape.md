@@ -160,16 +160,19 @@ async function reminderPreview(input: ReminderPreviewInput) {
   return reminderDecision({invoice, today})
 }
 
+const invoices = new Map([['inv-42', invoice]])
+const readInvoice = async (id: string) => invoices.get(id)
+
 await reminderPreview({
   invoiceId: 'inv-42',
   today: '2026-11-21',
-  readInvoice: async () => invoice,
+  readInvoice,
 })
 // {status: 'ready', to: 'ada@example.com', subject: 'Invoice inv-42 is overdue'}
 await reminderPreview({
   invoiceId: 'absent',
   today: '2026-11-21',
-  readInvoice: async () => undefined,
+  readInvoice,
 })
 // {status: 'missing'}
 ```

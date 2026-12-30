@@ -1,13 +1,16 @@
 ---
 name: testing
-description: 'Use to decide whether a unit test earns its place, prove that it catches a deliberate break, fix a vacuous assertion, or kill a mutation testing survivor.'
+description: 'Use when choosing or running tests, reproducing a defect, characterizing legacy behavior, choosing test doubles, checking assertions or investigating mutation survivors.'
 ---
 
 # Testing
 
-A unit test earns its place when it catches a real break in the project's behavior.
+Choose the smallest test that can expose a requirement violation. Widen the run as more callers depend on the change.
 
-- Test value, a deliberate break in finished code or a vacuous assertion: [writing-tests.md](writing-tests.md).
+- Test level, technique, focused selection or wider suite: [choosing-tests.md](choosing-tests.md).
+- Bug reproduction, nearby cases or a migration baseline: [regressions.md](regressions.md).
+- Real collaborators, fakes, stubs, mocks or shared contracts: [collaborators.md](collaborators.md).
+- Test value, coverage, a deliberate break or a vacuous assertion: [writing-tests.md](writing-tests.md).
 - A survivor from `operator mutate` or a Mutation Testing Row: [mutation-testing.md](mutation-testing.md).
-- Caller-facing seams and real or fake collaborators: `deep-modules`, topic `module-tests.md`.
+- Caller-facing seams and framework adapters: `deep-modules`, topic `module-tests.md`.
 - Explicit test-first or red-green-refactor work: `tdd`.
