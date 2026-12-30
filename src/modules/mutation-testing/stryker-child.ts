@@ -13,6 +13,17 @@ const EFFECT_NAMES = `${import.meta.dir}/effect-names.ts`
 /** Under the project's `node_modules`, so a run writes nothing git tracks. */
 const CACHE = 'node_modules/.cache/operator-mutate'
 
+const FOCUSED_EXCLUSIONS = [
+  'ArrayDeclaration',
+  'ArrowFunction',
+  'CallExpression',
+  'MethodExpression',
+  'ObjectLiteral',
+  'OptionalChaining',
+  'Regex',
+  'StringLiteral',
+]
+
 /**
  * The command runner, with incremental mode off, and a `tsconfigFile` that
  * names no file, so core skips its tsconfig rewrite, which cannot load
@@ -27,6 +38,9 @@ function options(run: ChildRun): ConstructorParameters<typeof Stryker>[0] {
     coverageAnalysis: 'off',
     concurrency: run.workers,
     mutate: [...run.mutate],
+    ...(run.selection === 'focused'
+      ? {mutator: {excludedMutations: FOCUSED_EXCLUSIONS}}
+      : {}),
     ignorePatterns: [...run.ignorePatterns],
     reporters: [],
     incremental: false,

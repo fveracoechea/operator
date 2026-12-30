@@ -9,8 +9,10 @@ import {
   adultTest,
   BOTH_EDGES,
   consumer,
+  MEMBERS,
   project,
   STRYKER,
+  VERIFIED,
 } from '../fixtures/mutation-testing.ts'
 import {EffectTest} from '../lib/effect-test.ts'
 import {Files} from '../lib/files.ts'
@@ -189,6 +191,45 @@ describe('operator mutate, timings', () => {
 })
 
 describe('operator mutate, through the bin', () => {
+  test(
+    'a test-only edit catches the missing age boundary and verification default without asserting styling or order',
+    async () =>
+      EffectTest.runLive({
+        effect: Effect.gen(function* () {
+          const root = yield* consumer({
+            'src/adult.ts': MEMBERS,
+            'src/adult.test.ts': adultTest(VERIFIED),
+          })
+          const check = Subprocess.run({
+            cmd: [
+              process.execPath,
+              `${PackageRoot.path}/src/cli.ts`,
+              'mutate',
+              'src/adult.test.ts',
+            ],
+            cwd: root,
+          })
+          const weak = yield* check
+          expect(weak.stdout).toContain('`age >= 18` to `age > 18`')
+          expect(weak.stdout).toContain('`false` to `true`')
+          expect(weak.stdout).not.toContain('member-list')
+          expect(weak.stdout).not.toContain('Zoe')
+          yield* Files.writeText({
+            path: `${root}/src/adult.test.ts`,
+            text: adultTest([
+              ...VERIFIED,
+              'expect(isAdult(18, true)).toBe(true)',
+              'expect(isAdult(19)).toBe(false)',
+            ]),
+          })
+          const strong = yield* check
+          expect(strong.stdout).toContain('no survivors in 1 unit')
+          expect(strong.exitCode).toBe(0)
+        }),
+      }),
+    STRYKER
+  )
+
   test(
     'a project with no node_modules downloads nothing from the registry',
     async () =>
