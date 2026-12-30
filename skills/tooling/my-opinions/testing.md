@@ -9,7 +9,7 @@ Strength: opinion
 
 ## Test app logic, not the framework
 
-For test value, see [writing-tests.md](../unit-testing/writing-tests.md).
+For test value, see [writing-tests.md](../testing/writing-tests.md).
 Evidence: the diff adds a test whose assertions only restate a constant, a config value or a library's documented behaviour.
 Not a finding: a test of how the app uses a library option, where the app's code decides the result.
 Strength: opinion
@@ -37,7 +37,7 @@ Strength: opinion
 
 ## Run mutation testing in the review, and from the CLI during a task
 
-For focused mutation runs, see [mutation-testing.md](../unit-testing/mutation-testing.md). Keep the configured review check; requiring mutation testing on every task can stall feature work.
+For focused mutation runs, see [mutation-testing.md](../testing/mutation-testing.md). Keep the configured review check; requiring mutation testing on every task can stall feature work.
 Evidence: the diff disables configured mutation testing in the review workflow or makes it a gate on every task.
 Not a finding: checking a focused set of completed tests for a deliberate break.
 Strength: opinion

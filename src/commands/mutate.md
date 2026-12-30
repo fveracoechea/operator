@@ -70,7 +70,7 @@ Each survivor is one line, `file:line: survived: <Mutator>: <original> to <repla
 src/lib/age.ts:2: survived: ConditionalExpression: `age >= 18` to `true`
 
 mutate: 1 survivor in 1 unit, score 80.0 (break 100).
-To kill a survivor, read the `unit-testing` skill, topic `mutation-testing.md`.
+To kill a survivor, read the `testing` skill, topic `mutation-testing.md`.
 ```
 
 A unit whose tests ran no test is one line, `file: not tested: <why>`, beside the `untested` lines:

@@ -1,0 +1,1274 @@
+# Foundations of Quality Software
+
+John A. De Goes · Effect Days 2026
+
+[Watch on YouTube](https://www.youtube.com/watch?v=gpTXAGX-CJ4) · Auto-generated English captions
+
+## Chapter 1: Introduction
+
+- **0:05** All right. Well, hello and good morning.
+- **0:07** My name is John Dos and it is my pleasure to be running the morning workshop. So, this is part one of part two. Maxwell Brown will be doing part
+- **0:16** two and we did coordinate on the workshop material and it's basically all involving this polling application that
+- **0:25** Maxwell wrote. So everything is in somehow connected to this polling application that Maxwell wrote that's written in effectts
+- **0:32** and each one of us is going to be looking at sort of different aspects of how we write reliable software in the
+- **0:41** modern era. I remember sitting down with Maxwell a few weeks ago when we were planning this and he's like so what do
+- **0:49** we do? We're in the AI era when no one writes code by hand. Does it even make sense to have a workshop?
+- **0:58** Like and and somehow I imagine people coming in here and me giving you a USB drive and you sticking it into your computer and you downloading skills and
+- **1:06** MCP servers and whatnot into your agent and be like, "Okay, we're done.
+- **1:11** Congratulations. You can go home." I think it's an unsolved problem. Is there more stuff for us to learn that can help
+- **1:21** us more efficiently produce software even if we're the not the ones typing on a computer? I think the answer is yes.
+- **1:30** But the problem really is that we are in uncharted territory.
+- **1:34** Things are changing so fast. Like a year and a half ago, probably none of you were doing 100% full-time agentic
+- **1:41** coding. And now, how many people use their AI to write everything?
+- **1:48** There's still a few holdouts. I see you.
+- **1:51** Still a few people typing some lines of code in by themselves, which is amazing.
+- **1:56** I love writing code by hand. But personally, I haven't done that for about a year. It's been a year since I last wrote my final line of code. I mean, hope hopefully it's not final.
+- **2:07** Hopefully, I'll I'll write again at some point, but more for leisure rather than my day job. We're in the new era of agent coding. And our agents write
+- **2:16** software for us. And so, a big question that all of us have is what has changed in this new era? What applies? What still applies? What no longer applies?
+- **2:28** And also more relevant for today, what should workshops look like in the new era? Because I remember I've I've given
+- **2:36** probably dozens maybe hundreds of workshops over my life and I have a blast because you get together with a bunch of people who are excited about programming and you can teach them fun
+- **2:45** stuff and you can give them exercises, you can work in groups and you can solve them and you can talk about solutions and that's where it's at, right? That's
+- **2:52** like, you know, back to university days but maybe the more fun classes, not the boring ones but the exciting ones.
+- **2:59** That's what workshops are for me and uh things are are not like that anymore.
+- **3:03** It's not like I can give you assignments and and you're and expect you to go type out effects code by hand and let's talk
+- **3:10** about that because even if I were to to do that, the stuff that you're going to learn as a result of typing code is not going to be what you need in order to
+- **3:19** thrive in the new era. So I'm going to be trying something different from this workshop. The uh exercises are for your
+- **3:26** agent. \[laughter\] Okay? So, I've put together a bunch of exercises for your coding agent. And the goal is uh to help
+- **3:34** you learn something in doing these exercises and also to teach you how to more effectively leverage AI so you can
+- **3:43** make informed decisions. Like that's one of the big things right now. The difference between a highly skilled agentic coder and a low-skilled agentic
+- **3:51** coder is to some extent can you leverage AI to run experiments to learn stuff to
+- **3:59** try things and see what works and and doesn't to create feedback back loops that are capable of iterating on a
+- **4:06** process or a factory or the quality of a feature that you're implementing. Can you effectively wi wield the power of
+- **4:14** these raw models in order to create quality software? And so the exercises are to help you help you tame your
+- **4:23** agents so that you can learn better and and more effectively navigate the modern era.
+- **4:29** So I'm going to be talking about let's see if I can get this up on screen here.
+- **4:41** All right, fantastic. Um, \[clears throat\] I want you to pop over
+- **4:47** to uh dose.net foundations of quality software 2026.
+- **4:55** And I apologize. I tried to have a QR code, but I couldn't figure it out in the five minutes I had before this workshop. So, but it is just foundations
+- **5:03** of quality software 2026 slugified that is with dashes
+- **5:13** and then you're going to be able to download all workshop material or there's actually a GitHub repository if you just want to have your agent clone
+- **5:21** that Yes, that would be amazing. Fantastic.
+- **5:28** Thank you for that. Yes. So, you'll find it in the Discord apparently.
+- **5:33** Uh, I'll give you uh a few seconds to do that. And while you're doing that, while you're getting your agent started getting this zip file or the git repo
+- **5:41** onto your local machine, then let's uh talk about today. So, my workshop in the morning is all about foundations of quality software.
+- **5:54** The foundations of quality software.
+- **5:58** And I'm going to be talking about some things that many of you already know.
+- **6:03** Hopefully some things that some of you don't know. And all of it from a different perspective. I'm going to be assuming here that we're using our agent
+- **6:12** to write software. We're not typing code by hand. The code that's being written is being written by our agents. And our
+- **6:21** job is to make sure that the code that's being produced is high quality, has low bugs, it satisfies the business use case
+- **6:30** and requirements for the software that we're developing.
+- **6:34** And we're going to look at a variety of different techniques and and I'm going to focus on the ones that I believe still have value in the
+- **6:41** new era. And some of them actually have even more value than they've ever had before. Right? Because in the old days when you and I were writing software by
+- **6:50** hand, high skill counted for a lot. Like I don't know how many people practice this technique of like write code and
+- **6:57** then try to check it so thoroughly that the first time you compile it, you actually have no type errors, right?
+- **7:02** There's so many disciplines you can like if you really want to be good at writing code by hand, there's lots of exercises you can use to build that skill. And so
+- **7:10** we would do that and you know we could we could write effective code and and actually I know lots of list programmers right that that are capable of
+- **7:17** metaroming and untyped list that can write astoundingly high quality code without having any guard rails or
+- **7:25** checks. Uh but AI is not like that. AI actually benefits tremendously from guard rails and checks. And the more
+- **7:34** you're able to effectively leverage um type systems and property based testing and adversarial reviews and advanced
+- **7:42** type systems such as the one in Typescript and really compositional type safe functionally oriented ecosystems
+- **7:49** like effects, the better job you are going to be able to have of writing and deploying software that is low defect and high
+- **7:58** quality. And you're going to see that as we walk through a number of these different areas in every single section
+- **8:05** except for this intro, you're going to see an exercise. So if you click on that, you're going to see what your your agent is supposed to be doing. And all
+- **8:14** of these are experiments. They're set up as an experiment. In other words, I'm going to tell you that static types are useful in the agentic era. You shouldn't
+- **8:22** trust me, right? Don't trust me. Go out there and prove it. How do you prove it? You run an experiment.
+- **8:28** I've already set up the experiments or you can design your own if you want, right? If you're advanced, just go ahead and design your own experiments. Let's
+- **8:35** actually see if an agent can catch all type errors, what we would consider as type errors, and compare that to the
+- **8:43** TypeScript compiler, right? We we'll actually go out there and show what the difference is in every single one of these foundational uh aspects of quality
+- **8:52** software design. and you're going to run an experiment on your own machine to prove to yourself that what I'm saying is at least rooted in reality or maybe
+- **9:00** even go further. Maybe you'll discover cases where what I'm saying does not hold or or cases where it holds more than I've shown it to hold in these basic experiments. But what all this is
+- **9:08** going to do is get you in the mindset of uh abundance mindset in software engineering. We're entering a new era of
+- **9:16** abundance. you have an idea for a pet project or a pet workflow or a pet tool or a guey or an app that's going to help you be more productive in your day job,
+- **9:23** just go build it. If you don't know which of these two options are going to work better, build them both, right? If you're questioning the value of a
+- **9:32** software verification versus unverified approaches or property testing versus unit test, try them both. Right? You can do everything. You can do everything.
+- **9:40** you can push all the buttons and you can explore the vast landscape of possibilities when it comes to building
+- **9:47** your software systems and then you can pick the approaches that actually work and so this workshop is about that mindset.
+
+## Chapter 2: Reading: Human and AI Code Review
+
+- **9:56** All right. So quality software, never has there been a time when uh quality
+- **10:03** software is as important as it is today because in the old days we could rely on our skill.
+- **10:10** And uh if you hire someone who's been writing software for 15 years and they've written a lot in a lot of different languages and they know type theory, they know some functional
+- **10:19** programming, they know all these things, um then probably they're going to write good code and be able to maintain largecale systems without a lot of
+- **10:26** process, right? They'll have their test suite and they'll run their tests and whatnot, but you can rely on high quality code. You can rely on them to
+- **10:35** produce high quality code. And when they make mistakes, and they will because they're humans, you rely on teammates to catch them through code review. Code
+- **10:43** review was the gate that kept our code bases nice because they're this collaborative process by which sort of
+- **10:51** our our weaknesses are canceled by each other's strengths, right? We all look at the same code and we say, "Hey, have you thought about that or maybe fix this?"
+- **11:00** And in the new era, that's not really viable anymore. or code review is increasingly unviable. And it's strange
+- **11:08** for me to say that because of how much I like code review and associate it with quality software, but in the new era, code review is dying. And it's it's not
+- **11:17** that surprising why, right? It's it has to do with like the the speed at which your agent produces software and then
+- **11:25** the speed at which we can actually review software. Like how many lines of code can we review an hour? like I don't
+- **11:33** know maybe 500 pushing it. How many lines can your agent generate? Well, probably even more than 2,700 lines of code. So, we're facing an uphill battle.
+- **11:43** Code is being produced at a rate we cannot review it. It's impossible. You cannot look at every single line of code that your agent produces.
+- **11:52** And that's a big problem because in the old days that was the quality gate. We would look at every single line of code together um as a team. And in the new era, no, no hope of doing that anymore.
+- **12:06** Sorry. Um, and you might say, well, no problem.
+- **12:10** I'm going to have an agent review that poll request, right? How many people are using your agent to do PR reviews? It's okay. You can admit it. We're we're AI
+- **12:18** friendly crowd here. Yeah. Sometimes, right? Yeah. So, um, but the problem with using AI to do code review and
+- **12:27** expecting that to catch bugs is that AI systems are non-deterministic. And of course, they're incredibly imperfect and
+- **12:35** they don't possess the sort of AGI properties that everyone is claiming they do possess, which leads to lots of um crazy problems when you try to use AI
+- **12:44** to do code reviews. I'm not saying it's not useful. It is a useful technique, and we'll talk more about that later, but it's not going to catch everything.
+- **12:51** So in order to show this, let's imagine that we um ask Opus to review the same
+- **13:01** code. Uh Opus uh is one of the latest models from anthropic. It's a really good one. It's one of the major ones I use for my agent coding. Let's say we
+- **13:10** ask that model to review the same code four times in a codebase at which we've deliberately injected the polling app actually in which we've deliberately
+- **13:18** injected five defects. Is it going to find them? Okay, this is an experiment you can run.
+- **13:23** Uh, what's your guess? Is it going to find all bugs? All five bugs every time.
+- **13:28** Latest state-of-the-art model. The answer is no. Right, I see your head, right? You've been through this before. Make no mistakes has its limitations.
+- **13:38** Um, here here's what we get out of one of my experiments. Uh basically, okay,
+- **13:44** we detected bug one reliably, bug two not so reliably, bug three, we never detected, uh bug four and five, we did
+- **13:53** detect somewhat reliably. Latest state-of-the-art model um and and um this is when I took a codebase and
+- **14:01** stripped all the types um made it basically pure JavaScript, gave it to Opus, and Opus is trying to find these bugs in it. In some cases, it finds
+- **14:08** them, in other cases, it can't. The TypeScript compiler on the other hand uh when you give it all of these types then it detects obviously all five bugs 100%
+- **14:18** of the time deterministically and instantly right so don't think that your coding agent is going to save you um AI
+- **14:26** code reviews are great and you should use them but they're not going to save you they're not the answer to quality software on the other hand the compiler
+- **14:35** the type system that the compiler gives you does give you some benefits that uh cannot be beat or replaced by AI code reviews.
+- **14:46** Um obviously uh in a similar fashion, I've done some experiments here with um like deleting
+- **14:54** lints and whatnot and and having opus review that. I'm going to review that later. I don't want to get to that now.
+- **14:59** Don't want to spoil the fun. Uh but anyway, so this is the structure of the material. We're going to go through the following sections. Uh types. We'll talk
+- **15:07** about how types still matter in the new era, typed errors, and I'm going to give you an argument for why the typed error
+- **15:17** model in effectts is actually the correct one and will help you. And then you can run experiments to see if I'm right or not. Now, we'll talk a bit
+- **15:25** about linting, how you can use lints to help catch some things and help your AI agent catch some things that you might otherwise miss. Tests.
+- **15:35** I think now more than ever there's no excuse not for writing tests, right?
+- **15:39** Because your AI agent can write them for you. Um, but what sorts of tests do you write and how do you write them and when do you run them? There's lots of unsolved problems there. We'll talk
+- **15:47** about some of that. Mutants, how many people do mutation testing? A few of you. Okay. Hopefully by the end of this
+- **15:56** class, you'll all be able to say you're you're a fan of this technique because it's quite interesting, quite powerful, and I think it's definitely one of the
+- **16:03** tools we can use to help ensure quality property based testing. This is an effects native. Anyone do property based testing?
+- **16:13** Okay, there are ways you can do property based testing in even a guey based application in order to improve its quality.
+- **16:22** adversarial uh testing using AI to try to identify holes. How many people do that? Okay,
+- **16:30** that is uh I think one of the foundational elements in the modern era is directing your agent to adversarially
+- **16:38** attack every single PR that you yourself are making or that your teammates are making. Try to punch holes in that and
+- **16:46** you punch a hole by getting it to write a a failing test case. eval which are sometimes use useful
+- **16:54** especially if you have a way to iterate on them state machines which are increasingly common I would say in the
+- **17:02** modern AI era we'll talk about why that is and how you can take advantage of that um and then stuff that feeds into
+- **17:11** basically observability so replay logs which are easy to do with state machines but also telemetry spans tracing all
+- **17:20** that good stuff that helps you um fix a problem that has been identified that's that's um you know a lot of these
+- **17:28** techniques are designed at preventing you or rather making it less likely that you're going to inject defects into production. Some of them however are
+- **17:36** geared at we got a defect. What do we do? We got to fix it and we want to fix it fast and reliably. And so when we get towards the end, we're going to shift
+- **17:45** gears a little bit and say, "Okay, well, we're going to do all the stuff we possibly can to produce high quality software, but when the bugs get through, how do we make sure we can find them and
+- **17:53** fix them very fast?" And that's where we'll talk about sort of replay logs and uh observability stuff.
+- **18:01** All right, ready to begin. Hopefully everyone has this repo downloaded and running.
+- **18:07** If not, post on Discord and hopefully someone can help you.
+
+## Chapter 3: Types: Type Safety in TypeScript
+
+- **18:12** and we're going to jump into type safety.
+- **18:17** Okay, so everyone see this little snippet of code here.
+- **18:22** We're going to pretend we're an AI agent and we're going to try to find bugs in this code. Okay, ready? I'm going to
+- **18:31** start a timer, a virtual timer here. Um, ready, set, go. Raise your hand if you can spot a bug.
+- **18:51** I'll stop when the first person finds the first book.
+- **19:07** Okay, we we found two bugs. Three All right, fantastic. Um, so
+- **19:14** maybe you all found the same bug. What's your guess? How many bugs might this line of or this few snippets of uh TypeScript have in it? How many?
+- **19:25** Yes.
+- **19:27** Yes, there's uh five bugs and they are as follows. Uh, this one
+- **19:35** here, we got a tie air here. Um, this is missing. It's undefined.
+- **19:43** Uh, we're trying to assign a string to a number. This does not exist on a string because there's a typo. The C should be
+- **19:50** uppercase and then there's another typo in city. Right? So, it took us a while, probably I would say 60 seconds before
+- **19:58** we found one. and and whe whether it's you or your agent looking at code and trying to make sense of it and understand it and identify errors is
+- **20:07** going to take a long time right for for LLM or for human minds this is not the way to ensure reli reliable software
+- **20:16** obviously you can and should be looking at code when you can but increasingly that's that's not possible so on a
+- **20:23** separate experiment this is on not a small snippet of code but actually the full polling server error. I inserted
+- **20:30** eight type errors into uh this code and remove the types and uh I had
+- **20:38** an AI agent try to detect it and I found uh Opus was fairly good at
+- **20:47** finding all eight defects, but the problem is it took a really long time and it used a huge number of tokens.
+- **20:56** And that's the trade-off, right? And I I know some people actually there was a blog post that came out maybe seven months ago about this prominent company
+- **21:04** who had written a lot of Haskell code and they decided does not work well with AI. We're ditching it and they
+- **21:11** immediately jumped into Python which is about as far from Haskell as you can possibly imagine. I still question that
+- **21:18** decision. Why? because Python has very poor type system and it's not even really a type system but it's it's trying to be a type system and
+- **21:26** TypeScript has a very good one. So the jump from Haskell to Typescript I would support and endorse. Why? Because the tooling and ecosystem and everything
+- **21:33** else are amazing in Typescript. Um Python not so much. Um, but their argument was the models are good enough.
+- **21:41** They can see all your bugs, right? They can see all the type errors. And there's definitely some element of truth to that
+- **21:49** in the sense that if you crank these models for long enough, they can s find a surprisingly large number of type
+- **21:56** errors. But, uh, it takes a really long time, takes a lot of tokens, and it's not deterministic, and it varies
+- **22:04** tremendously based on the model that you're using, right? And this is with a 4,500 line of code application. We we found all eight in in this particular
+- **22:12** example. With a 2 million line of code application, Opus is not going to be finding all of your bugs in any reason all of your type errors in any
+- **22:21** reasonable amount of time. So the lesson to this is yes, you can use your model to find tie bears and and it will find
+- **22:30** some of them and in many cases it'll find most of them, but it's going to take a lot of time and um and uh it's going to take a lot of tokens and not be
+- **22:39** the reliable process that you need it to be. So I I want to actually sell you on a different approach which you're probably already sold on which is uh use
+- **22:48** types everywhere and use most advanced types as you possibly can. Use polymorphic type. Obviously this is not
+- **22:55** you yourself necessarily writing it by hand. It's your agent. Uh why? Because types actually are um there's a way to
+- **23:03** view them as propositions about your code. Um that is to say they are making statements um that can be checked by your compiler.
+- **23:12** Propositions are basically boolean valued statements that can be checked by your compiler. An example would be let's
+- **23:20** say we have this u this function called identity here. It's a polymorphic function. It takes an a and returns an a. Um this is making a proposition. It's
+- **23:29** saying that whatever value you you feed this of some type A, it's going to return another value of type A here. And
+- **23:37** a function like this, assuming you have no casts and no any and no throw, which are things you can lint around, right? Um, then a function like
+- **23:46** this in Typescript has exactly one implementation that the compiler will allow, right? If
+- **23:53** you turn off all the ways to cheat around TypeScript type system, then this function here has exactly one implementation.
+- **24:00** And the implementation is a proof of this proposition that is encoded in the type. And that's tremendously powerful because all other possible
+- **24:09** implementations of which there are an infinite number are disallowed by the compiler. Right? The type system here has said this type is so strong assuming
+- **24:17** we're disallowing the unound part of TypeScript. This type set is so strong that these infinite number of implementations, they're all wrong and
+- **24:25** we're not going to allow you to write them. Okay, that's constraints. That's your compiler kicking out bad implementations.
+- **24:34** So your types can be used to uh constrain implementations for AI and
+- **24:40** guarantee properties that are checked by your compiler at compile time that prevent entire classes of bugs.
+- **24:50** You can go through all these examples.
+- **24:53** They're all sort of basic um parametric reasoning uh where you can tell things about an implementation just looking at
+- **25:00** the type. And the more polymorphic code you write or your agent writes, the more things you can derive from the implementation just given only the type
+- **25:09** signature. So um types are more than runtime checks. In fact, they're not even runtime checks at all. Right? type checking is something that occurs up front when TSC is looking at your code.
+- **25:21** It's parsed it. It tries to make sure that everything makes sense, is not going to blow up at runtime by doing this phase called type checking. And um
+- **25:29** and then when it's done with type checking, it throws away all that information and it's basically ordinary untyped JavaScript runs, right? Types
+- **25:37** exist at that point of compilation um where you're doing type checking.
+- **25:43** They're thrown away later. They prove things about your software that you could test for, but why why would you test for them? Why would you
+- **25:52** use a model to try to find bugs that can be totally ruled out by use of the type system?
+- **25:58** Um, another useful way to use a type system is to do this thing that functional programmers
+- **26:06** call make illegal states unrepresentable.
+- **26:11** And this involves okay types can be used to enforce constraints.
+- **26:17** We would really like to be able to design a type so tightly, so precisely that there is no way to construct a
+- **26:26** value that is bad data, right? Um bad data,
+- **26:33** whether that's an age that's negative or like a currency that's negative, right? All these are examples of bad
+- **26:41** data, an email address that's an empty string.
+- **26:45** All of these things if you can construct values of type email or of type age or of type you know currency amount or whatever it
+- **26:54** is that are invalid then they will be constructed but if you can't construct them if the type system doesn't even
+- **27:01** allow you to construct them then they won't be right and you have that guarantee in your compiler. So one of the techniques we can use is to make
+- **27:10** illegal states unrepresentable which is to design these types. so tightly so constrained that every
+- **27:18** possible value which inhabits that type actually has a meaning in our business domain a well- definfined meaning it can
+- **27:26** and should exist example would be uh here we have
+- **27:33** uh a function called city of and uh and we we are well actually no that's
+- **27:42** that's not this example that's the next one So in in this example uh the point is just that um
+- **27:58** that there's there's ways basically if you disallow cheating from Typescript compiler then
+- **28:08** um you're you're guaranteed certain properties uh from the type checker itself.
+- **28:17** So let's skip this one. This is the one I'm I'm currently teaching which is uh we have this data structure here called
+- **28:25** for a support ticket. And a ticket status can be open, assigned or closed.
+- **28:32** And uh assigned tickets need assignees.
+- **28:35** Open tickets have no closing date. User and ticket ID are distinct etc. So we have all these different constraints which are coming from the business
+- **28:44** domain in which we operate and a plain ordinary naive approach to modeling this
+- **28:51** is going to be like okay ticket ID is going to be a string um status is going to be a string assigne is going to be an optional
+- **28:59** string etc. A model like this might be the base one that your agent generates in its first try, but it's not very
+- **29:07** precise. Why? Because it permits um infinite number of values for the ticket
+- **29:14** status, right? We get infinite number of values. Um so and and and not just that like it there's so many different ways
+- **29:23** you can violate the requirements here um by constructing values that the TypeScript compiler will not warn you
+- **29:31** about. And how do you solve this problem? Well, you start to use the advanced type system features of of
+- **29:39** TypeScript. An example would be we're going to use a union of literal types here. So we can say status is either
+- **29:46** open or assigned or closed. Um we can actually use unions that carry data, right? And turn this into what you would
+- **29:54** call a sum type. Um which allows us to vary the amount of information in each possibility. Like if the status is
+- **30:02** assigned, we need an assigne. Making this type ever more precise, constraining it so that you know if if
+- **30:09** we get all the way to the end, right? we we end up having this super precise type
+- **30:15** that can only describe tickets that are valid. Every single ticket that you can describe as a value that the TypeScript
+- **30:23** compiler will sign off on is a valid ticket. We have succeeded here. And to get there, we had to use a lot of features in Typescript's type system.
+- **30:33** How can you take advantage of this?
+- **30:35** Well, tell your agent when you're designing new data types, have an adversarial
+- **30:42** review. Say, I want you to find me a value, construct a value which is actually modeling illegal state, some
+- **30:50** illegal state, and if it can do that, add a regression test case, right? And and fix that. And that's how you can
+- **30:58** like even if you yourself are probably not a wizard with Typescript's type system, doesn't matter. Your agent knows how to figure this stuff out. Under your
+- **31:07** direction, you can force it to make illegal states unrepresentable.
+- **31:14** This is a some type a polymorphic sum type encoding that has very pre precise constraints.
+- **31:21** All right. Um types are gone at runtime. So that that should be pretty obvious.
+- **31:26** Um but what that does mean is in some cases we need more than just a type. uh when we have data coming in from untyped
+- **31:34** sources like databases or user input or files or APIs um then that information
+- **31:43** uh exists over a network protocol it doesn't exist at compile time so types are not going to help us in those cases
+- **31:51** um so we have to turn to something else and that something else is called a what schema right in effect ts it's called a
+- **32:00** schema And a schema is basically a a valuebased representation of a type
+- **32:09** is roughly what it is. Um take a type which exists at compile time in your compiler and move it into runtime and it becomes a schema.
+- **32:19** A schema is a value that you can have in your hand that describes what valid data is. And you can use a schema to check information that's produced at runtime.
+- **32:32** And you you should do this. Why? Because um uh if you were to rely on casting
+- **32:39** in Typescript to just assume that data coming from this API has a certain shape
+- **32:45** then uh that casting will will uh fail or rather use of that casted structure
+- **32:52** will fail when you try to access information in it that uh violates the
+- **33:00** uh assumptions that the TypeScript compiler is making in the cast.
+- **33:05** So what that means is runtime errors that are appear downstream of the point where you made the cast and are not very
+- **33:14** descriptive. It's going to be some some function deep down in your codebase um use some field that was undefined,
+- **33:23** right? And and that throws a runtime error. It's better to upfront at the point where that unsafe data comes into your system, JSON or whatever it is,
+- **33:32** it's to decode that in a structured way producing errors right then and there.
+- **33:38** And even though the process of doing that decoding happens at runtime and
+- **33:44** nonetheless uh because the schema data type is structured and does have a type
+- **33:51** what it's going to help you do is uh force your your code to deal with the possibility of failure right when you do the decoding.
+- **34:00** So you get some sort of data type that can fail and the TypeScript compiler forces you to to handle that.
+- **34:09** All right. So, \[sighs\] um, and then another thing is
+- **34:17** it's not like there's one way to do type checking. There's lots of ways to do type checking. And a Typescript compiler
+- **34:25** gives you uh knobs that you can tune in order to adjust sort of um on the
+- **34:32** spectrum of do you want to do maximal type checking and be rigorous about everything and prove everything to the TypeScript compiler or do you not want to do that?
+- **34:42** And I'll give you an example. this bit of code here. Uh what do you think what do you think happens
+- **34:51** in this case if the prices array is zero? So if the length of that prices array is zero, what happens?
+- **35:02** It's a runtime error. But there's a way we can turn that into a compile time error. How do we do that?
+- **35:15** option. What's that? Yeah, C. Exactly. Um, yeah. So, it's C.
+- **35:22** We turn on no unchecked indexed access and then uh suddenly TypeScript will the
+- **35:30** compiler will complain about us accessing this element of the array despite the fact that we don't know if the array uh actually contains that
+- **35:38** element. So when you're thinking about engineering your build system, uh you should be
+- **35:47** thinking about turning all those dials up to the max, right? Things that you would have thought this is too painful
+- **35:55** to program in this way. I'm not going to check the bounds of this array every single time or I'm not going to always
+- **36:02** check this field uh to be undefined or whatever because I know it's undefined, right? all these sorts of different um
+- **36:10** decisions that you would have made based on your uh uh your um uh own limitations
+- **36:18** with respect to how many lines of code you can produce need to be re-evaluated.
+- **36:23** Um, so in the new world, I would like turn everything up to the max, right? It doesn't matter. Your agent can write
+- **36:31** more lines of code. It can do more runtime checks. Um, it doesn't matter, right? TypeScript has refinement typing.
+- **36:37** So, there's ways that you can you can get a lot of value from turning up a lot of these checks to the max.
+- **36:45** All right. So, real quick, because I think I'm running behind, um, let's just talk about limitations of
+- **36:54** type systems and, uh, try to develop your intuition for what you can encode in a type system and what you can't.
+- **37:01** Let's say we have a ticket ID that is never used where a user ID belongs. Is
+- **37:08** this something that we can do with a type system or not? Or do we need something else? Yes, it is. How about a
+- **37:16** ticket status being open, assigned, or closed? Can we do that in Typescript's type system? Absolutely. How about a late fee is never more than 500 cents.
+- **37:28** \[laughter\]
+- **37:30** Technically, technically yes, but the correct answer for this audience is no.
+- **37:37** Um, sometimes you need to do runtime validation.
+- **37:42** Um, all right. So, settings that make the compiler stricter. I'm not going to go through these in depth, but look through
+- **37:51** them, right? Spend a few minutes looking through these and then look at what you've got turned on in your build file.
+- **37:58** Make sure you're turning on things that make sense. And personally, I lean towards turning on virtually everything.
+- **38:04** Like there's there's some things maybe that don't make sense, but almost every one of these settings that make sense to turn them on, right? Definitely this
+- **38:11** one. Turn that one on. No explicit any uh no unsafe like as many of these
+- **38:19** things that you turn on. You're going to have a much better experience. So you can go ahead and do that exercise if you want at your leisure. We're going to move on to typed errors.
+- **38:32** All right. So what I want you to get out of that section on types are that number one um
+- **38:40** you you can do a lot with uh agents. You can even catch a lot of what would be considered type errors. It just takes a lot of time, takes a lot of tokens, is
+- **38:47** not reliable. So in my opinion, use types to the max. The experiment that you do in that section will give you evidence that that is true.
+- **38:56** Um make illegal states unrepresentable.
+- **39:00** Dial up all the knobs to the max. Make sure you give as many guard rails as you possibly can um for leveraging
+
+## Chapter 4: Typed Errors
+
+- **39:08** TypeScript's wonderful type system in typed errors. I want to also make a case for using types but specifically around error handling.
+- **39:17** So a lot of people actually are sold on the idea of using type systems to model or to represent and uh communicate
+- **39:27** information about the happy path in programming successful path. Um but much
+- **39:34** fewer are actually convinced that you should use the type system to model errors.
+- **39:41** And there was a fork in the road moment for Michael Arnaldi when he was designing effectias. No one was looking
+- **39:50** over at the scholar world and he saw Zo, but he also saw something called cats IO.
+- **39:56** And they made totally different decisions about air handling. And Michael went down the Zo path and time has shown that to be correct
+- **40:05** because uh Zo has typed errors and catile has untyped errors.
+- **40:11** And the only argument, literally the only argument uh for using untyped airs is it takes more typing.
+- **40:21** Guess what is no longer an argument against anything in the modern world because of AI? It's the typing argument,
+- **40:28** right? The boilerplate argument. Who cares? You're going to see uh effect UI and lots of other things, SHEM that I'm going to be talking about tomorrow.
+- **40:38** You're going to see lots of things in the effect TS ecosystem that require more typing, a lot more typing. And look, more boilerplate, right? There's a
+- **40:46** more compact way to write that. None of it matters. Not even a little bit. If anything, um, agents are having much
+- **40:54** better success when they're given very structured ways to write software. And one of the easy wins here is typed errors.
+- **41:05** So the error model well actually there's there's two primary types of problems that happen um without a proper error
+- **41:14** model and one is uh you end up catching all types of errors even errors that you shouldn't and that leads to certain
+- **41:22** types of bugs. Okay, you catch errors that you shouldn't. That that's a bug.
+- **41:28** And you could see that in this example where I'm catching all types of errors and returning the so-called defaults when I'm loading a config.
+- **41:39** And uh actually maybe I'll I'll back up and just real quickly we'll do this one. Um look at this type signature here.
+- **41:46** Just in in Typescript, what can you say about the ways load config can fail?
+- **41:52** nothing. You can't say anything. It can fail an infinite number of ways. This is not what we need in the modern era
+- **42:01** because when an agent looks at this, it it's going to be like, I I don't know how this thing can fail and it's probably going to try to catch everything, right? And do some
+- **42:10** unreasonable thing like returning defaults. Um, so what we really want to know is what are the ways load config
+- **42:17** can fail precisely? enumerate them, give them types, give them metadata. Um, so we can know which ways we can recover
+- **42:25** from and which ways we can't recover from.
+- **42:28** So in this case, this is one of the problems that you run into with untyped errors, which is uh
+- **42:35** catch everything defaults and um they just are not nuanced because uh it's never the case that you can catch and recover from all types of bugs, right?
+- **42:44** You can never catch and recover from a Stack Overflow exception. I mean you can you can actually catch it in the JVM.
+- **42:51** You should not be able to catch it probably but you can never recover from a stack overflow exception or like an out of memory except there many types of exceptions that you cannot ever
+- **42:59** plausibly recover from. Um and also like domain specific ones like what are you going to do if you have no file system?
+- **43:07** Your app was deployed in a place where where there's no file system. There's there's no configuration to load. That should be a fatal error that takes
+- **43:15** things down. there's no sensible recovery that you can use for that.
+- **43:19** \[clears throat\] But there's lots of other types of errors that are recoverable that that can be safely caught. So, uh catching everything is
+- **43:27** the number one problem. And the number two problem is catching nothing. This is like okay some bit of code is has a
+- **43:35** definite failure case that you can recover from at a certain layer of your application, but you never think to
+- **43:42** write the try catch. Why? because the type signature doesn't tell you that it fails in these ways. And remember, you
+- **43:50** and and the agent think alike in the following way. If you see a signature that does not declare how it fails, then
+- **43:59** both of you are thinking about that in a similar way, right? You have no idea if and how it can fail. You might have some intuition that you've built up from
+- **44:07** functions that have similar names, but fundamentally you don't really know how that can fail. And so uh you're you're
+- **44:14** going to in some cases not recover from errors that you should have explicitly caught and chosen to recover from.
+- **44:23** Okay. So what sort of way of thinking about errors does this lead to? It leads to a
+- **44:31** uh a way of thinking about errors where we um break divide partition the set of
+- **44:37** all possible errors into those we expect and can plausibly recover from even if it's only by retrying.
+- **44:47** So if you call Dynamob and you get some sort of transient error, you should know that's something you have to retry. The
+- **44:55** cloud is flaky. you've got to retry that or you call open a AI, you know, an anthropic, one of these model providers,
+- **45:02** LLM tokens. Um, it's not working now, it'll probably be working in 10 minutes.
+- **45:06** So, you retry and then you do exponential back off and all this other stuff. Um, so those are expected recoverable failures and all the other types of errors are non-reoverable.
+- **45:18** They uh should shut down the program in some fashion or another.
+- **45:24** And what are examples of those types of errors? Defects.
+- **45:28** If you have like a null pointer bug or um or in some cases like maybe your
+- **45:36** application needs to know what port to launch on, right? And it has to launch at some port. If you don't know what port to launch on, well, what are you
+- **45:44** going to do? Invent something? That's not going to work. Uh because all the other systems out there need to know to connect with it on this certain port. So you need some configuration information.
+- **45:54** If you can't get that configuration information for whatever reason, then there's nothing you can do. That's a defect that needs to shut it down as
+- **46:03** fast as possible, as loudly as possible so you can deal with the fundamental misconfiguration probably deployment
+- **46:10** deployment sort of problem that uh failed your application.
+- **46:16** And uh the basically um
+- **46:24** this is the error model that effects and zo give you. It is uh a world in which
+- **46:30** you can cleanly separate the recoverable expected stuff from the unreoverable unexpected stuff.
+- **46:38** \[clears throat\] And
+- **46:49** we'll skip over these exercises. Um you can do them at your leisure.
+- **46:54** Uh let's just uh do this one because this one's more interesting. So if you're thinking about errors from
+- **47:02** this perspective, and by the way, this is something that you can enforce to some degree with your agent. you can uh force it to uh sort errors according to
+- **47:10** this predicate that I just gave you. Um and because the agent is not going to know on its own, right? So you tell it I want
+- **47:19** all recoverable errors to be part of the error channel in my effect codebase and the other ones I want you to treat them
+- **47:26** as defects. Um you can enforce that. You can look at a type signature and you can start to gain an intuition
+- **47:33** about whether or not it's made a mistake. If you do look at the code your agent has has come up with or maybe you have lint errors or lint warnings
+- **47:41** associated with that then then you can catch problems. Uh for purposes of building that scale let's look at these errors and just quickly ticket sold out.
+- **47:50** Is this expected error or a defect?
+- **47:54** We expect this. We have to be able to recover from this in ways defined by the business file not found.
+- **48:04** The answer is probably it depends. We don't have that option, right? But if it's a config file, that's that's a
+- **48:12** deployment time configuration. We can't solve that. But if it's like loading a file the user specified the path for, well, we expect that to fail. Out of
+- **48:21** memory defect, index out of bounds, invalid email.
+- **48:32** Generally, it could be like if this data is coming from the database. Uhoh,
+- **48:39** there's a big problem there. Network timeout. Yeah. Null dreference.
+- **48:47** Assertion failed. Card decline. Yeah, we we expect that.
+- **48:55** So the three that sort of depend um file not found, invalid email and maybe maybe network timeout
+- **49:04** depending on the situation could be a a defect.
+- **49:11** A lot of languages like for example Rust have this error model baked in. So in Rust an expected recoverable failure is
+- **49:20** reflected in the type. It's called a result type and uh unreoverable sort of defect would be a panic.
+- **49:31** Java also has this distinction even though many people have chosen not to use it because of some problems with Java's checked exception model. And then
+- **49:38** of course uh TypeScript does not really have it. Not really, not natively anyway, but uh effects has
+- **49:48** it. effect TS has this error model because that E in the effect data type is an expected recoverable error.
+- **50:01** So all of your E inside that E data type and effect should be effect should be expected recoverable errors.
+- **50:11** There's a note here on reading code. Um the compiler tracks these things and basically aggregates errors as you go.
+- **50:18** So um that e type parameter in effect can accumulate errors and you can handle specific ones. So you probably know that
+- **50:27** already which things like catch tag you can be like we're going to handle this class of error.
+- **50:37** You can see here this one can fail just looking at this type signature. This one can fail for config missing. Right? So we're able to take that initial example
+- **50:44** we started this section with and we're able to restore sanity because now we know not just how it can succeed which is what the TypeScript type system is
+- **50:53** about but also how it can fail which is an additional thing that effect TS brings to the table. We now know how it
+- **51:01** can fail and so your agent can be like well what are we going to do if the config is missing?
+- **51:09** more likely than not we're going to fail. But there might be some environments in some scenarios in which that's a recoverable expected error.
+- **51:17** Same for this read text, right? We want to read all the texts at a certain path.
+- **51:22** Um this can fail in two ways. Either file not found or permission denied. What can we do with permission denied?
+- **51:31** Nothing. Right? With file not found, well, if we if this path is coming from a user, then that's an expected error.
+- **51:39** And we need to be able to handle that even if only by reporting to the user that the file they specified wasn't found.
+- **51:46** So effects gives us the ability to take all these failure scenarios and embed them
+- **51:54** into this error type parameter of effect so that we and our agent knows all possible ways something can fail.
+- **52:03** and also importantly can um dynamically move errors from one side to the other as necessary.
+- **52:17** I'll give you an example. A read file function should probably fail with an expected
+- **52:25** recoverable error of file not found. You should probably be able to see that in the type system.
+- **52:32** However, um a load config or start server start server should uh never use file
+- **52:40** not found in the expected recoverable error channel. Why? And the reason is um
+- **52:49** if we can't start the server because we're missing the config, that's a fatal error.
+- **52:56** So at one level of our application, the level that is reading the file, we have an error in that typed error channel
+- **53:03** because we don't know callers of that need to decide whether or not that's fatal. But at a higher level, we now
+- **53:11** know that the file we're trying to read in this particular instance is our configuration file. It has to be there during deployment and for it not to be
+- **53:19** there indicates that someone screwed up deployment and we can't recover. So at that point we need to be able to move file not found
+- **53:28** from the expected error channel into the defect channel. And of course effects has operators that lets you do that. So
+- **53:37** don't think that um these errors will only ever accumulate in your application. They won't. If you're doing proper error management, then as you
+- **53:45** move up the stack, some errors which were recoverable down here are not recoverable higher up because higher up
+- **53:53** we have more information and we know what we need in order to do our job and what we can recover from and what we can't.
+- **54:07** A common a \[clears throat\] common um way we use that typed error channel or error channel is um retries.
+- **54:19** Right? So after we uh retry something or or rather a certain type of failure such
+- **54:26** as a network timeout might lead us to retry inside our application at the end of a retry. So every time you retry in
+- **54:35** effect in effect TS once you reach the end and you give up then that's a sign you you should basically take a fork in
+- **54:44** the road and either you translate that error that low-level error into a higher level error that has meaning to the
+- **54:53** business um and that higher levels in your application can handle and an example would be if you call charge card a bunch
+- **55:01** of times and and uh you keep on getting network timeout and it's not going to succeed. You reach the end of your retry
+- **55:08** policy, then one thing you could do is promote that network timeout error to a payment unavailable, right? Payment gateway is unavailable, becomes a domain
+- **55:17** error. It's no longer about network connection becomes a business concern. That payment is we literally cannot pay.
+- **55:24** There's no way for the user to pay. Can that be handled at a higher level?
+- **55:29** Maybe. If so, it should be uh translated from network error to payment available unavailable error. And if not, then it
+- **55:37** becomes a fatal error. Either way, it leaves the type, right? At some point when you're up here in core business
+- **55:44** domain, uh you shouldn't see stuff like network timeout anymore. Those errors should have gone away and become fatal
+- **55:52** defects and no longer part of the air channel or they should have been promoted to a domain specific error that
+- **55:59** is associated with business rules. Like maybe you were writing software for an airplane, right? And someone's buying a
+- **56:07** drink and payment unavailable. Okay, you're going to put that in a queue, right? To to process later. And worst
+- **56:14** possible case, the passenger got a free drink, right? that could make sense um to handle in some domains and in other
+- **56:21** domains it might not make sense. If you're if you're buying a new car then then you probably need the payment before you can do anything else.
+- **56:30** All right. So in this exercise I think you should run this one if you can.
+- **56:36** \[clears throat\]
+- **56:36** Basically, you can uh use your agent or rather by
+- **56:44** appropriately using a typed air model, you can give your agent hints as to uh how it should handle different
+- **56:52** classes of errors and whether or not it should handle them at all. And uh in particular, if you run this experiment, you're going to see if you have no
+- **57:00** information on typed airs, then your agent doesn't handle the scenario appropriately out out of the box.
+- **57:07** Whereas if it does, if you do do give it that information on typed airs, it actually does a pretty good job.
+- **57:16** All right. So, maybe we'll take a a fivem minute break here and uh I'll get some water and you can
+- **57:23** catch up. If you haven't gotten to uh run any of these exercises, you might want to do one. We'll take a five minute
+- **57:32** break and then when we get back, we'll talk about linting.
+- **57:39** Welcome back. Hopefully had a good break. So, we are going to try to get through the remaining sections before
+- **57:46** our big lunch break in the afternoon workshop. So, I realize I'm running behind, so I'm going to try to pick up the pace.
+
+## Chapter 5: Lint: Catching Issues the Compiler Misses
+
+- **57:56** Beginning with section three, linting.
+- **58:01** So, let's take a look at this little bit of code here. And uh what's your guess?
+- **58:10** Will even sort of maximally strict TypeScript compiler complain about this line of code?
+- **58:23** The answer is no. Is it right?
+- **58:30** No. What's What's wrong with it?
+- **58:35** 4 does not wait for the promises that um this this function anonymous function returns to complete.
+- **58:46** Uh which means it's basically spinning through all this in a row and it's at the very least it's probably an
+- **58:55** error. The user probably did not intend to write this code.
+- **59:01** So and that happens. happens a lot. It happens even more when you're using effectts.
+- **59:08** You will be writing code. That code will pass the TypeScript compiler even if you've maxed out all the compilation settings. What can you do to solve it?
+- **59:18** Well, enter linting.
+- **59:21** So linting describes a process by which your code is analyzed not for type
+- **59:27** safety necessarily but for certain patterns that are
+- **59:33** associated with defects or mistakes or undesirable
+- **59:42** runtime performance characteristics or or whatever you might imagine. So linting is just a generic process by
+- **59:50** which you can look for patterns in your code and you can warn or error on certain patterns.
+- **59:56** Okay. So types are not enough. In many cases in order to detect problems we have to look at the structure of our
+- **1:00:04** program. We have to look at the actual statements or expressions that make something up in order to say whether or not there's going to be a problem with
+- **1:00:11** some code. And that's where a llinter helps us. And there's um lots of llinters in general. The llinter that
+- **1:00:19** we're going to talk about is I don't know how you pronounce it. Is it is it pronounced oxalint? Some of you probably know. Oxalent. Is that how you say that?
+- **1:00:29** Yeah.
+- **1:00:30** So oxalint. And oxalint. There's a bunch of linting settings you can use. You can plug in your own settings. Effectts the
+- **1:00:38** ecosystem has its own lint settings that you can run on your code bases in order to detect problems that are specific for effects ecosystems.
+- **1:00:48** Um let's go ahead and uh look at this code here.
+- **1:00:53** So this code here is going to pass the TypeScript compiler.
+- **1:01:02** take a look at it and see if you can detect any problems in at least the snippet that you see. I'll stop if
+- **1:01:09** someone can find something that looks a little suspect.
+- **1:01:26** You want to see more? \[laughter\] Not that much more.
+- **1:01:37** Yeah. Yeah. So there's the four each, right? So there's at least that problem. There's probably more problems.
+- **1:01:46** So um let's go ahead and and run it.
+- **1:01:53** So, TypeScript compiler says there's no problems, but we do get back uh four lints. Uh one
+- **1:02:04** for each mistake. Number one, save all is promises returned in function argument where a void operation was
+- **1:02:12** expected. So, this rule says basically an async function may not be passed where nothing waits for its promise such
+- **1:02:19** as a call to for each, which is a problem. Then we have um lazy promise and effect sync. I don't know if anyone
+- **1:02:28** saw that, but there's Yeah, you saw that. So there's an effect sync here and there's a lazy promise in there that's not going to have the anticipated effect
+- **1:02:37** because effect sync will not wait for that. Then we have another one where an invalid type is used in a template
+- **1:02:45** literal expression. only strings, numbers, and similar simple values may go inside a template string. And then
+- **1:02:53** finally, we have a non-exhaustive switch deck. So these are real problems with the code. Every one of them is almost I mean almost certainly a bug in the code.
+- **1:03:04** They're not picked up by the TypeScript compiler, but they are picked up by linting. So what does this tell you about how you set up your build system?
+- **1:03:12** Use linting, right? Definitely use linting. And you can take advantage of the fact that the effectts ecosystem has
+- **1:03:20** lots of great lint rules for working with uh effectts.
+- **1:03:26** So uh another example
+- **1:03:34** where uh lince will pick up a number of bugs here. You can probably see what these bugs are yourself. like you know
+- **1:03:41** we've got uh uh we've got customer used in a template string so that's not going to give us what we expect. It's not
+- **1:03:50** going to give us the string rendering of customer and then we've got a double equal being used where triple equal
+- **1:03:57** needs to be used etc. So, you can see these if you turn them on.
+- **1:04:05** Lint. Actually, it's fine with this one.
+- **1:04:12** Um, here's a bunch of lint rules as well as explanations of what they do.
+- **1:04:17** Some of these are specific to effect TS at the bottom.
+- **1:04:21** Um, unlike with the TypeScript type system where I would say, as far as I can recall, it's always a
+- **1:04:29** good idea to turn on all all the extra bells and whistles of the TypeScript uh,
+- **1:04:36** type system compiler. Uh, linting is not necessarily the case, and that's because some lint rules are a matter of style or
+- **1:04:44** preference. So, there's a lot of great ones here. You know, a lot of these are fantastic. I recommend all the ones that you that you see here. However, some of
+- **1:04:54** the lint rules that you're going to find that you could turn on and that you probably would have turned on a year and a half ago are strictly for humans
+- **1:05:03** and actually in some cases I think make the code worse for agents. An example is
+- **1:05:09** like um removing uh type annotations, right? In some cases where a human would
+- **1:05:17** probably say that's just too noisy. It doesn't make sense to duplicate uh type information in two places, which is what happens when you have a literal and then
+- **1:05:24** you also specify a type. More information is is not going to hurt your agent, right? It's um it's just turning
+- **1:05:31** on 100% of all lints blindly without taking time to understand what each one does is probably going to give you lots
+- **1:05:39** of spurious lints that are causing no harm to the codebase from the perspective of your AI and could actually be making it a little worse.
+- **1:05:48** So in this case like if you turn on all the lints then uh you're going to see this one here
+- **1:05:56** which is okay a pipe this is at very best a performance problem it's an empty pipe in effect yes um so we're not
+- **1:06:06** actually doing anything here uh this one is the pipe call contains no arguments no this one is expected uh triple equals
+- **1:06:15** and saw double equals instead okay that's valid valid. I would say uh this one here
+- **1:06:22** declared but never used probably valid, right?
+- **1:06:28** This one here, noise most likely just noise.
+- **1:06:35** Noise, right? So go through your lint rules and um and turn on the ones that
+- **1:06:43** actually do have value. Uh, but don't just blindly turn them all on because a lot of them were made in an era when
+- **1:06:51** humans wrote code. And like personally, I would prefer if my agent had explicit types everywhere, for example. That's
+- **1:06:59** one thing I would prefer is just have explicit types everywhere, even if it makes the code more verbose and noisy, I would rather that extra information be
+- **1:07:07** there for the um for the agent since it's going to be maintaining the code, not me.
+- **1:07:15** Uh you can set up linting as part of your build process and that's what I do in a lot of my projects. I set it up as part of my build process and I will fail
+- **1:07:21** the build if one of the lints that I have specified is violated and that will
+- **1:07:29** prevent you from checking or committing for example code that uh fails lint. But
+- **1:07:36** another thing you can do is actually um to to keep the lints more manageable, more incremental and modular, you can actually configure them on a hook. So
+- **1:07:44** every time your agent is done editing a file, you can run lint on that and force it to fix the changes right then and there. It's very easy to do in most coding agents.
+- **1:07:56** Um, now one of the interesting things is that
+- **1:08:02** the lint settings that detect bugs, some percentage of those bugs can be detected by advanced models. But if you
+- **1:08:11** use a lesser capable model, then uh the number of bugs that you detect goes way down.
+- **1:08:20** Uh, so what this tells me is, especially if I'm working with like a a cheaper, faster model that's going to be making
+- **1:08:29** more mistakes, I definitely want to pay attention to my LIND settings because lints will detect things that like Haiku
+- **1:08:36** will skip over. Opus is really, really good and will find a lot of this stuff if you ask it to look for it. Um, but
+- **1:08:44** again, why pay why pay for token? Even in the case of Opus, why pay for the tokens and the time when you can just catch these things deterministically using lints.
+- **1:08:55** What else? Let's go through this one real quick.
+- **1:09:04** So, we have four lines each flagged by a lint rule.
+- **1:09:09** Let's try to figure out which of these are style versus bug.
+- **1:09:17** The first one con loaded is equal to effect.ucceed orders pipe. The lint rule is
+- **1:09:24** unnecessary pipe and the warning is this pipe contains no arguments.
+- **1:09:29** Bugger style style. Uh number two cons orders map o
+- **1:09:37** to o.total.sort. sort um require array sort compare require compare argument that's the lint rule
+- **1:09:45** bug or style it's a bug um because if we don't specify a compare
+- **1:09:52** function then we're going to get one we don't want and it's not going to be sorted in any meaningful perspective
+- **1:09:59** especially if it's an object um array type so number three array type array type using string array is
+- **1:10:06** forbidden use array of string instead this bugger style style.
+- **1:10:15** And the final one which is um constructing a new string using an order to create a label intended for a human
+- **1:10:24** bugger style bug. Yeah, it's a bug. And the reason is
+- **1:10:32** we're going to get some nonsense in our string. um that's not a proper way to convert to a a human facing label or
+- **1:10:40** even like a log line facing label. It's not going to give you anything useful.
+- **1:10:44** So the answer is uh whatever um two and three basically.
+- **1:10:52** All right. So there's an exercise associated with this one and we'll move on to testing.
+- **1:11:00** Yes.
+- **1:11:05** Something that I discovered Yeah.
+- **1:11:07** in a while is that the cost of creating your own custom link has decreed significantly.
+- **1:11:14** This is an amazing point. Yeah. So the point that's being made here is that in the old days we didn't write compiler
+- **1:11:21** plugins. We didn't write custom linting rules. We didn't write stuff like that, right? Because it would take too much time. And you know we have to complete
+- **1:11:30** our tickets this week, right? We live in an age of software abundance, which means if you uh don't like some bit of
+- **1:11:38** code because it's causing you trouble and it's leading to more bugs or defects, you can have your coding agent write new lint rules or like you can
+- **1:11:47** analyze your codebase using, you know, tsmorph or whatever, right? You can you can go crazy. You can decide what is quality and what is not quality and you
+- **1:11:56** can enforce that in your build because you can do whatever you want nowadays, right? You can literally do whatever you want, at least within reason. You
+- **1:12:04** probably can't just yet make your own custom version of TypeScript um easily, but you can certainly do your own lint rules and they can look at types, they
+- **1:12:13** can look at expressions, they can look at anything you want and you can disallow things that you know to be problematic or even that you just don't personally like. That's a fantastic point.
+- **1:12:22** Talk about domain rules that domain rules from your business.
+- **1:12:28** You can create your own then put into the link so that you can create a deterministic way to impose and force architecture.
+- **1:12:38** Absolutely.
+- **1:12:40** So architecture, right? Um one of the things that you'll learn if you spend enough time coding with agents is they
+- **1:12:48** don't know anything about architecture um whatsoever and organization. They're terrible at organization. But to the
+- **1:12:55** extent you can actually um you can encode your preferred architecture or
+- **1:13:03** code organization in a concrete form that can be tested deterministically even like with a score or a total or
+- **1:13:10** like metrics then you can give that feedback to your agent to give it a guide by which it can help design a better architecture. I think that's a
+- **1:13:19** very interesting area. I would love to see and I I think that one might be in the works but basically I think I would love to see like in the effectts
+- **1:13:26** ecosystem what is um something that looks at your whole program and says you need to move this stuff around and re
+- **1:13:33** reorganize it and whatnot and give reliable deterministic feedback to an agent. So as it's adding files and adding functions and adding data types,
+- **1:13:41** it's not just creating this massive uh spaghetti spraw style codebase, which is what a lot of them will create by default.
+
+## Chapter 6: Tests: From Unit to End-to-End
+
+- **1:13:51** Okay. Um testing. So take this function here. It passes the type checker and uh
+- **1:13:59** it passes the llinter with all the right linting settings turned on. Uh but it's wrong. It's broken. And the only way we
+- **1:14:08** would know this is if we have a test to catch it. I mean, we can look at the code, but that's not reliable. What we
+- **1:14:14** really want is a test to catch it. And um and that leads me to the topic of
+- **1:14:21** testing. So tests are, I think, even more useful in the era of agentic programming.
+- **1:14:29** Uh there were times pre-AI when I would write five 10,000
+- **1:14:36** lines of code and not have any tests and have high confidence that it was correct. Um and that's fine. If you have
+- **1:14:43** been writing software for a long period of time, you can write a lot of code and if if you're using the type system effectively, it's probably going to run
+- **1:14:52** and do what you want it to. Um but that's not true with with agents. And even though agents can so-called oneshot
+- **1:15:00** surprisingly large applications that work reasonably well their first try, there's still bugs. And the bigger
+- **1:15:07** reason for um adding tests is not actually making it run correctly that first time it's run, but making it run
+- **1:15:16** correctly the 10,000th time it's edited in response to changing or new business
+- **1:15:23** requirements. Right? tests are all about maintaining code. We want some definition of correct that we can rely
+- **1:15:31** on. Um, and to do that, we have to encode our business and domain requirements
+- **1:15:39** into some form that can help the AI agent deterministically check it. So at at some point in the future maybe we'll
+- **1:15:47** just you know type English and describe our application in English and then that defines the application and we run it and we don't even see if there is code
+- **1:15:55** generated in between we don't even see it or we are very far away from that right now. So what we need to do is uh we need to take our business
+- **1:16:04** requirements and we need to turn them into something that we can run deterministically which gives us green or red. Green if it's right and red if it's not.
+- **1:16:15** And then that way we can ask our agent to go in and add new stuff or change existing stuff and it can push that button and get green or red and if it's
+- **1:16:22** red it can fix the problems until it gets green again.
+- **1:16:26** So uh tests are even more important now than ever before. So it's worth talking
+- **1:16:33** about the different levels of testing because uh this this dates back decades ago and many new programmers are not
+- **1:16:42** even aware there's different levels of testing. So it's useful to understand them because you can direct your agent
+- **1:16:49** to write tests at every level. Right? If you if you just ask it to implement a feature, it may write tests. A lot of times it does write tests. That's great to see with uh the latest models.
+- **1:17:00** Sometimes they won't write tests if there's no existing tests. But you can also \[clears throat\] you can also say it's not enough. The unit tests you've written are great, but
+- **1:17:08** I want you to add a system test here and also an endto-end integration test.
+- **1:17:13** Right? You you can specifically direct it to add tests at different levels and tests at different levels have different
+- **1:17:20** benefits and collectively altogether if you want maximum reliable software
+- **1:17:29** then you need uh tests at at every level from the unit level to the endtoend level.
+- **1:17:34** So the unit is all about like the level of the individual unit of your software application functions or classes or
+- **1:17:42** whatever that might be. Here's inputs. I expect these outputs.
+- **1:17:48** This type of test is the most critical. Why is it the most critical?
+- **1:17:58** It's where the business logic lives.
+- **1:18:00** Hopefully, if you're writing good code, it's where the business logic lives. What else?
+- **1:18:13** Yeah, if you have a level, if you have an error at the unit level, then that's going to be visible everywhere. Um, what's another reason unit tests are extremely important? They're very fast.
+- **1:18:24** They're very fast and they should be part of the test that your agent runs every time it's making small point changes. Right? This is is part of your
+- **1:18:33** build. Your agent should not be able to have your build succeed without it passing all the unit tests.
+- **1:18:42** Um, however, unit tests have a limit because they only test um our application um business logic.
+- **1:18:49** Basically, you know, the level of each individual function. In order to test our application and the things next
+- **1:18:57** to it like a store or a database, we need um the next level of testing which is called an integration test. And it's
+- **1:19:05** called an integration test because it does test the integration between our system and an external system like a database or a store or an API or something like that.
+- **1:19:16** The next level up from that is a so-called system test.
+- **1:19:24** And this would be where uh we we expand and we start testing across the in um
+- **1:19:30** the whole the system as a whole. Um we would use real wiring. We would have
+- **1:19:37** real HTTP requests at least in code. Um and then finally the last level is
+- **1:19:44** so-called endtoend and this would be where um if you're building a web app you would actually drive interactions on
+- **1:19:51** the web app in order to make sure that they have the effect that you intended.
+- **1:19:57** Okay. So \[clears throat\] if if you only have endto-end tests, then you can know your application
+- **1:20:04** works, but it's going to take a tremendous number of end toend tests and they'll all run extremely slowly.
+- **1:20:13** That's the thing is as you as you expand your test boundary, the tests run more and more slowly because they involve
+- **1:20:21** more components. They'll also be less deterministic because there will be occasionally hiccups that are not due to your your code, but due to the
+- **1:20:30** unavailability of an API or some other random thing like that.
+- **1:20:35** Um, on the other hand, switching all the way back down to the unit level, they run really fast, but they only basically test simple things like business logic
+- **1:20:44** in your own app. So, you want a ton of these. Um, but you don't want to rely, you can't rely on them for correctness.
+- **1:20:52** uh and you you don't want a ton of end to end tests. You don't want a bazillion of these endto- end tests because you're never going to have the amount of time or computing computing power necessary
+- **1:21:01** to run them, right? Imagine running uh every single business requirement as an endtoend unit test like where a user
+- **1:21:10** clicks here and signs up and does this and does all this stuff a across all devices, right? Android and iOS, all versions, all browsers, all that stuff.
+- **1:21:19** You would never finish running that test suite. like you would not be able to doesn't matter how much compute you have you would not be able to do that. So we
+- **1:21:26** have end to end basically to um give us some degree of confidence that when we put everything together a user clicking
+- **1:21:33** on stuff will actually succeed at least in some scenarios. But we rely on correctness um in the other we rely on
+- **1:21:41** correctness in the other tests and comprehensiveness. And the more you go to the unit level, the more comprehensive it is um and the more
+- **1:21:48** sheer number of tests you have of that type. Um but also the less it says says about the system as a whole.
+- **1:21:56** Yes, there's some like study made on unit tests that show that tests written by agents made the agents perform worse.
+- **1:22:06** I I I've seen that. Um I don't believe it. Um, and maybe that was true in haiku days, right? But if you direct your
+- **1:22:15** agent and uh if you have some means of judging the quality of its tests and we'll we'll talk about that, then absolutely in my opinion tests make
+- **1:22:24** things better and they make it safer. So you can make changes without breaking stuff. Um, but this is like a warning to
+- **1:22:32** all of us which is that things are changing really fast. And and I do remember this study came out, right? And it said if you have your agent write the
+- **1:22:40** test and you don't look at them, it actually makes them perform worse.
+- **1:22:45** Maybe that was true four months ago, right? Or four weeks ago for all I know, but definitely not true now. At least
+- **1:22:51** not with the way I build tests. Um, so your mileage may vary though. And and who knows, next week maybe something
+- **1:22:59** else is true. But for now, there are ways that you can effectively have your agent write tests that that have a lot of value and keep large code bases
+- **1:23:08** stable in the presence of constant change.
+- **1:23:21** Something at the same time. Yes.
+- **1:23:29** system as a loop within the
+- **1:23:38** workflow that say I got the test first and then the working version that is tested.
+- **1:23:46** So there's never like this false confidence. Yeah.
+- **1:23:53** Yeah, that's a good point. there's there's many ways to build tests and that would be an interesting discussion I think is like how do you use your
+- **1:24:00** agent to build tests right um because there's you could do a TDD um you can have it develop the test with
+- **1:24:07** the function I like to do planning a lot and so in planning I'll work through like all all sort of different things I want
+- **1:24:16** to test at a high level and drill into those and then have the agent mandate that as a deliverable in order to ship it but also property party test. There's
+- **1:24:24** lots of ways that you can structure these and each one has different different drawbacks and uh different advantages.
+- **1:24:32** Okay. So sometimes when we're testing a bit of functionality, we have to use a test at a given level.
+- **1:24:40** So for example, if we've got a late fee formula which charges 20 cents a day instead of 25, what level should we be testing at at
+- **1:24:49** unit? Right? How about loan stores query? It reads the member's name from the wrong column of the database.
+- **1:24:56** Yeah, that's an integration test. When the store refuses alone, the HTTP handler still answers 200. Okay.
+- **1:25:04** System boundary of our system in another system.
+- **1:25:08** The result pages script in the browser never subscribed to the push channels.
+- **1:25:12** So an open page never updates and 10. Yeah, that's in to int.
+- **1:25:26** Okay, so let's talk about test doubles.
+- **1:25:31** So now you can direct your agent to
+- **1:25:39** many times when you're writing a unit test that unit test will require something. It might require for example
+- **1:25:46** like a loans service um or a mailer or something like that.
+- **1:25:51** And uh you have different strategies to write unit tests for these. And it's worth giving them a name because your
+- **1:26:00** agents have or rather the models that are used by your agents have been trained on basically all human texts ever written.
+- **1:26:08** Right? So they know about these concepts because they're um written about extensively in the literature in the testing literature, agile testing,
+- **1:26:15** whatnot. So the three uh tests doubles uh that you can use are so-called stubs, mocks, and fakes.
+- **1:26:27** And uh stubs basically have that that same shape as the real thing. uh they
+- **1:26:34** return an answer that the test chooses in advance in cases where that matters.
+- **1:26:41** So it's like you implementing a custom version of this. A mock is basically told um what to expect and what to
+- **1:26:49** return. And so there's a lot of mocking frameworks you can use out there to say when you're called with these arguments, I want you to verify this and then
+- **1:26:57** return this. They encode your expectation of how that real world service will function.
+- **1:27:04** for purposes of unit testing some business logic. And then there is a fake which is like uh in this case because
+- **1:27:13** we're doing the loans example, it's like a fake implementation of the loan service that has the real things rules and behaviors in theory.
+- **1:27:23** And there's different pros and cons to all of these.
+- **1:27:26** I remember probably 15 years ago plus I was working on this uh
+- **1:27:36** it was a ad server and the ad server we happened to use MongoDB
+- **1:27:43** for uh a component of our infrastructure and we had all of these tests which were
+- **1:27:51** using slowing us down. We eventually created a fake MongoDB
+- **1:27:58** that we used in our unit tests um to test various miscellaneous things. And the reason we were driven to do that is
+- **1:28:06** because to interact with a real took too much time and required a lot of like environment specific um
+- **1:28:13** configuration and setup which we didn't want to have to pay for all of that for all these different unit tests. Now was that the right approach? I'm not sure.
+- **1:28:21** Um but the point is uh a fake is a fake version of the real thing that you run typically in memory
+- **1:28:30** that is deterministic. It's really really fast. Has no external dependencies and in theory operates like the real thing does.
+- **1:28:41** Uh, stub is when you're faking a given answer that the test chooses and a mock
+- **1:28:48** is when you have expectations on how a user interacts with the service and you want to check those things as well as specify certain return values.
+- **1:28:57** Um, I think that AI has changed
+- **1:29:07** uh which of these you should go to. Uh, first off, many of you probably have used how many people have used Moxer subs before
+- **1:29:15** almost everyone, right? What's the bad thing about Mox and stubs?
+- **1:29:21** \[laughter\] Too many to list. Is that what I'm seeing? Is there a good thing about them? Well, I mean, kind of. They
+- **1:29:28** allow us to get a little bit more testability. But the bad thing with mocks and stubs is that really they uh
+- **1:29:39** they encode our expectation of how that thing should function that third party service loans or
+- **1:29:47** databases or whatever uh which does not necessarily correspond to how it actually functions.
+- **1:29:55** And every time the function of that changes, we have to update our sub and mock. And also a one-off in every test,
+- **1:30:02** we have to we have to understand for every single test we write, we have to understand how this service or other
+- **1:30:09** system out there would respond. So we have to learn, we have to investigate that, we have to say, okay, if I give it this, it's going to return this, etc.
+- **1:30:17** So, in some sense, we're taking information um and in a one-off ad hoc fashion that exists in another fashion
+- **1:30:24** or in another system, we're duplicating that, replicating that into the mock or stub with the end result that our tests
+- **1:30:32** become extraordinarily brittle. They're very brittle and they're special cased.
+- **1:30:37** If you change anything, you've got to change the mocker stuff.
+- **1:30:41** And in my opinion, like the reason people did this \[clears throat\] is they didn't have a better way. I I
+- **1:30:50** think that the case for using stubs and mocks is vastly diminished in the new era. And I think that you should be preferring fakes.
+- **1:31:00** And the reason why I like fakes over stubs and mocks is because a fake is a working version of this thing that's in
+- **1:31:07** memory and that functions the same as the real thing. And you can have an agent build that and maintain it at virtually no cost. Right? It sounds
+- **1:31:16** absurd to create a fake version of but actually you can do that now and very reliably. It could be a memory.
+- **1:31:22** It could be really fast and you're not going to need the real thing. And that same is true out there for any web service. like why use a real web service
+- **1:31:29** when you can make a fake one? Um, and you can literally point your agent to this API and you can say make a fake version of this that works exactly the
+- **1:31:36** same and returns instantly, right? And let it crank for a day or two. It's going to have a fake version. If the API has changed, you just have it reync,
+- **1:31:45** right? There's almost no cost to fakes right now. And fakes give you flexibility in your tests because your tests don't need to embed that
+- **1:31:54** information that is specific to that service. They can be written in a sort of service agnostic or rather in an
+- **1:32:01** implementation agnostic fashion. They can just assume they're interacting with a real thing even though they're not.
+- **1:32:07** and layers from effects make this really really nice and give you a way basically
+- **1:32:14** um to chop up your application into um pieces that are shaped by the needs
+- **1:32:22** of testing. This is a great way to do architecture for effects application.
+- **1:32:27** Chop things up as you're going to test for them.
+- **1:32:31** Um, and when you're going to, you know, need a real live production version and a test version, when that functionality is all related to one another, that's a layer in effects.
+- **1:32:41** You'll see how that plays out more in the afternoon workshop.
+- **1:32:47** But anyway, my two cents is fakes are great in the modern era. Fakes are where you want to be. No mocks, no stops. Like
+- **1:32:55** it. And then obviously um to the extent you can if you need a fake you need it okay pay that cost and sometimes you do
+- **1:33:04** need it or it can help you improve the quality of your application. If you don't need it then don't use it.
+- **1:33:11** Um and how do you do that? Well you try to express your business logic in a fashion that it doesn't have dependencies on external services.
+- **1:33:24** So this exercise is basically just showing you that your
+- **1:33:32** knowledge or rather the expectations that you encode with mocks and stubs can be mistaken and and most of you have
+- **1:33:39** written mocks and stubs. You know that to be the case. Your test passed but your code was actually broken. It's very hard to test that with a mock and stub.
+- **1:33:47** It's easy for you to do that with a fake with AI. So, I'm going to skip over that section.
+- **1:33:57** You can probably guess how long each of these different layers of testing takes.
+- **1:34:02** Units go really fast and then end to end are very slow. This is just in the sample code in your exercises. You can see this in real life. It's even worse.
+- **1:34:11** End to end are way slower than this. End to end tests can run for hours.
+- **1:34:17** Um, and unit tests in in theory should run fast, but in practice in big projects, unit tests could easy take 50
+- **1:34:24** minutes, right? And that's like with unit tests everywhere. Um, covering everything over a really big application
+- **1:34:33** that's millions of lines of code. Yeah, it could take 50 minutes to run your unit so-called fast tests, but at least your agent doesn't have to run all of
+- **1:34:41** them. If it's just editing a part of that code, it can stick with the part the unit tests that are specific to that module.
+- **1:34:50** \[clears throat\] And some of these tests you can run on every edit. Uh some of them like uh for
+- **1:35:00** example in Rust you you put your tests your unit tests inside the same file. So it's very easy to say okay when the
+- **1:35:08** agent is editing this file it's got to run those tests as part of that file. Um how you do that in effect ts is going to
+- **1:35:16** depend on con convention before it's done. You probably want to have it run all
+- **1:35:22** unit tests and all integration tests maybe all system tests and then end toend tests might be something you only have the budget to do nightly.
+- **1:35:34** And actually this is an area where AI is changing things so much. Like I I don't
+- **1:35:41** know if any of you are at a point where your CI is not building everything on
+- **1:35:47** every push to every PR, but but my companies are right. It's just too
+- **1:35:54** expensive to run CI on every change to every PR. There's too many PRs. They're too big. The tests are too comprehensive.
+- **1:36:04** There's like dozens and dozens of PRs at any one time. Tons of them changing constantly. The tests are never going to
+- **1:36:11** finish running if you run them all on every change. That's And if you're not there yet, you will be. you're going to be at a point where like all of your
+- **1:36:20** co-workers are um doing pull requests for 10, 20, 30,000 lines of code um
+- **1:36:30** multiple times a week. That's just the new era and and you can't be running all your tests on every tiny amendment to
+- **1:36:37** every PR. That that doesn't scale into the new era.
+- **1:36:42** And mutation testing, I'm going to skip this because we are going to spend some time on that in a moment.
+- **1:36:50** And then final thing just a bit of terminology here. \[clears throat\] A regression test. What is a regression test?
+- **1:37:08** Yes. Um the most important thing for I think
+- **1:37:14** regression tests are very important in the new era. When you get a bug uh the first thing you should do is
+- **1:37:23** force your agent to reproduce the bug in a failing test case and that becomes part of your test
+- **1:37:31** suite. So uh that defect may have made it to production one time but the
+- **1:37:38** regression test case will make sure that it never makes it to production again and then you can do that's the bare minimum I would say but you can do
+- **1:37:47** something else which is okay given that we have this test case which fails let's try to general generalize it let's
+- **1:37:54** try different related attack vectors and see if we can come up with some other regression test cases that are similar which also reproduce failure
+- **1:38:02** Right? So it could be that every bug that comes in results in 20 more regression test cases that fix not just
+- **1:38:10** the original issue but other issues that were related around that code path. So I I think that's a great practice to get
+- **1:38:18** into. Regression test cases are are fantastic. A characterization test
+- **1:38:25** is uh you know sometimes called a golden test but basically it it pins something to what old code did before.
+- **1:38:35** It's it's used a lot in migration or like you come into a new system that was written by hand and is most likely underested. Why? Because developers hate
+- **1:38:44** writing tests. So most likely it has far too few tests. The first thing you should do before you start AI coding with that codebase is introduce a bunch
+- **1:38:53** of test suites. And what those test suites will do is keep it fixed, right?
+- **1:38:58** That keep it fixed in the changes that are subsequently going to go into the codebase. It is true you will be encoding some defects into those test
+- **1:39:06** suites. That's okay, right? because you just want like some sort of guarantee that when you start going in and using AI to make largecale refactorings and
+- **1:39:15** introducing new features and whatnot that you're not going to be breaking a ton of implicit assumptions about how this software should execute which were
+- **1:39:23** encoded in the way the code was structured and a characterization test will help you do that or a bunch of characterization tests
+- **1:39:32** and then a contract test happens at the integration between systems. This is where like, okay, I need your system to do this. You need my system to do this.
+- **1:39:40** So, we formalize that. We embed that in our tests. And then at the very least, we know when someone else has broken the contract because the test fails.
+- **1:39:49** Your thoughts on replay type of tests?
+- **1:39:54** Record and replay tests. Um, I I think they're great, right? This is an example where record and replay.
+- **1:40:02** No. No. In the old era, no. Why? Because um they're just too brittle. They're so brittle that you're constantly breaking
+- **1:40:10** record and replay tests. But in the new era, it doesn't matter if they're brittle because you can afford to very cheaply fix them. Um I think record and
+- **1:40:18** replay can can have a lot of value in the new era. Even though they are going to be breaking a lot, they can just allow you to have like
+- **1:40:27** when you see like effect UI, right? or just if you build a back-end application as a state machine, there's going to be a lot of potential to introduce record
+- **1:40:35** and replay tests that are going to help tell you something meaningful about whether or not your software is correct.
+
+## Chapter 7: Mutants: Mutation Testing with StrykerJS
+
+- **1:40:47** All right, moving on. Mutants.
+- **1:40:50** \[clears throat\]
+- **1:40:56** So you might have a bunch of tests that you wrote or your agent wrote. How do you
+- **1:41:03** know if they're any good? Uh there's a few different techniques you can use.
+- **1:41:07** One is code coverage. Anyone done that ever before?
+- **1:41:13** A few of you. A lot of you. Yes. So code coverage, it's often said that code coverage is worthless. And um you know
+- **1:41:22** it's true. It's not worth a lot. But right if you can add one more obstacle to your agent uh from from breaking the
+- **1:41:31** code base why not so like it's very easy for you to maintain your agent to uh a
+- **1:41:38** high standard of code coverage of 90% or 80% or whatever. It's like one more thing that it has to work hard at circumventing in order to cheat. So I don't think it's necessarily a bad idea.
+- **1:41:49** I would never pay for I would never pay significant cost to maintain a 100% code coverage in the old world but in the new
+- **1:41:57** world it costs almost nothing so why not um but better than code coverage is this
+- **1:42:04** thing called basically mutation testing and the idea behind mutation testing is
+- **1:42:10** that uh we want to understand if our test suite is good so we're going to go into the code and we're We're going to
+- **1:42:19** mutate it in different ways and we're going to see if the tests still pass.
+- **1:42:25** And what you'll find is that lowquality test suites, even if they have high code coverage, if you go and you mutate the code, the tests continue to pass.
+- **1:42:37** So basically that provides a way for you to detect indirectly the quality of your test suite.
+- **1:42:46** If if your test suite is high quality, then any single change you make, any mutation you introduce in the actual um
+- **1:42:54** code that you're testing should break some unit tests, right? If you introduce a significant change there, it should break some unit test or system test or
+- **1:43:02** integration test or end to end test. If it doesn't, your test suite's bad.
+- **1:43:08** So, Striker.js is, I think, the leading tool that you can use inside the JavaScript TypeScript ecosystem.
+- **1:43:16** And what it does is it looks at your code and it's going to do a number of different mutations.
+- **1:43:22** It'll look at u operators here, relational operators, and it will insert variations like it
+- **1:43:30** would mutate this greater than to greater than or equal in one mutant. And maybe it would change it in other ways
+- **1:43:37** as well. It'll also change falses to TRs. It'll invert conditions. It'll invert booleans. So it goes through and
+- **1:43:45** of course there's a large number of mutants you can create from any code snippet. It will go in it will make these mutants and um it will run your
+- **1:43:54** tests and it will tell you uh which mutants ended up uh surviving
+- **1:44:03** that is the test did not fail and which were killed off by your testing. What you want is you want basically all mutations. In a perfect world, you would
+- **1:44:12** want all mutations to die off because that would indicate you can't change any bit of your logic at all without something break.
+- **1:44:23** All right, so look at the different sorts of changes you could make to these codes
+- **1:44:31** and let's decide which of these Striker.js would change. Well, Striker GS will change this greater than or equal to greater than.
+- **1:44:40** Um, it will change this invert this um to true. It will change this return
+- **1:44:48** false to return true. It will not change seven to an eight. It won't change literals. I'll change boolean literals,
+- **1:44:54** but not string literal or uh number literal.
+- **1:44:59** And then um loan holds and loan renewals swap places um does not does not swap those things.
+- **1:45:10** So it will basically change the relational operators the boolean relational operators and then the trues to falses and the falses to trus as part of its mutants.
+- **1:45:29** Okay. So here we have uh one function two test suites both change and we both
+- **1:45:36** we have you know 100% code coverage. So we're sitting pretty right. Um but
+- **1:45:49** which of these two do you think catches more bugs?
+- **1:46:01** A or B?
+- **1:46:14** B. I mean, that's a good guess because it contains more lines. Um but
+- **1:46:23** what does this tells us? It tells us that given um test suites that have 100% code coverage, some are still better than others, which is something we
+- **1:46:31** already know. Um but this gives us a way to measure it and to take that measurement and to feed it back to our agent who can then work harder to
+- **1:46:40** improve the test suites. A lot of agentic coding is about turning the state of our codebase into a number that the agent can optimize towards.
+- **1:46:50** So we take the subjective element of software engineering which has always been problematic. Why? Because of
+- **1:46:57** juniors. Junior programmers come on board and we have to work with them and mentor them for a long period of time and teach them, right? And give them
+- **1:47:06** ownership of a certain part of the codebase because we can't trust them in all these different areas yet. And that was one of the most time-consuming parts
+- **1:47:13** of software engineering and also the most volatile and and risky. Why did the companies only ever want to hire senior engineers is because
+- **1:47:22** they didn't know what kind of trouble they were getting themselves into by hiring junior engineers.
+- **1:47:27** And that's because we didn't have a push button that let you say whether or not the changes the junior engineer were making were good for the codebase. We
+- **1:47:34** still don't have that push button, but at least we have the capacity to use AI to generate as many guard
+- **1:47:42** rails as we want to get closer and closer to that push button.
+- **1:47:48** And mutation testing is an easy way to give your agent a push button that tells it how good its test suite is and to optimize towards that. And you can
+- **1:47:56** encode this as part of um your your build process as well, right? You could say, "I want the vast majority of
+- **1:48:04** mutants to be killed off by my test suite, and if it's not, I'm going to fail the build." And then your agent has no choice. You're literally not going to
+- **1:48:13** allow your agent to create the pull request until its test suites are good enough to survive. Strikerjs
+- **1:48:29** question.
+- **1:48:43** I agree.
+- **1:48:49** I personally would not do 100% co- coverage. Uh I think it's reasonable because it's fairly easy to get to 80%.
+- **1:48:57** Right. Um so I would I would pick a number. It could be 80% or maybe it's higher or lower in your case. Um but
+- **1:49:04** 100% you're right. It's just too much work and you can have your agent grinding for so long um to to get to 100% and you're just not going to see a
+- **1:49:13** return on that investment in terms of the quality of the software. But like 80% and you know make sure your StrikerJS
+- **1:49:21** report a reasonable percentage of the mutants end up dying off. You know, it'd be great to get to 100%, right? 100% of
+- **1:49:29** your mutants because the thing about StrikerJS is it's looking at booleans. And bullies are where we encode what?
+- **1:49:42** Business logic.
+- **1:49:44** A lot of our business logic ends up being if then else. You know, there's lots of conditionals in our business logic because they encode rules.
+- **1:49:53** the business gives us rules and we encode them as conditionals. So, um it it's a great idea to like I would I
+- **1:50:02** would prefer to have a better StrikerJS score on on mutation than 100% code coverage.
+- **1:50:12** Okay. So \[sighs\] here we have uh
+- **1:50:23** an actual example which you can test yourself of sort of the mutants that were killed by an original suite versus an improved suite. Uh what I did is I
+- **1:50:32** had my agent uh write a test suite for something and I ran strikerjs on it and
+- **1:50:40** um I I well I got back um 60% 67% I fed
+- **1:50:46** the report in and used that to further improve the test suite. Um got to 91%.
+- **1:50:53** Right? This is just a very easy brain deadad simple thing you can do to improve the quality of your test suite. This is with one iteration.
+- **1:51:01** So obviously you can get as high as you want. Depends on your domain and and depends on the kind of results that you're seeing from this. But it allows
+- **1:51:10** you to turn something that actually is at the very least correlated with the quality of your test suite into a number that an agent can optimize for.
+- **1:51:22** Um and then there's a very old old studies on muta
+- **1:51:28** mutation testing that uh give us some guidance around this. Obviously they are old. They have to be taken with a grain
+- **1:51:37** of salt. Um but one of the most interesting I think and and least obvious is that there are limits to
+- **1:51:43** mutation testing. So basically some percentage
+- **1:51:49** of actual faults in a sampled system uh could not be detected through mutation testing despite very high code coverage.
+- **1:52:01** So there's always going to be some percentage of bugs you can't get at through mutation testing. And that should make sense. I think it's like you
+- **1:52:09** know for example a sort order is the kind of thing that would never be detected by mutation. Why? because it's not booleans and conditionals relational
+- **1:52:17** stuff or or maybe it is greater than less than maybe that would be detected but other similar things would would not be.
+- **1:52:28** Um this teaches you how to read a striker jazz report. I'm just going to skip over this. I think you have gotten the main point. We have lots of stuff to get through in our remaining 40 minutes.
+
+## Chapter 8: Properties: Property-Based Testing with Effect
+
+- **1:52:40** Okay. So \[clears throat\] tests are great but they have limitations even with strikerjs.
+- **1:52:51** An example is let's say we have a function like this which is designed to take an array of let's call it numbers
+- **1:52:59** and chunk it up into smaller arrays that have some specified chunk size. So
+- **1:53:07** an example would be we call chunk on this specifying a chunk size of two and we get back 1 2 and 3 4. So you can see
+- **1:53:16** that bigger array was chunked up into two smaller chunks each of size two. Now in general the final chunk would not
+- **1:53:23** necessarily be equal to that number. It might be smaller. It would just be the residual.
+- **1:53:28** So we chunk up this into chunks of size three. We get back empty array because there are no chunks in it of size three.
+- **1:53:36** uh we chunk up this into size one and we get back this chunk and this chunk and this chunk. Okay, so we've got our code,
+- **1:53:44** we've got our tests, our tests are somewhat representative, right? We have two big chunks, we have two small chunks, we we have a good mix here of tests.
+- **1:53:57** Um let's run the tests. All pass.
+- **1:54:04** Is this definition of chunk correct for every array?
+- **1:54:10** Can you tell just by looking at it?
+- **1:54:18** Someone guesses no. Is that because that's the more interesting answer?
+- **1:54:22** \[laughter\]
+- **1:54:25** The the answer is it's uh it's not and you can actually find counter example.
+- **1:54:32** An example would be uh this one.
+- **1:54:37** So \[clears throat\] this is broken in particular. It's broken for I think uh chunks less than
+- **1:54:46** uh the specified size. Um but it's not super obvious and our test suite did not catch it.
+- **1:54:56** Well, can we do better? We can do better, but to do better, we've got to switch from testing handcoded examples and move to testing properties.
+- **1:55:08** This is something that effects has great support for that. You can force your agent to do in a lot of cases, even
+- **1:55:17** cases where you might not think you can, you actually can find ways to force your agent to test properties in instead of individual examples. What is a property?
+- **1:55:29** Well, a property is some sort of proposition that should hold over a huge
+- **1:55:38** number maybe infinite number of examples.
+- **1:55:43** So, um an individual test case tests one example, but a property says that this proposition should hold over all possible examples.
+- **1:55:53** So it should be clear that these two different ways of testing systems
+- **1:56:00** have different powers of proving the correctness of your software. If you
+- **1:56:08** test a function with three examples, you've only shown it to work in those three examples.
+- **1:56:14** But if you test and are able to prove a proposition about your code, then um
+- **1:56:23** in theory you've proven it in all possible examples. In practice, that's not the way these things work. Um prop
+- **1:56:31** property based testing actually synthetically generates a huge number of examples, maybe 200 or whatever. You even can tune that. You could be 2,000
+- **1:56:40** if you really wanted. and then it uh tests that that proposition holds in the case of this pseudo random data.
+- **1:56:48** But at least it it's getting us closer to being able to say for all possible values this proposition holds.
+- **1:56:57** However, requires a new way of thinking about your software.
+- **1:57:04** Um, here we would like to be able to say that
+- **1:57:13** if we chunk up a
+- **1:57:19** array into chunks of size n and then we take all these chunks and we concatenate them together in order, we get back the original array.
+- **1:57:31** And that should hold for all chunks. Doesn't matter what the chunk is, right?
+- **1:57:36** That proposition should hold for all chunks. But it required us to think about it in a different way, in an abstract almost mathematical way.
+- **1:57:47** And that's not the only thing that we could say about this. Um we could say that
+- **1:57:54** uh for all lists x's and all chunk size ns
+- **1:58:02** um the chunk of these flattening is equal to x. Okay. Yeah. So that's that's basically what I was saying here. And then the other thing that we would want
+- **1:58:10** to say is what's another law we could say?
+- **1:58:14** There's one other thing that we should test proposition to take the place of our unit tests.
+- **1:58:31** For chunk, it would be that the size of every chunk is less than or equal to n. Or we could
+- **1:58:39** even be more precise and say that for all our n chunks or sorry m chunks n minus one of them must have size n.
+- **1:58:51** And then the final one can have size less than or equal to n.
+- **1:58:57** These two propositions, which we can state as so-called laws,
+- **1:59:04** must hold regardless of what we're chunking up, regardless of how big the initial array is, and regardless of the size of our chunk.
+- **1:59:15** Um so if we can find a way to go from a few examples and test cases involving these examples to going to propositions
+- **1:59:23** that must hold in a huge number of possible values. Then we can move from unit tests to property tests.
+- **1:59:33** And uh and then we can encode that using effect ts arbitrary.
+- **1:59:45** So arbitrary we can we can um if we have a schema for something we can get an arbitrary that
+- **1:59:52** allows us to create arbitrary values that have that schema.
+- **1:59:57** And then we can compose these things. So for example, we can get an arbitrary array by specifying an arbitrary for the element type.
+- **2:00:06** And then we can call arbitrary check effect in order to do some sort of check of a law. So this is how it looks like.
+- **2:00:14** You don't have to memorize the syntax.
+- **2:00:16** Your agent can look it up. It's documented well. But that's how you conceptually go from, okay, I'm testing this in a few examples. Can I generalize
+- **2:00:25** that and think of propositions, properties that hold across all possible values? And if so, then I can encode
+- **2:00:33** that instead of in a unit test, encode it as a property test and have um that checked across a huge number of
+- **2:00:41** examples. And then what happens is if um your testing kit effects in this case
+- **2:00:50** is able to find an example that the proposition is false
+- **2:00:58** for. In other words, if it's able to falsify that pro proposition, it will apply a process called shrinking
+- **2:01:07** to try to minimize the um that value or the structure of that value in some way is to find the
+- **2:01:16** smallest possible way to falsify your proposition.
+- **2:01:20** And that just helps make it make it tractable. So you get back that minimize or shrunk uh exception to the property and your agent can quickly fix that.
+- **2:01:34** So using property tests requires that we think about our code in new ways in
+- **2:01:40** terms of laws, propositions that hold across a huge number of values. I'll give you some examples.
+- **2:01:49** uh if we sort the same list twice, it should be the same as sorting it once, right?
+- **2:01:59** This is a new way of thinking about things. It's a mathematical way of thinking about things. You're thinking in terms of what are actually laws.
+- **2:02:08** Assorting is its own inverse.
+- **2:02:12** \[clears throat\]
+- **2:02:15** Well, that doesn't hold, right?
+- **2:02:19** How about each element is no longer than the next, no larger than the next. That should hold in a properly sorted list, right?
+- **2:02:30** Assuming we're sorting in ascending order. Sorting keeps the length. That should hold.
+- **2:02:38** So, of these four candidates, these three should hold and this one should not hold.
+- **2:02:46** Where do properties come from? Well, technically you can study um I mean they come from like basically algebra, right?
+- **2:02:53** There's like associivity and commutativity and all this other stuff that you learned way back in high school uh that has relevance to property based
+- **2:03:01** testing. But you don't really need to think in terms of that. There's higher level ways to think. Sometimes you can think of like I'm doing two different
+- **2:03:08** things in either order or in two different ways and you getting the same answer. um or like moving from one
+- **2:03:16** representation back to the original like for example encoding a value into JSON and then decoding it and getting back the same thing you started with.
+- **2:03:27** uh certain properties about it being invariant under the transformation like the length of the list is not
+- **2:03:34** modified by sorty which is if you apply the same thing
+- **2:03:42** many times it's like applying it once uh solving a smaller problem first. So in other words, if you
+- **2:03:51** if you apply this operation to this value and apply it to something smaller, basically you can form the solution from the composition of the smaller solutions.
+- **2:04:02** Sometimes it it's hard to prove something but easy to verify. So for example, you can verify that if you
+- **2:04:11** have a way to split up a string into like lots of different tokens and you join them, you get back the original string. That should be a property that is satisfied by any tokenizer.
+- **2:04:24** And then other times you might have some sort of test oracle which takes a long time \[clears throat\] to run, but it's
+- **2:04:31** very very easy for you to verify that that's correct. And then your actual like super optimized function is like
+- **2:04:39** impossible to manually inspect and look at and know that it's correct. But you can at least verify it. The test oracle
+- **2:04:45** returns the same thing. All these can be encoded into propositions and used in property based tests.
+- **2:05:00** So I'm going to close out with uh this section here
+- **2:05:07** which is basically that um arbitrary is the thing that actually
+- **2:05:15** generates values. You get arbitrary from a schema. You build schemas manually or rather your agent builds them manually
+- **2:05:22** in Typescript. Um so for example here is a schema for a structure that looks like
+- **2:05:29** this SKU quantity note etc all these it's compositional way of defining them and then I get my arbitrary out of this
+- **2:05:37** and now using this arbitrary I can generate any number of these things and this is how property based testing works
+- **2:05:45** so the input to this is schema or you know effects data
+- **2:05:54** Bigger generators are built from smaller pieces and shrinkers are able to shrink
+- **2:06:00** things and find tiny little examples uh from the bigger examples that still end up breaking the proposition.
+- **2:06:16** So obviously the properties um the value of property based testing depends on your ability to find
+- **2:06:25** meaningful propositions that hold across all possible values. And if you can't do that then you're not going to have a lot of value.
+- **2:06:34** You can run an experiment that um ranks phrases for a word cloud. The five
+- **2:06:43** example tests pass. So what you're supposed to do in the ex in the um exercise is basically write a property
+- **2:06:50** that checks the ranking rules across all possible generated inputs and see if that actually improves the quality of the code and it will. You'll find you
+- **2:07:00** know counter examples and that will lead to you fixing stuff.
+- **2:07:04** So, has anyone used property based testing for something that it looks like it should not apply to?
+- **2:07:11** Like, can you use property based testing for a UI? You actually can.
+- **2:07:19** Um, can you use it for like um, you know, a backend workflow?
+- **2:07:25** There's ways to be creative with property testing uh inside actual like back-end systems and services and UI
+- **2:07:33** applications. And partially how this is done is you build like almost um a
+- **2:07:40** little data structure that represents like user actions or maybe backend events or something like this. and you
+- **2:07:48** say well if a user does all these actions as long as they have this action in here and this action we expect this
+- **2:07:55** result on the output right so there's ways you can be create very clever and
+- **2:08:02** you can encode as propositions sequences of actions either on the server side or the front
+- **2:08:10** end side and this allows you to use property testing where you would not think like you look at a UI and you don't think Oh, I see mathematical laws here, right?
+- **2:08:21** Uh, but if you think about it creatively, you can actually extract properties that you expect to be able to
+- **2:08:28** hold across UIs. And example would be like um
+- **2:08:37** log in and log out, right? For all possible actions you do in between logging in and logging out, as long as
+- **2:08:44** no action is a logout, you expect the user to be authenticated at every step.
+- **2:08:51** That's actually a proposition. It's a law. And if you have some sort of data structure representing these different
+- **2:08:57** actions and you can test that, then you can now test whether or not that law holds in your application using propertybased testing.
+- **2:09:06** So you can be very very clever here or rather you can ask your agent to be clever. You're the architect here. So if you have a way to get at some essential
+- **2:09:15** properties of your system through property based testing, you can just have your agent go build that data
+- **2:09:22** structure and the evaluator and test it using arbitrary.
+
+## Chapter 9: Attacks: Adversarial Testing with AI Agents
+
+- **2:09:33** Moving on to adversarial testing.
+- **2:09:40** Properties catch a lot of things.
+- **2:09:44** Um, but some things cannot be encoded as properties because they're too special cased.
+- **2:09:56** They don't they only hold in exceptions.
+- **2:09:57** Like a lot of business laws or business logic is very exceptional. like when this happens and this happens but only in this certain case we want to do this.
+- **2:10:06** So that that type of code tends not to be well tested by property based tests.
+- **2:10:13** What we can do is we can do adversarial testing and this is a great technique to use uh
+- **2:10:22** with agents. How many people already do adversarial testing?
+- **2:10:29** All right. Um so what I want you to do is um take any application. You could take
+- **2:10:38** the polling application that Maxwell built for this afternoon for example or there's miscellaneous mini applications
+- **2:10:45** inside the exercise I gave you um including the exercise here by the way
+- **2:10:52** and I want you to uh ask your coding agent to go find bugs in it.
+- **2:10:59** find uh where a bug is defined as a violation of some requirement that's specified in English in the original
+- **2:11:08** ticket or tickets or specification whatever is coming as input to you as a developer that contains constraints and
+- **2:11:17** requirements um and that can be used to find bugs in your system. So ask your agent to find
+- **2:11:24** bugs and to encode each as a failing test case.
+- **2:11:30** And you will be able to find bugs almost certain. Especially the more advanced model you use, the more likely it is
+- **2:11:37** that you will be able to find bugs using these techniques. And the way I recommend it is every bug you find is
+- **2:11:45** encoded as a regression test case. And I will typically have one agent running that's only finding bugs and adding
+- **2:11:55** failing test cases and then different agent fixing those. And that's a great system. Basically,
+- **2:12:02** there should never be any conflict of interest. So when you're designing multi- aent uh workflows, you want every
+- **2:12:09** agent to have a well- definfined role that stands in opposition to other agents. It's like why do we do poll requests? Why do I have you review my code?
+- **2:12:20** It's not because we don't trust me. At least I hope that's not why. It's because you're going to be looking at it from a different mindset than I am. My
+- **2:12:28** mindset is I think this works. And your mindset is I want to try to poke holes in it. I want to try to prove to myself that it doesn't work. So that's why we
+- **2:12:38** do pull requests for human authored code or or at least have done pull requests for human authored code. It's because we
+- **2:12:45** each have a function and there should be no conflict of interest there. Um, not because we don't trust each other, but because it's just a different mindset.
+- **2:12:56** And it's the same for agents. So, you don't want the same agent that is fixing issues to be finding issues because then there's a conflict of interest.
+- **2:13:06** So, have one agent find issues, add them as regression test cases, and another agent fix them.
+- **2:13:20** I want to see if there's anything I have to say here.
+- **2:13:27** Encode obviously all the the failures as test cases and then that will guarantee that uh you only have to fix them once.
+- **2:13:48** Okay. So, I I do recommend you do the um the exercise here because in my opinion, every single person should be doing this
+- **2:13:56** like no exceptions. If you're not doing this, you're leaving easy bugs just on the floor, right? This is lowhanging
+- **2:14:03** fruit. You can radically improve the quality of the code you write, especially when you're using effectts and all the types and machinery and
+- **2:14:11** lints and stuff that you get out of this ecosystem. You can radically improve the quality of the code you write by being adversarial and trying to poke holes in your own code.
+
+## Chapter 10: Evals: Evaluating Hard-to-Test Behavior
+
+- **2:14:28** Okay. Um even when you do all of that,
+- **2:14:35** there are uh cases when it can be uh useful to and this is
+- **2:14:42** especially the case where you have fuzzy requirements
+- **2:14:49** where it's difficult to express all of them as perfectly deterministic test cases
+- **2:14:58** And an example is guey work, right? When we have a user application, it's very difficult for us to express the entire
+- **2:15:04** UI application as a series of very rigid deterministic fast running tests.
+- **2:15:12** but also AI related code also if you were using AI to build a fake for something service or whatnot um it's
+- **2:15:21** very difficult to express those requirements in terms of comprehensive fast deterministic tests
+- **2:15:29** in such a case it can be useful to build uh what's called an eval
+- **2:15:37** uh for the system that we're generating And basically eval are used to evaluate
+- **2:15:45** um a process for either running software or producing software.
+- **2:15:52** And to create an eval uh we have an eval suite which is
+- **2:15:58** basically a set of tasks that measures one ability or behavior of the system that we're testing.
+- **2:16:09** And a task is a problem and it has its inputs and it has its some notion of what counts as success. And then we have
+- **2:16:17** a greater which is able to grade the completion of every task.
+- **2:16:24** And graders could be either codebased which would be deterministic graders. In cases where we have a hard and fast
+- **2:16:32** answer to correctness then we have a codebased grader. In cases where it's more subjective, uh, we might have a modelbased grader.
+- **2:16:41** And an example could be like how long how many actions does a user have to take before they're able to
+- **2:16:49** accomplish any given function in your UI. Like that's much more subjective.
+- **2:16:57** Um, and we might need a modelbased grader. So we're actually using an LLM here in order to grade the completion of
+- **2:17:05** this task. We could use a decision model like Jev or something like that.
+- **2:17:10** When we have these components, then we have an eval. And eval can be used to um optimize the way agents perform.
+- **2:17:20** So we can use them \[clears throat\] in in two ways. First off, we can use them to optimize the process by which we create
+- **2:17:29** software because we use agents to build our software. If we have an eval for that building process or testing process
+- **2:17:38** or whatever it is, we can use agents to optimize that entire process.
+- **2:17:44** But also if we're building software um or or no if we're uh if we're building
+- **2:17:51** software that uses AI in some fashion like we have a customer support bot as a part of our application
+- **2:17:59** or um we have an AI assisted workflow or maybe we build a custom agent for other companies or even internal right we have
+- **2:18:08** a DevOps agent that we run internally and then if we have a val for that we can use that to improve the quality of how we're using that AI.
+- **2:18:20** I'll give you an example. We had a uh situation at
+- **2:18:28** or we had a project about six months ago where we wanted to implement a new runtime for Node.js.
+- **2:18:40** And \[clears throat\] this is a a great case where okay well how do you measure
+- **2:18:48** the quality of a a runtime for NodeJS?
+- **2:18:55** Um, one way to measure this and to build any val suite for it is to say, well, as
+- **2:19:03** a developer, I care about my ability to use packages off the shelf, assemble them, and build real applications that
+- **2:19:11** work on this alternative runtime, Node.js runtime.
+- **2:19:16** And that requires um you know you imagine like I'm going to go out there and and build this example application
+- **2:19:23** which uses effect UI and effect this and all these other different technologies.
+- **2:19:28** Um and that's going to have to install software. It's going to have to run the test suites of these different packages.
+- **2:19:35** Um and then the end product application that's built has to be runnable and has to function according to its specification. So that sort of work um
+- **2:19:43** is really amanable to evaluating um using this technique. So we built
+- **2:19:51** basically a custom eval suite and then we had the agent implement new parts of NodeJS um and then the actual process by which
+- **2:20:00** it's implementing this was optimized using our eval.
+- **2:20:05** So eval are are quite useful when you've got um AI that is responsible for doing
+- **2:20:14** something and you want to improve the the process of using AI to accomplish that end goal. And they're used a lot in
+- **2:20:22** software factories. I actually don't think you need to use um I don't think you need to be using software factories to benefit from eval. I think there's
+- **2:20:31** lots of creative ways you can use eval to improve the quality of just ordinary software that you're developing even if
+
+## Chapter 11: State Machines: Modeling and Testing Business Logic
+
+- **2:20:38** it's not AI based software state machines.
+- **2:21:00** So, state machines are, how many people know what state machines are?
+- **2:21:07** A surprising number of you know what state machines are? Um well basically a
+- **2:21:14** state machine is a uh function that a state machine can be modeled as a pure
+- **2:21:23** function that given the old state of the system in some new input produces the
+- **2:21:30** new state and an output. That's the simplest way to model a state machine.
+- **2:21:36** There's uh very useful interesting ways to visualize state machines like state diagrams and whatnot that basically show
+- **2:21:44** every state as a node in a graph and then the edges allow you to transition uh from one node to another according to
+- **2:21:53** different rules. business logic. Um, state machines are a way to encode uh business logic.
+- **2:22:04** And the reason why I include them here is because state machines are if you're able to
+- **2:22:12** factor your code or your business logic as a state machine, then it opens up new
+- **2:22:19** possibilities for ensuring the quality of the software that you're building.
+- **2:22:25** Why? Because fundamentally state machines work on pure data.
+- **2:22:30** There's no effects. There's no outside systems.
+- **2:22:33** And uh the nature of their input can be fully characterized and their output can be fully analyzed.
+- **2:22:40** And so you can very easily use them with property based testing to comprehensively check your business logic. And that's just almost, you know,
+- **2:22:49** mind-blowing basically because historically our business logic has been entangled up with a lot of different services that we use, which has led us
+- **2:22:57** to use fakes and stubs and mocks and only have some degree of confidence about how well our software will work.
+- **2:23:06** Um however if we take the leap and it really is a leap to encode our business logic using
+- **2:23:15** pure state machines then suddenly we can actually um tremendously expand
+- **2:23:23** the number of property based tests we can run on our business logic and basically achieve 100% if we want. If we
+- **2:23:31** really want we can go all the way to 100%. and basically guarantee that any sort of business rule is going to behave
+- **2:23:39** exactly the way we want it to um in our actual production application.
+- **2:23:45** Um now that's just the business logic and there's all sorts of layers around the business logic that still have to be carefully mapped out and implemented and
+- **2:23:53** tested using traditional techniques like integration testing and system testing and and testing. You cannot escape them.
+- **2:24:00** However, what using state machines allows you to do is to basically carve all all of this logic out into a
+- **2:24:08** self-contained area that can be fully guaranteed and fully specified and then um leave the outermost shell that deals
+- **2:24:15** with actual external systems um amanable to traditional testing techniques.
+- **2:24:23** Why is this useful? It's useful because um well actually before I answer that question
+- **2:24:30** I'll I'll tell you why people have not done this historically.
+- **2:24:34** It's because state machines are not fun to write by hand.
+- **2:24:39** I don't know if anyone has ever seen a state machine. You're like I like state machine right by hand. Yes. \[laughter\]
+- **2:24:47** All right. Uh so they are beautiful right and in their own way. Uh but you have to be a certain type of person to
+- **2:24:54** appreciate a state machine. Um state machine could be 10,000 lines of code
+- **2:25:01** and you look at there and like massive switch statement that looks all these different states and inside there they're like calling lots of sub
+- **2:25:08** functions or maybe it's just in line and all these other transitions and they're emitting information that ends up back
+- **2:25:14** in the same loop. And it is like human developers would look at state machine
+- **2:25:21** libraries. Two years ago, three years ago, human developers would look at state machines and be like, "No, never.
+- **2:25:28** This is not maintainable. It is impossible for humans to maintain these gigantic functions, gigantic switch
+- **2:25:35** statements and so on. All these different data types, so much boilerplate and every data type should be serializable and this and that." But
+- **2:25:43** what I tell you at the beginning of today, what's the number one thing that AI has changed? Boilerplate
+- **2:25:50** is not an obstacle anymore. Right? We have a a button that can give us code
+- **2:25:58** for free. And we can push that as much as many times as we want to generate infinite amounts of software, infinite amounts of boilerplate, very complicated
+- **2:26:07** looking syntax that we can't easily figure out ourselves. That stuff no longer matters. What matters is can we
+- **2:26:15** reason about the thing that we're not even able to look at anymore. When we're getting 20,000 line of code poll
+- **2:26:22** requests, we're not able to look at that anymore. We can spot check it and we should. We can adversarial test it. We
+- **2:26:29** can do lots of other things like mutation testing and whatnot, but we need new ways to get our minds about the
+- **2:26:38** reasonability uh of the correctness of this software.
+- **2:26:42** And uh state machines are one of the techniques that we have at our disposal.
+- **2:26:48** Because if we can factor something as a state machine, then suddenly we can check potentially all of our business
+- **2:26:54** logic using property based tests that hold um in all cases of our system,
+- **2:27:02** right? Or all possible states. And and so I think it's a very interesting way to factor software that has only
+- **2:27:10** recently become tractable because very few humans have the patience and the tolerance necessary to write a state
+- **2:27:18** machine by hand and maintain it by hand because these things get very very large
+- **2:27:25** and um I have this mental model for what a state machine is. I don't know if it will be helpful
+- **2:27:34** but I'll I'll share it to you. But basically as your code is is is going
+- **2:27:40** through state is being accumulated in two primary ways. One is so-called on
+- **2:27:48** heap and heap is whenever you allocate new memory that's going to potentially
+- **2:27:55** survive outside the function you're calling non-local.
+- **2:28:02** um or maybe it's going to be variable length, right? And uh and another piece of state
+- **2:28:09** is uh called the stack. And basically as your code gets deeper and deeper and this function calls this function and this function calls that function, um
+- **2:28:19** the stack is growing and stores all of the information inside each function leading all the way to the top of your
+- **2:28:26** program. that's called the call well the actual um series of function calls is called the call stack and then all the
+- **2:28:33** information inside each function that's stored in local variables will be stored in the stack that's the stack and then
+- **2:28:42** the other bit of information is basically it would be an instruction pointer or registers or whatever but in a higher
+- **2:28:50** level way to think about that in Typescript would be the current line of code that's executing so you have the heap you have this how
+- **2:28:57** the stack and the current line of code that are executing.
+- **2:29:01** And um some of this information is explicit but it's mutable like the stuff in the
+- **2:29:09** heap. It's explicit. It's but it's mutable. Some of it is implicit. Stacks are not first class things in in most
+- **2:29:17** program programming languages. So like it's not like you can access higher level scopes in the call stack and
+- **2:29:24** access those local variables and treat that as a record or something. That's not a thing in most programming languages. So that part is is implicit.
+- **2:29:32** And then which line of code you're executing that's not a first class thing either. You can't change the line of code that you're executing by doing a
+- **2:29:40** assignment or something like that. So there's a lot of implicit information that is still capturing the execution of our program. And what a state machine
+- **2:29:49** does is it takes all of that implicit stuff and makes it explicit.
+- **2:29:53** So all the stuff that's stored in the stack now becomes stored in the heap.
+- **2:29:58** And which line of code is executing gets stored in the heap. And all the stuff that's stored in the heap becomes a single immutable value.
+- **2:30:10** Okay. So that's a highle way to think about a state machine. It takes everything that was in the heap, everything that's in the stack and the current line of code, bundles bundles it
+- **2:30:19** up in a single immutable value that's an ordinary value.
+- **2:30:24** Now, that makes all kinds of things really interesting, right? You can jump lines of code. You can change values on the stack. You can change values in the heap.
+- **2:30:39** Um, I'm not overtime.
+- **2:30:44** I will be in three minutes. Um, so what becomes possible like just think about that, right?
+- **2:30:53** Everything in the stack, everything in the heap and the current line of executing code all as a value. We've raified our computer, our execution
+- **2:31:02** environment into a single immutable value. So we can test anything. We can put the system in any state just by
+- **2:31:09** changing variables. We can jump to any part of our code just by changing variables. We can snapshot our program.
+- **2:31:16** We can log these values and now we can do time travel, right? We can do all of this stuff. The superpowers of state
+- **2:31:25** machines come from the fact that they uh basically raify all the memory that our program has access to implicitly and
+- **2:31:33** explicitly and put that into a single immutable variable that we have total control over.
+- **2:31:41** And that lets us um express property based tests um get at very hard to reach sections of the code.
+- **2:31:49** Right? It's very easy to jump around because remember it's it's almost as if you can choose which line of code you're executing, right? That's the power that
+- **2:31:58** a state machine gives you is the ability to choose that. So it gives you the ability to hop around to any part of your code and test any possible value
+- **2:32:06** that's value that's valid. So it's tremendous power for testing and also opens up a lot of possibilities when it
+- **2:32:14** comes to uh finding problems, bugs, visualizing your system, etc.
+- **2:32:22** Um so if you want to see about more how to do that, I will my talk tomorrow.
+- **2:32:26** Come to my talk tomorrow. Not that you have a choice. I think it's a single track conference. So you'll be there. I'll see you.
+- **2:32:33** \[clears throat\]
+- **2:32:33** All right. So I'm going to quickly wrap up uh with with two things I'll just go over like by maybe three minutes. Uh
+
+## Chapter 12: Replay: Reproducing Bugs from Execution Logs
+
+- **2:32:40** number one uh is uh live reports. So basically journals of execution
+- **2:32:49** in this basically this is a test you can do in the exercise that uh if you tell an agent
+- **2:32:58** that something is wrong like a lot of applications these days they have buttons right that you can you can send a crash report and if you do that then
+- **2:33:07** the other side gets a notification there was a problem and sometimes they're sent automatically actually without you even
+- **2:33:14** being asked. Um, and they happen because the software that we're shipping, especially in the modern
+- **2:33:22** era, is not perfect. It has bugs. And if any of you use coding agents, you probably have encountered numerous bugs
+- **2:33:29** in your coding agent. Your coding agent is 100% vibe coded, right? These AI companies are vibe
+- **2:33:37** coding everything. They don't write software by hand and have not for a year and a half. They were the first ones to start vibe coding everything.
+- **2:33:45** So they're breaking all the time in weird ways. Um but also like in one case
+- **2:33:51** uh there was a bug that I had and it was fixed in two hours, right? They had redeployed a new version of the software and it downloaded my machine and
+- **2:33:59** installed itself and whatnot. So even though vibe coding is leading to more bugs um because we haven't entirely figured
+- **2:34:07** it out, we're trying and this workshop is trying to give you tools to do that.
+- **2:34:11** We've not entirely figured it out, but we are getting better at fixing the bugs. And so, \[clears throat\] even though you should use all of these
+- **2:34:18** techniques I've taught about in order to help you prevent or stop injecting bugs into your production applications, you
+- **2:34:27** should also think about the inevitability of a user encountering a bug. They will.
+- **2:34:34** What are you going to do about that?
+- **2:34:36** Well, your goal as a software engineer is to engineer your system
+- **2:34:43** such that bugs are fast to diagnose and fix, right? Ideally, only one user has to suffer that bug before it's fixed.
+- **2:34:54** That's the ideal case. If we can't prevent bugs, then at least one user is going to find it. But after that user finds it, that bug should never happen
+- **2:35:01** again. If we can get system to that state then we can like to a large extent overcome the quality problems associated
+- **2:35:08** with AI and uh effects obviously gives you tools you're going to learn about that in the act workshop but there's two things I
+- **2:35:16** want to uh leave you with the first one is like if all your agent knows your coding
+- **2:35:25** agent or maybe you have maybe you're more advanced you're further down the AI native path and maybe you have like automated bug reports coming in that agents grab and try to reproduce, right?
+- **2:35:36** A lot of companies, and if you haven't done this already, do it. You should have automated submission of bugs to a
+- **2:35:44** system. Agent should be looking at those bugs and trying to reproduce them. The subset that they can reproduce and encode as test cases gets opened as pull
+- **2:35:53** requests, right? With a fix, ideally with a fix. That should be entirely automated. If it's not automated now, you'll probably be automating it within the next six months.
+- **2:36:03** Um, however, there's a big difference in how fast and how reliable your agent can
+- **2:36:10** diagnose and fix a problem based on the quality of the information that it has access to. If all you tell them is that
+- **2:36:18** there was a problem in this API, good luck finding that bug. That's not that's not going to work in this exercise. that I give you here.
+- **2:36:28** You can actually see it can work in a simple case in a simple app like this.
+- **2:36:33** If you say to Opus, there's a bug here somewhere, it might actually find it because the bug was injected and the codebase is only 4,500 lines of code.
+- **2:36:43** It's not that big. In real life though, you're not going to you're not going to have the agent be able to diagnose and fix a bug unless you give it context.
+- **2:36:54** And a basic type of context is like tell it what happened, right? Tell it all the steps leading up to
+- **2:37:02** um that bug and then I guarantee you it's going to be able to find that bug much faster and then also fix it much
+- **2:37:11** more reliably if it has that sort of log or journal of all the actions that led up to that specific failure scenario.
+- **2:37:19** So you can do this explicitly in some cases and state machines by the way make it very easy to do this. So you can give
+- **2:37:27** like your your automated bug report can include the exact actions that led up to that failure scenario and your agent will be able to reproduce it reliably.
+- **2:37:37** So so but you can fake that even in non-state machine based applications.
+- **2:37:41** There's still ways to fake that and you can explore some of them in this section. Um the main point though is that if your agent has a log of section
+- **2:37:50** of of activities um that led to the failure, it's going to be able to diagnose the problem much
+
+## Chapter 13: Telemetry
+
+- **2:37:58** more reliably, much more quickly, and then also generate a fix that actually solves that issue. And then finally, telemetry.
+- **2:38:08** effects gives us lots of great tools for um basically
+- **2:38:16** embedding traces, capturing traces inside our application and attaching additional metadata to these traces that
+- **2:38:25** help our agents diagnose and fix bugs reliably. So, you can walk through this section at your leisure. I don't I don't
+- **2:38:33** have time to do it here. Um, but there's great tools like for example effect FN which allows us to add trace and then we
+- **2:38:40** can attach arbitrary metadata to that over the con over the uh given spans that are going to result in high quality
+- **2:38:49** observability data that's going to allow your agents to find bugs and fix them faster than you can by orders of
+- **2:38:56** magnitude. If you turn this stuff on and you're using it appropriately, your agents will be able to find bugs in
+- **2:39:02** record time. And and it just blows my mind. Like if you if you were on top of this stuff, you will find and have fix for bugs in a matter of minutes.
+- **2:39:13** Bugs that would have taken you hours in the old in the old day. hours of like logging into all these systems
+- **2:39:21** and getting the logs and piecing it together and stepping through things in a debugger. That's \[clears throat\] that's dead. In the new era, it's like
+- **2:39:30** find and fix in minutes if you're doing things correctly. And effects gives you the tools to do that through its great built-in observability, which you'll
+- **2:39:38** hopefully discover more of in the afternoon workshop with Maxwell Brown.
+- **2:39:42** So, do these exercises um at your leisure. I think at the end of the day
+- **2:39:51** software engineering has changed a lot but what has not changed is we are software engineers it is our job to own
+- **2:40:00** the quality of the code that we ship that's not changed and um the most successful engineers of
+- **2:40:08** our era will step up and accept ownership of that and they'll be like yes I'm not going to blame Claude I'm not going to say well Claude did that
+- **2:40:16** thing. I told Claude to make no mistakes, but it made mistakes anyway.
+- **2:40:20** No, the the code quality is on you, right? You are personally responsible for the quality of 100% of the code that
+- **2:40:29** Claude writes on your behalf. And um it still matters. Even though users will put up with a certain amount of slop,
+- **2:40:37** especially if you can fix bugs quickly, it still matters a lot, especially in some industries like finance where we still have no tolerance for serious
+- **2:40:46** errors. And yes, some things have changed.
+- **2:40:52** Now uh formerly bad practices are in some cases good practices and and formerly good practices are in some
+- **2:40:59** cases bad practices. There still are a lot of techniques and tricks you can use in order to produce higher quality
+- **2:41:06** software and they include using the type system. Typescript has a very powerful type system. you should use it to the
+- **2:41:13** max typed errors and you get that with effect ts a really great error model that scales well
+- **2:41:22** uh lints to catch a bunch of things that the typescript uh type system does not catch including effects specific things
+- **2:41:31** and even like business and domain sorts of things that are a problem in the type of code that you write in one part of your application can now be caught as as
+- **2:41:40** custom lint rules tests at every level that run fast. Mutation testing to help
+- **2:41:47** give your agent a button to tell it whether or not its test suites are good enough.
+- **2:41:53** property based testing which can make uh far more powerful guarantees about the correctness of your code and which is
+- **2:42:01** baked in effect TS adversarial attacks which should result in new regression test cases added into your codebase and
+- **2:42:10** which work well with all the other techniques we've talked about eval which can be used to improve an agent's
+- **2:42:17** performance in building something or running s something or in delivering something to an end user state machines which can make actual
+- **2:42:26** computation of first class value which opens up the door to new ways of testing things especially using property based tests.
+- **2:42:34** Uh replay logs which can help your agent rapidly find and fix things and then telemetry which uh in fact TS has
+- **2:42:42** fantastic support for which is going to revolutionize the amount of time it takes to both find a problem and
+- **2:42:49** generate a fix for that. All these techniques together, oops,
+- **2:42:55** \[laughter\]
+- **2:42:56** it's all all you need to be seen in that. All these techniques together can help you build and maintain high quality
+- **2:43:03** software even in the Aentic era. And that's all I have for you.

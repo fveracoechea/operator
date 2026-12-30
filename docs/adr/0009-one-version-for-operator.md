@@ -3,6 +3,7 @@
 ## Status
 
 Accepted - 2026-08-31, in the work tooling before the fork (ADR-0021).
+Amended 2026-12-29: a skill rename or move with a documented replacement is a minor release.
 
 ## Context
 
@@ -16,9 +17,13 @@ Operator carries one version and cuts one tag per release.
 The tag is both the version a package manager resolves and the Pin a consumer project names.
 The digit describes Operator, and the question it answers is what the release does to a consumer project:
 
-- **major**: a skill removed, renamed or moved, or a breaking CLI change. Each breaks something a consumer already names, a Skill Path or a command.
-- **minor**: a CLI feature, a new command or a new flag.
+- **major**: a breaking CLI change or a skill removal, rename or move without a direct replacement and documented migration.
+- **minor**: a CLI feature, a new command or flag, or a skill renamed or moved with a direct replacement and documented migration.
 - **patch**: a skill added, a skill's prose edited, or a CLI fix. A new skill breaks nothing.
+
+A rename or move changes the Skill Path.
+The migration identifies the new path and tells Consumer Projects how to update their installs and references.
+This lets Operator reorganize skills without a major release when Consumer Projects can keep using the same guidance after the migration.
 
 ## Consequences
 

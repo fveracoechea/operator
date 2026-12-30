@@ -87,13 +87,13 @@ describe('operator code-style', () => {
     const root = await project({
       'CODE_STYLE.md': '# Style\n',
       '.claude/skills/deep-modules/SKILL.md': SKILL,
-      '.agents/skills/unit-testing/SKILL.md': SKILL,
+      '.agents/skills/testing/SKILL.md': SKILL,
       '.claude/skills/not-from-operator/SKILL.md': SKILL,
     })
     const run = await operator(['code-style', '--project', root])
     expect(run.code).toBe(2)
     expect(run.stdout).toContain('`deep-modules`')
-    expect(run.stdout).toContain('`unit-testing`')
+    expect(run.stdout).toContain('`testing`')
     expect(run.stdout).not.toContain('not-from-operator')
     expect(findingHeads(run.stdout)).toEqual([
       'CODE_STYLE.md: skill-linked',
@@ -109,7 +109,7 @@ describe('operator code-style', () => {
       'docs/STYLE.md': '# Style\n',
       'docs/style/a.md': 'Load `/nope`.\n',
       '.claude/skills/deep-modules/SKILL.md': SKILL,
-      '.claude/skills/unit-testing/SKILL.md': SKILL,
+      '.claude/skills/testing/SKILL.md': SKILL,
     })
     const run = await operator([
       'code-style',
@@ -120,7 +120,7 @@ describe('operator code-style', () => {
       '--topics',
       'docs/style',
       '--ignore',
-      'deep-modules, unit-testing',
+      'deep-modules, testing',
     ])
     expect(run.code).toBe(2)
     expect(findingHeads(run.stdout)).toEqual([

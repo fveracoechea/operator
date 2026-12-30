@@ -13,7 +13,7 @@ Use the skill or reference for your task.
 - Using a Bun API, built-in check, test runner or script: the Bun docs below.
 - Choosing a module's test seam, real or fake collaborators, or a test adapter: `/deep-modules`, topic `module-tests.md`.
 - Synchronizing a retry or interruption test: `/deep-modules`, topic `effect-retries.md`.
-- Deciding whether a test earns its place, checking that it catches a break, or killing a survivor: `/unit-testing`.
+- Deciding whether a test earns its place, checking that it catches a break, or killing a survivor: `/testing`.
 - Working test-first or following a red-green-refactor request: `/tdd`.
 - Sorting, filtering or looping over an array, a Set, a Map or an object: `/collections-and-iteration`.
 - Writing or editing a comment: `/no-comments`.
