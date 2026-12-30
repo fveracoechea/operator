@@ -189,7 +189,7 @@ describe('MutationTesting.run, split into shards', () => {
           files: ['src/adult.ts'],
           shard: {index: 2, count: 2},
         })
-        expect(stdout).toBe('mutate: nothing to mutate.\n')
+        expect(stdout).toBe('mutate: nothing to mutate (selection: focused).\n')
         expect(MutationTesting.passes(mutated)).toBe(true)
       }),
     }))

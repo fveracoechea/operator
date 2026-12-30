@@ -64,10 +64,12 @@ export type {
 export type {RunInput} from './make.ts'
 export type {ReadTimingsInput, WriteTimingsInput} from './timings.ts'
 export {
+  DEFAULT_SELECTION,
   MutateSettings,
   Mutated,
   MutationTimings,
   NotTested,
+  Selection,
   Shard,
   ShardFromString,
   Survivor,

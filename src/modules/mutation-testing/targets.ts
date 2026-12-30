@@ -16,14 +16,12 @@ export interface Target {
 
 /**
  * The lines changed between the merge base with `ref` and the working tree;
- * with `base`, only the files the branch changes since its fork from it, and
- * with `changedOnly`, no unit for a changed test.
+ * with `base`, only the files the branch changes since its fork from it.
  */
 export interface Since {
   readonly ref: string
   readonly base?: string | undefined
-  readonly changedOnly?: boolean | undefined
-  readonly testOnlyUnits?: boolean
+  readonly testEdits: 'ignore' | 'whole-unit' | 'unchanged-unit'
 }
 
 export interface FindInput {
@@ -210,26 +208,35 @@ const addSince = Effect.fnUntraced(function* (input: AddSinceInput) {
   const {root, since, changes} = input
   const git = yield* Git
   const {from, own} = yield* start({root, since})
-  const ranges = yield* git.changedRanges({cwd: root, from}).pipe(Effect.orDie)
-  const added = yield* git.untracked({cwd: root}).pipe(Effect.orDie)
+  const {testEdits} = since
+  const [ranges, added, names] = yield* Effect.all(
+    [
+      git.changedRanges({cwd: root, from}),
+      git.untracked({cwd: root}),
+      testEdits === 'ignore'
+        ? Effect.succeed([])
+        : git.changedNames({cwd: root, from}),
+    ],
+    {concurrency: 'unbounded'}
+  ).pipe(Effect.orDie)
   const untracked = new Set(added)
-  const names = yield* git.changedNames({cwd: root, from}).pipe(Effect.orDie)
-  const lines = new Map(ranges.map(file => [file.path, file.ranges]))
+  const lines = new Map<string, readonly LineRange[] | undefined>(
+    ranges.map(file => [file.path, file.ranges])
+  )
+  for (const path of added) lines.set(path, undefined)
   const project = yield* Project
   const beside = new Set<string>()
-  for (const path of [
-    ...names.filter(name => own?.has(name) ?? true),
-    ...untracked,
-  ]) {
+  const paths = new Set([...lines.keys(), ...names])
+  for (const path of paths) {
+    if (!untracked.has(path) && own?.has(path) === false) continue
     const units = yield* project.unitsOfTest(path)
     if (units.length > 0) {
-      if (since.changedOnly === true) continue
+      if (testEdits === 'ignore') continue
       for (const unit of units) beside.add(unit)
-    } else if (lines.has(path) || untracked.has(path))
-      changes.add({path, lines: lines.get(path)})
+    } else if (lines.has(path)) changes.add({path, lines: lines.get(path)})
   }
   for (const path of beside) {
-    if (since.testOnlyUnits !== true || !changes.files.has(path))
+    if (testEdits === 'whole-unit' || !changes.files.has(path))
       changes.add({path})
   }
 })

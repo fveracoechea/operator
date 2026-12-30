@@ -1,4 +1,4 @@
-import type {Mutation, MutationStatus} from './schemas.ts'
+import type {Mutation} from './schemas.ts'
 
 import {Markdown} from '../../lib/markdown.ts'
 import {MutationTesting} from '../mutation-testing/main.ts'
@@ -71,33 +71,19 @@ function foldOf(mutation: Mutation) {
  * counts as a survivor.
  */
 export function mutationRow(mutation: Mutation) {
-  const {incomplete, shards} = mutation
+  const {advisory, incomplete, selection, shards} = mutation
+  const qualifiers = [
+    selection,
+    advisory === true ? 'advisory' : undefined,
+  ].filter(Boolean)
+  const mode = qualifiers.length === 0 ? '' : ` (${qualifiers.join(', ')})`
   return [
     '',
-    `${ICON.mutation} Mutation testing: ${found(mutation)}${mutation.advisory === true ? ' (advisory)' : ''}.`,
+    `${ICON.mutation} Mutation testing: ${found(mutation)}${mode}.`,
     ...incomplete.map(
       ({shard, reason}) =>
         `${ICON.warning} Mutation testing${shard === undefined ? '' : ` shard ${shard} of ${shards}`} did not complete: ${Markdown.plain(reason)}.`
     ),
     ...foldOf(mutation),
   ]
-}
-
-/**
- * A Round passes mutation testing only with no survivor and every shard
- * complete, so a later Round can mutate again since the last one that passed.
- */
-function mutationStatus(mutation: Mutation): MutationStatus {
-  if (mutation.incomplete.length > 0) return 'failed'
-  return mutation.survivors.length > 0 ? 'survivors' : 'passed'
-}
-
-export function mutationFacts(mutation: Mutation | undefined) {
-  if (mutation === undefined)
-    return {survivors: 0, mutationIncomplete: false, marker: {}}
-  return {
-    survivors: mutation.advisory === true ? 0 : mutation.survivors.length,
-    mutationIncomplete: mutation.incomplete.length > 0,
-    marker: {mutation: mutationStatus(mutation)},
-  }
 }

@@ -12,6 +12,7 @@ import {
   MEMBERS,
   onFeature,
   project,
+  shell,
   STRYKER,
   VERIFIED,
   WEAK_TEST,
@@ -193,6 +194,30 @@ describe('operator mutate, timings', () => {
 })
 
 describe('operator mutate, through the bin', () => {
+  test('renaming a beside test to an unrelated path lists its former unit', async () =>
+    EffectTest.runLive({
+      effect: Effect.gen(function* () {
+        const root = yield* consumer({'src/adult.test.ts': WEAK_TEST})
+        yield* onFeature(root)
+        yield* shell({
+          root,
+          script: ['git mv src/adult.test.ts src/adult.spec.ts'],
+        })
+        const result = yield* Subprocess.run({
+          cwd: root,
+          cmd: [
+            process.execPath,
+            `${PackageRoot.path}/src/cli.ts`,
+            'mutate',
+            '--since',
+            'main',
+          ],
+        })
+        expect(result.stdout).toContain('src/adult.ts: untested:')
+        expect(result.exitCode).toBe(2)
+      }),
+    }))
+
   test.each([
     [100, 2],
     [0, 0],
@@ -237,6 +262,7 @@ describe('operator mutate, through the bin', () => {
           const root = yield* consumer({
             'src/adult.ts': MEMBERS,
             'src/adult.test.ts': adultTest(VERIFIED),
+            'stryker.config.json': '{"timeoutMS":60000,"incremental":true}',
           })
           const check = Subprocess.run({
             cmd: [
@@ -248,6 +274,7 @@ describe('operator mutate, through the bin', () => {
             cwd: root,
           })
           const weak = yield* check
+          expect(weak.stdout).toContain('selection: focused')
           expect(weak.stdout).toContain('`age >= 18` to `age > 18`')
           expect(weak.stdout).toContain('`false` to `true`')
           expect(weak.stdout).not.toContain('member-list')
@@ -263,6 +290,16 @@ describe('operator mutate, through the bin', () => {
           const strong = yield* check
           expect(strong.stdout).toContain('no survivors in 1 unit')
           expect(strong.exitCode).toBe(0)
+          yield* Files.writeText({
+            path: `${root}/package.json`,
+            text: '{"scripts":{"test":"bun test"},"operator":{"mutate":{"selection":"broad"}}}',
+          })
+          const broad = yield* check
+          expect(broad.stdout).toContain(
+            "`['Zoe', 'Ann'].sort()` to `['Zoe', 'Ann']`"
+          )
+          expect(broad.stdout).toContain('selection: broad')
+          expect(broad.exitCode).toBe(2)
         }),
       }),
     STRYKER

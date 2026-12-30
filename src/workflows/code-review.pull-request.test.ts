@@ -319,6 +319,7 @@ function mutationAt(roots: Mutated[]) {
           detected: 0,
           timings: {},
           breakAt: 100,
+          selection: 'focused',
         }
       }),
     readTimings: () => Effect.succeed({}),

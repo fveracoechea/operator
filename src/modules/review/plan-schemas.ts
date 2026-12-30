@@ -2,6 +2,7 @@ import {Schema} from 'effect'
 
 import {FileRanges, Sha} from '../git/main.ts'
 import {Checks} from '../github/main.ts'
+import {Selection} from '../mutation-testing/main.ts'
 import {
   OptInReviewer,
   ReviewerId,
@@ -44,6 +45,7 @@ export const Settings = Schema.Struct({
   'project-context': Schema.optionalKey(Schema.String),
   'accessibility-project-context': Schema.optionalKey(Schema.String),
   'mutation-testing': Schema.optionalKey(Schema.Boolean),
+  'mutation-selection': Schema.optionalKey(Selection),
   'mutation-enforcement': Schema.optionalKey(
     Schema.Literals(['strict', 'advisory'])
   ),

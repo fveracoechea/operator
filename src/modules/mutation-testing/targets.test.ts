@@ -53,7 +53,7 @@ describe('Targets.find, since a ref on a base branch', () => {
           root,
           cwd: root,
           files: [],
-          since: {ref: round, base: 'main'},
+          since: {ref: round, base: 'main', testEdits: 'whole-unit'},
           ignore: [],
         })
         expect(targets).toEqual([

@@ -69,7 +69,10 @@ function listed(mutated: Mutated) {
   return mutated.untested.length + mutated.notTested.length
 }
 
-/** Whether a run exits 0: nothing listed, and a score at the break or above. */
+/**
+ * Whether a run exits 0: all units complete, nothing listed, and a score at the
+ * break or above.
+ */
 function passes(mutated: Mutated) {
   return (
     mutated.failures.length === 0 &&
@@ -80,14 +83,15 @@ function passes(mutated: Mutated) {
 
 /** What `operator mutate` prints on stdout, each line ending in a newline. */
 function report(mutated: Mutated) {
-  if (mutated.dealt === 0) return 'mutate: nothing to mutate.\n'
+  const selection = `selection: ${mutated.selection}`
+  if (mutated.dealt === 0) return `mutate: nothing to mutate (${selection}).\n`
   const ran = mutated.dealt - mutated.failures.length
   const units = plural({count: ran, noun: 'unit'})
   const {survivors} = mutated
   if (listed(mutated) === 0 && survivors.length === 0) {
     if (ran === 0) return ''
     const scored = plural({count: mutated.detected, noun: 'mutant'})
-    return `mutate: no survivors in ${units} (${scored}).\n`
+    return `mutate: no survivors in ${units} (${scored}; ${selection}).\n`
   }
   const lines = [
     ...mutated.untested.map(unit => untestedLine(unit)),
@@ -95,7 +99,7 @@ function report(mutated: Mutated) {
     ...survivors.map(survivor => survivorLine(survivor)),
   ]
   const score = scoreOf(mutated).toFixed(1)
-  const summary = `mutate: ${plural({count: survivors.length, noun: 'survivor'})} in ${units}, score ${score} (break ${mutated.breakAt}).`
+  const summary = `mutate: ${plural({count: survivors.length, noun: 'survivor'})} in ${units}, score ${score} (break ${mutated.breakAt}; ${selection}).`
   return `${[...lines, '', summary, POINTER].join('\n')}\n`
 }
 

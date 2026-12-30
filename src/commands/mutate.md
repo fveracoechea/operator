@@ -15,7 +15,7 @@ operator mutate [files...] [--since <ref> [--base <ref>] [--changed-only]] [--pr
 - `--base <ref>`, with `--since`, names the branch's base branch. Only the files the branch changes since its merge base with `<ref>` count, and the lines a merge of `<ref>` brought in after `--since` are left out, as the review bots read them. The agent review round runs with it, so merging the base branch into a reviewed pull request adds nothing to the next round.
 - Files and `--since` add up, and a unit named whole is mutated whole.
 - With no file and no `--since`, the Command exits 1. It never mutates the whole project.
-- `--shard <i>/<n>` mutates only shard `i` of `n`. Each unit goes, heaviest first by the lines it mutates, to the shard with the fewest lines so far, so every shard computes the same split. Run time also grows with the unit's beside tests, which the split cannot see. A shard with no unit prints `mutate: nothing to mutate.` and exits 0.
+- `--shard <i>/<n>` mutates only shard `i` of `n`. Each unit goes, heaviest first by the lines it mutates, to the shard with the fewest lines so far, so every shard computes the same split. Run time also grows with the unit's beside tests, which the split cannot see. A shard with no unit reports nothing to mutate and exits 0.
 - `--timings <file>`, with `--shard`, splits the units by the run time each took before, from a file that `--write-timings` wrote. A unit the file does not name weighs its lines at the named units' time per line. With no such file, the split is by lines. The code-review Workflow's mutation Step deals its shards the same way, from its cached timings.
 - `--write-timings <file>` writes `{"version": 1, "units": {"<unit>": <milliseconds>}}`, with the run time of each unit this run mutated.
 - `--time-limit <minutes>` stops the units still running at the limit, and starts no unit after it. Each unit that did not finish is an error on stderr, and the run exits 4. The survivors of the units that finished still print.
@@ -23,8 +23,9 @@ operator mutate [files...] [--since <ref> [--base <ref>] [--changed-only]] [--pr
 
 ## Choose the mutations
 
-`operator mutate` and each code-review shard read `operator.mutate.selection` from the project's `package.json`.
-The default is `"focused"`, including after an upgrade. Set `"selection": "broad"` to keep the previous Stryker selection.
+`operator mutate` reads `operator.mutate.selection` from the project's `package.json`.
+The default is `"focused"`, including after an upgrade. Set `"selection": "broad"` to keep the previous Stryker selection and its effect on the exit status.
+[Code review](../../docs/agent-review.md#mutation-testing) reads `mutation-selection` from `.github/agent-review.json` at the base, with the same default and options.
 Selection controls which changes Stryker tries, independently of which findings block a run.
 
 - **Focused** checks conditions, equality and comparisons, logical operators, negation and boolean literals (`ConditionalExpression`, `EqualityOperator`, `LogicalOperator`, `BooleanLiteral`). It also checks arithmetic, assignments, unary operations, updates and block removal (`ArithmeticOperator`, `AssignmentOperator`, `UnaryOperator`, `UpdateOperator`, `BlockStatement`).
@@ -32,6 +33,7 @@ Selection controls which changes Stryker tries, independently of which findings 
 
 Both selections exclude Effect metadata: the first string argument of `Effect.fn` and the keys of `Context.Service` and `Context.Reference`.
 Operator matches those namespace forms by name, so broad selection can still mutate a renamed import.
+Both also keep the project's `mutator.excludedMutations` from its Stryker configuration.
 
 After editing only `src/adult.test.ts`, run `operator mutate src/adult.ts` (or name the test itself).
 If `age >= 18` survives as `age > 18`, assert that a verified 18-year-old qualifies and rerun the same command.

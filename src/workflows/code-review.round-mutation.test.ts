@@ -56,8 +56,13 @@ const SURVIVOR = {
   replacement: 'x + y',
 }
 
-/** Runs Round 1 on pull request 7 by a listed author, with mutation testing on. */
-async function roundWith(mutation: TestUnits, settings?: string) {
+interface RoundWithInput {
+  readonly mutation: TestUnits
+  readonly settings?: string
+}
+
+async function roundWith(input: RoundWithInput) {
+  const {mutation, settings} = input
   const calls: RunInput<ReportSchema>[] = []
   const writes: TestWrite[] = []
   const seed: Seed = {}
@@ -88,13 +93,13 @@ describe('mutation testing in a Round', () => {
   ] as const)(
     'advisory survivors remain in the Round; interrupted: %s',
     async (interrupted, event, marker) => {
-      const review = await roundWith(
-        {
+      const review = await roundWith({
+        mutation: {
           'a.ts': {survivors: [SURVIVOR]},
           ...(interrupted ? {'b.ts': {fails: 'b.ts ran out of time'}} : {}),
         },
-        '{"mutation-enforcement":"advisory"}'
-      )
+        settings: '{"mutation-enforcement":"advisory"}',
+      })
       expect(review?.event).toBe(event)
       expect(review?.body).toContain('a.ts:2: survived:')
       expect(review?.body).toContain(`"mutation":"${marker}"`)
@@ -105,90 +110,106 @@ describe('mutation testing in a Round', () => {
 
   test('a survivor requests changes with no Reviewer blocker, and the marker says survivors', async () => {
     const review = await roundWith({
-      'a.ts': {
-        survivors: [
-          {
-            line: 2,
-            mutator: 'ArithmeticOperator',
-            original: 'x - y',
-            replacement: 'x + y',
-          },
-        ],
+      mutation: {
+        'a.ts': {
+          survivors: [
+            {
+              line: 2,
+              mutator: 'ArithmeticOperator',
+              original: 'x - y',
+              replacement: 'x + y',
+            },
+          ],
+        },
       },
     })
     expect(review?.event).toBe('REQUEST_CHANGES')
     expect(review?.body).toContain(
       '0 blockers to fix, and 1 mutation survivor to kill.'
     )
-    expect(review?.body).toContain('🧬 Mutation testing: 1 survivor.')
+    expect(review?.body).toContain('🧬 Mutation testing: 1 survivor (focused).')
     expect(review?.body).toContain('"mutation":"survivors"')
   })
 
   test('a unit that did not finish holds the approval, and the marker says failed', async () => {
-    const review = await roundWith({'a.ts': {fails: 'Stryker exited 1'}})
+    const review = await roundWith({
+      mutation: {'a.ts': {fails: 'Stryker exited 1'}},
+    })
     expect(review?.event).toBe('COMMENT')
     expect(review?.body).toContain('because mutation testing did not complete.')
     expect(review?.body).toContain('"mutation":"failed"')
   })
 
   test('with no survivor the Round approves, and the marker says passed', async () => {
-    const review = await roundWith({'a.ts': {survivors: [], killed: 3}})
+    const review = await roundWith({
+      mutation: {'a.ts': {survivors: [], killed: 3}},
+    })
     expect(review?.event).toBe('APPROVE')
-    expect(review?.body).toContain('🧬 Mutation testing: 0 survivors.')
+    expect(review?.body).toContain(
+      '🧬 Mutation testing: 0 survivors (focused).'
+    )
     expect(review?.body).toContain('"mutation":"passed"')
   })
 
-  test('a later Round mutates only since the last Round where mutation testing passed, so it repeats no survivor from before it', async () => {
-    const calls: RunInput<ReportSchema>[] = []
-    const writes: TestWrite[] = []
-    const seed: Seed = {}
-    const refs: (string | undefined)[] = []
-    const first = {current: ''}
-    function project(since: string | undefined): TestUnits {
-      refs.push(since)
-      return since === first.current
-        ? {'b.ts': {survivors: [], killed: 1}}
-        : {'a.ts': {survivors: [SURVIVOR]}, 'b.ts': {survivors: []}}
+  test.each([
+    ['broad', 'APPROVE'],
+    ['focused', 'REQUEST_CHANGES'],
+    [undefined, 'REQUEST_CHANGES'],
+  ] as const)(
+    'after a %s pass, broad review only reuses a known broad baseline',
+    async (previous, event) => {
+      const calls: RunInput<ReportSchema>[] = []
+      const writes: TestWrite[] = []
+      const seed: Seed = {}
+      const first = {current: ''}
+      function project(since: string | undefined): TestUnits {
+        return since === first.current
+          ? {'b.ts': {survivors: [], killed: 1}}
+          : {'a.ts': {survivors: [SURVIVOR]}, 'b.ts': {survivors: []}}
+      }
+      await EffectTest.runLive({
+        layer: roundLayer({
+          calls,
+          writes,
+          seed,
+          author: LISTED,
+          mutation: project,
+        }),
+        effect: Effect.gen(function* () {
+          const cwd = yield* twoCommits('{"mutation-selection":"broad"}')
+          seed.head = yield* headOf(cwd)
+          first.current = yield* GitTest.shell({
+            cwd,
+            script: 'git rev-parse first',
+          })
+          const marker: RoundMarker = {
+            round: 1,
+            commit: Sha.make(first.current),
+            reviewers: ALL_PASSED,
+            openBlockers: 0,
+            mutation: 'passed',
+            ...(previous === undefined ? {} : {mutationSelection: previous}),
+            run: 7001,
+          }
+          const earlier = yield* botRound({id: 1, state: 'APPROVED', marker})
+          seed.current = conversationOf({reviews: [earlier]})
+          yield* runSelected({
+            definition: CodeReview,
+            input: {
+              target: {_tag: 'PullRequest', number: 7},
+              round: roundOf(7002),
+              ci: {'mutation-testing': true},
+            },
+            cwd,
+          })
+        }),
+      })
+      const [review] = reviewsIn(writes)
+      expect(review?.event).toBe(event)
+      if (event === 'APPROVE')
+        expect(review?.body).not.toContain('a.ts:2: survived:')
+      else expect(review?.body).toContain('a.ts:2: survived:')
+      expect(review?.body).toContain('"mutationSelection":"broad"')
     }
-    await EffectTest.runLive({
-      layer: roundLayer({
-        calls,
-        writes,
-        seed,
-        author: LISTED,
-        mutation: project,
-      }),
-      effect: Effect.gen(function* () {
-        const cwd = yield* twoCommits()
-        seed.head = yield* headOf(cwd)
-        first.current = yield* GitTest.shell({
-          cwd,
-          script: 'git rev-parse first',
-        })
-        const marker: RoundMarker = {
-          round: 1,
-          commit: Sha.make(first.current),
-          reviewers: ALL_PASSED,
-          openBlockers: 0,
-          mutation: 'passed',
-          run: 7001,
-        }
-        const earlier = yield* botRound({id: 1, state: 'APPROVED', marker})
-        seed.current = conversationOf({reviews: [earlier]})
-        yield* runSelected({
-          definition: CodeReview,
-          input: {
-            target: {_tag: 'PullRequest', number: 7},
-            round: roundOf(7002),
-            ci: {'mutation-testing': true},
-          },
-          cwd,
-        })
-      }),
-    })
-    expect(refs).toEqual([first.current])
-    const [review] = reviewsIn(writes)
-    expect(review?.event).toBe('APPROVE')
-    expect(review?.body).toContain('"mutation":"passed"')
-  })
+  )
 })

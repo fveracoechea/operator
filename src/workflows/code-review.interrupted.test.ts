@@ -42,6 +42,7 @@ for (const how of ['new run', '--continue'] as const)
             detected: 0,
             timings: {},
             breakAt: 100,
+            selection: 'focused',
           }
         }),
       readTimings: () => Effect.succeed({}),

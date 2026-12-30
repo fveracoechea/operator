@@ -10,6 +10,7 @@ import type {
 } from './schemas.ts'
 
 import {Markdown} from '../../lib/markdown.ts'
+import {mutationFacts} from './mutation-policy.ts'
 import {mutationRow} from './mutation-row.ts'
 import {isOptIn, rankOf} from './roster.ts'
 
@@ -25,10 +26,9 @@ export interface CountInput {
 }
 
 interface EventInput {
-  readonly advisory?: boolean
   readonly blockers: number
   readonly incomplete: number
-  readonly survivors: number
+  readonly blockingSurvivors: number
   readonly incompleteShards: number
 }
 
@@ -175,14 +175,13 @@ export function commentOf(finding: VerifiedFinding): ReviewComment {
 }
 
 /**
- * `REQUEST_CHANGES` with a blocker or a mutation survivor, `COMMENT` when a
- * Reviewer or a mutation testing shard did not complete, since either may hide
- * one, and `APPROVE` otherwise.
+ * `REQUEST_CHANGES` with a blocker or a strict mutation survivor, `COMMENT`
+ * when a Reviewer or a mutation testing shard did not complete, since either
+ * may hide one, and `APPROVE` otherwise.
  */
 export function eventOf(input: EventInput): ReviewEvent {
-  const {blockers, incomplete, survivors, incompleteShards} = input
-  if (blockers > 0 || (input.advisory !== true && survivors > 0))
-    return 'REQUEST_CHANGES'
+  const {blockers, incomplete, blockingSurvivors, incompleteShards} = input
+  if (blockers > 0 || blockingSurvivors > 0) return 'REQUEST_CHANGES'
   return incomplete > 0 || incompleteShards > 0 ? 'COMMENT' : 'APPROVE'
 }
 
@@ -233,12 +232,11 @@ export function droppedLines(verified: readonly Verified[]) {
 }
 
 export interface BodyInput {
-  readonly advisory?: boolean
   readonly event: ReviewEvent
   readonly comments: readonly ReviewComment[]
   readonly completed: number
   readonly planned: number
-  readonly survivors: number
+  readonly blockingSurvivors: number
   readonly notes: string
 }
 
@@ -247,13 +245,13 @@ export interface BodyInput {
  * the notes no comment carries.
  */
 export function bodyOf(input: BodyInput) {
-  const {event, comments, completed, planned, survivors, notes} = input
+  const {event, comments, completed, planned, blockingSurvivors, notes} = input
   const blockers = comments.filter(({tier}) => tier === 'blocker')
   const nice = comments.filter(({tier}) => tier === 'nice-to-have')
   return [
     `## ${ICON[event]}`,
     '',
-    `${count({n: blockers.length, one: 'blocker'})} and ${count({n: nice.length, one: 'nice to have'})} from ${completed} of ${planned} Reviewers${input.advisory === true ? '' : survivorsOf(survivors)}.`,
+    `${count({n: blockers.length, one: 'blocker'})} and ${count({n: nice.length, one: 'nice to have'})} from ${completed} of ${planned} Reviewers${survivorsOf(blockingSurvivors)}.`,
     ...titled({title: 'Blockers', lines: listed(blockers)}),
     ...titled({title: 'Nice to haves', lines: listed(nice)}),
     ...(notes === '' ? [] : [notes]),
@@ -272,17 +270,16 @@ export function concludeReview(input: ConcludeInput): ReviewDraft {
     .flatMap(({findings}) => findings)
     .toSorted(byRank)
     .map(finding => commentOf(finding))
-  const survivors = mutation?.survivors.length ?? 0
-  const policy = mutation?.advisory === true ? {advisory: true} : {}
-  const incompleteShards = mutation?.incomplete.length ?? 0
+  const {survivors, advisory, blockingSurvivors, incompleteShards} =
+    mutationFacts(mutation)
+  const policy = advisory ? {advisory: true} : {}
   const optInIncomplete = incomplete.filter(({reviewer}) =>
     isOptIn(reviewer)
   ).length
   const event = eventOf({
-    ...policy,
     blockers: comments.filter(({tier}) => tier === 'blocker').length,
     incomplete: incomplete.length - optInIncomplete,
-    survivors,
+    blockingSurvivors,
     incompleteShards,
   })
   const completed = verified.length
@@ -309,12 +306,11 @@ export function concludeReview(input: ConcludeInput): ReviewDraft {
     incompleteShards,
     notes,
     body: bodyOf({
-      ...policy,
       event,
       comments,
       completed,
       planned,
-      survivors,
+      blockingSurvivors,
       notes,
     }),
     comments,

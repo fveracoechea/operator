@@ -8,7 +8,7 @@ When a project turns mutation testing on, the code-review Workflow checks change
 To check that a new test kills a survivor, run `operator mutate` on the unit, or on its test file, which stands for its unit.
 `operator mutate --help` lists the flags, and names the doc that lists the exit codes.
 
-The default focused selection checks decisions such as equality at a limit. When a payment status, error tag or promised sort order is part of the contract, use `operator.mutate.selection: "broad"` in the project's configuration or introduce the specific break by hand. A clean focused run says nothing about changes it never tried.
+The default focused selection checks decisions such as equality at a limit. When a payment status, error tag or promised sort order is part of the contract, set `operator.mutate.selection` to `"broad"` in `package.json` for `operator mutate`, set `"mutation-selection": "broad"` in the base branch's `.github/agent-review.json` for code review, or introduce the specific break by hand. A clean focused run says nothing about changes it never tried.
 
 ## Check a survivor against the requirement
 

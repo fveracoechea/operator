@@ -21,7 +21,7 @@ import {MutationTesting} from './main.ts'
 
 const {layer} = MutationTesting
 
-const NOTHING = 'mutate: nothing to mutate.\n'
+const NOTHING = 'mutate: nothing to mutate (selection: focused).\n'
 
 const CHILD = `${ADULT}\nexport function isChild(age: number) {\n  return age < 13\n}\n`
 
@@ -125,7 +125,7 @@ const changedOnly = Effect.fn('MutationTestingRoundTest.changedOnly')(
   function* (input: RoundInput) {
     return yield* mutate({
       root: input.root,
-      since: {ref: input.round, base: 'main', changedOnly: true},
+      since: {ref: input.round, base: 'main', testEdits: 'ignore'},
     })
   }
 )
@@ -139,7 +139,10 @@ describe('MutationTesting.run since a ref, for an agent and for the review round
         effect: Effect.gen(function* () {
           const root = yield* weakTestOnMain()
           yield* editTest(root)
-          const {stdout} = yield* mutate({root, since: {ref: 'main'}})
+          const {stdout} = yield* mutate({
+            root,
+            since: {ref: 'main', testEdits: 'whole-unit'},
+          })
           expect(survivors(stdout)).toEqual([
             'src/adult.ts:2: survived: ConditionalExpression: `age >= 18` to `true`',
           ])
@@ -156,7 +159,7 @@ describe('MutationTesting.run since a ref, for an agent and for the review round
         yield* editTest(root)
         const {stdout} = yield* mutate({
           root,
-          since: {ref: 'main', changedOnly: true},
+          since: {ref: 'main', testEdits: 'ignore'},
         })
         expect(stdout).toBe(NOTHING)
       }),
@@ -173,7 +176,7 @@ describe('MutationTesting.run since a ref, for an agent and for the review round
           yield* write({root, files: {'src/adult.ts': CHILD}})
           const {stdout} = yield* mutate({
             root,
-            since: {ref: 'main', changedOnly: true},
+            since: {ref: 'main', testEdits: 'ignore'},
           })
           const lines = survivorLines(stdout)
           expect(lines).toContain('6')

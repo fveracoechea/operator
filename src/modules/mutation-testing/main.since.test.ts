@@ -51,7 +51,10 @@ describe('MutationTesting.run, the lines changed since a ref', () => {
             root,
             script: ['git status --porcelain'],
           })
-          const {stdout} = yield* mutate({root, since: {ref: 'main'}})
+          const {stdout} = yield* mutate({
+            root,
+            since: {ref: 'main', testEdits: 'whole-unit'},
+          })
           expect(stdout).toContain('src/extra.ts: untested: ')
           const lines = survivorLines(stdout)
           expect(lines).toContain('6')
@@ -87,7 +90,10 @@ describe('MutationTesting.run, the lines changed since a ref', () => {
               teen: 12,
             }),
           })
-          const {stdout} = yield* mutate({root, since: {ref: 'main'}})
+          const {stdout} = yield* mutate({
+            root,
+            since: {ref: 'main', testEdits: 'whole-unit'},
+          })
           const lines = survivorLines(stdout)
           expect(lines).toContain('7')
           expect(lines).toContain('12')
@@ -121,9 +127,12 @@ describe('MutationTesting.run, the lines changed since a ref', () => {
             }),
           {discard: true, concurrency: 'unbounded'}
         )
-        const {mutated, stdout} = yield* mutate({root, since: {ref: 'main'}})
+        const {mutated, stdout} = yield* mutate({
+          root,
+          since: {ref: 'main', testEdits: 'whole-unit'},
+        })
         expect(MutationTesting.passes(mutated)).toBe(true)
-        expect(stdout).toBe('mutate: nothing to mutate.\n')
+        expect(stdout).toBe('mutate: nothing to mutate (selection: focused).\n')
       }),
     }))
 
@@ -133,7 +142,9 @@ describe('MutationTesting.run, the lines changed since a ref', () => {
       effect: Effect.gen(function* () {
         const root = yield* consumer({})
         yield* onFeature(root)
-        const error = yield* Effect.flip(mutate({root, since: {ref: 'nope'}}))
+        const error = yield* Effect.flip(
+          mutate({root, since: {ref: 'nope', testEdits: 'whole-unit'}})
+        )
         expect(error._tag).toBe('MutationTesting.NoMergeBase')
         expect(error.message).toStartWith("no merge base with 'nope': ")
       }),
