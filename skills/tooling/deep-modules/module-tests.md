@@ -15,28 +15,29 @@ Its own test uses a `createServerFn` stand-in that runs the validator and then t
 
 ## Run the module for real and substitute only at collaborator boundaries
 
-Keep a collaborator real when it is cheap, deterministic and part of the behavior being checked. Substitute at its public contract when it crosses a boundary you need to control, such as network I/O or a failure you need to arrange.
+Use `testing`, topic `collaborators.md`, to choose between a real collaborator and a double. Keep cheap, deterministic collaborators real.
 
-When an operation accepts a function dependency, pass a fake directly.
+When an operation accepts a function dependency, pass the in-memory store's lookup directly.
 For the `InvoiceReminders.preview` example in [module-shape.md](module-shape.md):
 
 ```ts
+const invoices = new Map<string, Invoice>()
+
 expect(
   await InvoiceReminders.preview({
     invoiceId: 'absent',
     today: '2026-11-21',
-    readInvoice: async () => undefined,
+    readInvoice: async id => invoices.get(id),
   })
 ).toEqual({status: 'missing'})
 ```
 
-For imported collaborators, replace the public entry module at the same specifier production imports:
+When replacing a remote cache, expose a fresh in-memory implementation at the same public entry production imports:
 
 ```ts
-const cache = {get: mock(), set: mock()}
+const cache = new Map<string, string>()
 
 await mock.module('@/modules/cache/main.server', () => ({Cache: cache}))
-await mock.module('@/env.server', () => ({ServerEnv: env}))
 ```
 
 That is Bun's `mock.module`, and Vitest writes the same fake with `vi.mock`.
@@ -82,6 +83,6 @@ Otherwise assert on the scalar that decides the wait, such as `expect(screen.que
 This applies to a server-only app.
 A module test calls the operation on the interface object.
 A route test starts the server on a free port, or calls its `fetch` handler with a real `Request`, and asserts the status and the body.
-The route is a caller, so a route test fakes the module at its entry file and never reaches past it.
+When a route test needs a fake, substitute at the module entry. A system test exercises the assembled wiring.
 
 Use `testing`, topic `writing-tests.md`, to check that the finished test catches a deliberate break.

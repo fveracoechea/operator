@@ -2,13 +2,15 @@
 
 `operator mutate` changes one small piece of a unit at a time, and runs the tests beside the unit on each change.
 Each change is a mutant.
-A mutant that no test catches is a survivor: a break in the unit that the tests let through.
+A mutant that passes the tests is a survivor. Check whether the change violates a requirement before adding an assertion.
 
 When a project turns mutation testing on, the code-review Workflow runs it on the lines a change adds, and lists each survivor in the review's Mutation Testing Row.
 To check that a new test kills a survivor, run `operator mutate` on the unit, or on its test file, which stands for its unit.
 `operator mutate --help` lists the flags, and names the doc that lists the exit codes.
 
-## Kill each survivor with an input that tells the mutant apart
+The default focused selection checks decisions such as equality at a limit. When a payment status, error tag or promised sort order is part of the contract, use `operator.mutate.selection: "broad"` in the project's configuration or introduce the specific break by hand. A clean focused run says nothing about changes it never tried.
+
+## Kill behavior-changing survivors with a distinguishing input
 
 Each survivor is one line:
 
@@ -54,12 +56,10 @@ An equivalent mutant changes the code but not the behavior, so no test can kill 
 In `max`, the change from `a > b ? a : b` to `a >= b ? a : b` is one: when `a` equals `b`, both return the same value.
 
 To tell one from a real gap, look for one input for which the original and the replacement give different results to the caller.
-If you find one, the survivor is a gap: write the test.
-If no such input exists, the mutant is equivalent.
+If the difference violates a requirement, write the test. For incidental wording or styling, explain why the difference is allowed. If no input can distinguish the results, explain why the mutant is equivalent.
 
 ## Explain an equivalent mutant without weakening the tests or the threshold
 
-First look for a simpler form of the code that has no such mutant, such as `Math.max(a, b)` in place of the conditional.
-If the code should stay and the equivalent mutant blocks the review, use `// Stryker disable next-line <Mutator>: <reason>` immediately above the line, naming the reported mutator and explaining why the replacement preserves the behavior.
+Report the reasoning alongside the survivor for review. A missing beside test, an all-skipped suite and a failed run give no evidence of equivalence. Resolve those separately before interpreting the score. Leave suppression decisions to the project owner.
 
 Keep tests focused on behavior and leave the project's `operator.mutate.break` threshold in place.
