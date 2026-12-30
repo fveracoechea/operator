@@ -121,7 +121,7 @@
     "sync:skills": "bun run tooling/sync-skills.ts",
     "lint:skills": "bun run tooling/lint-skills.ts",
     "link:skills": "bun run tooling/link-skills.ts",
-    "test": "bun test --parallel=4 --timeout=30000 --pass-with-no-tests",
+    "test": "bun test --parallel=4 --timeout=30000",
     "changeset": "changeset",
     "check:changeset": "bun run tooling/check-changeset.ts",
     "check:discovery": "bun run tooling/check-discovery.ts",

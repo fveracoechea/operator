@@ -61,7 +61,8 @@ Use the [pull request review setup](https://github.com/fveracoechea/operator/blo
 Use the Bun version in [`.bun-version`](https://github.com/fveracoechea/operator/blob/main/.bun-version).
 
 ```sh
-bun install
+bun install --frozen-lockfile
+bun run ./src/bin.ts --help
 bun run verify
 bun run test
 ```
