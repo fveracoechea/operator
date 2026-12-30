@@ -153,6 +153,7 @@ export const make = Effect.gen(function* () {
     })
     const results = yield* Units.run({
       root,
+      selection: settings.selection,
       runner: yield* runnerOf(root),
       targets: dealt.filter(target => target.tests.length > 0),
       workers: Workers.count({

@@ -4,6 +4,12 @@ import {BunServices} from '@effect/platform-bun'
 import {describe, expect, test} from 'bun:test'
 import {Effect, Exit, Layer, Option, Schema} from 'effect'
 
+import {
+  adultTest,
+  MEMBERS,
+  STRYKER,
+  VERIFIED,
+} from '../fixtures/mutation-testing.ts'
 import {EffectTest} from '../lib/effect-test.ts'
 import {Files} from '../lib/files.ts'
 import {GitTest} from '../lib/git-test.ts'
@@ -141,6 +147,39 @@ function unitsOf(body: string) {
 }
 
 describe('CodeReview, mutation testing', () => {
+  test(
+    'review reports the missing decisions by default and the unchecked alphabetical order with broad selection',
+    async () =>
+      EffectTest.runLive({
+        layer: layerOf(MutationTesting.layer),
+        effect: Effect.gen(function* () {
+          const change = [
+            write('src/adult.ts', MEMBERS),
+            write('src/adult.test.ts', adultTest(VERIFIED)),
+          ]
+          const focused = yield* clone(MUTATED, change)
+          const draft = yield* draftOf((yield* local(focused)).result)
+          const row = rowOf(draft.body)
+          expect(row).toContain('`age >= 18` to `age > 18`')
+          expect(row).toContain('`false` to `true`')
+          expect(row).not.toContain('member-list')
+          expect(row).not.toContain('Zoe')
+          const broad = yield* clone(MUTATED, [
+            ...change,
+            write(
+              'package.json',
+              '{"scripts":{"test":"bun test"},"operator":{"mutate":{"selection":"broad"}}}\n'
+            ),
+          ])
+          const wider = yield* draftOf((yield* local(broad)).result)
+          expect(rowOf(wider.body)).toContain(
+            "`['Zoe', 'Ann'].sort()` to `['Zoe', 'Ann']`"
+          )
+        }),
+      }),
+    STRYKER
+  )
+
   test('a project that does not turn it on gets no row and no mutate run', async () =>
     EffectTest.runLive({
       layer: layerOf(MutationTesting.layerTest({'src/adult.ts': WEAK})),

@@ -20,7 +20,22 @@ operator mutate [files...] [--since <ref> [--base <ref>] [--changed-only]] [--pr
 - `--write-timings <file>` writes `{"version": 1, "units": {"<unit>": <milliseconds>}}`, with the run time of each unit this run mutated.
 - `--time-limit <minutes>` stops the units still running at the limit, and starts no unit after it. Each unit that did not finish is an error on stderr, and the run exits 4. The survivors of the units that finished still print.
 - It never mutates a test, a `*.generated.*` file, a file in a `generated` folder, a file that `ignore` names, or a file that is not JavaScript or TypeScript. `--since` skips such a file, and a named one is a usage error that says why.
-- It never mutates an Effect name, which only tracing and the service registry read: the first string argument of `Effect.fn`, and the key of `Context.Service` and `Context.Reference`. It still mutates an error tag, which `catchTag` and `Match` read. It matches these namespace forms by name, so a renamed import is still mutated, and no setting turns it off.
+
+## Choose the mutations
+
+`operator mutate` and each code-review shard read `operator.mutate.selection` from the project's `package.json`.
+The default is `"focused"`, including after an upgrade. Set `"selection": "broad"` to keep the previous Stryker selection.
+Selection controls which changes Stryker tries, independently of which findings block a run.
+
+- **Focused** checks conditions, equality and comparisons, logical operators, negation and boolean literals (`ConditionalExpression`, `EqualityOperator`, `LogicalOperator`, `BooleanLiteral`). It also checks arithmetic, assignments, unary operations, updates and block removal (`ArithmeticOperator`, `AssignmentOperator`, `UnaryOperator`, `UpdateOperator`, `BlockStatement`).
+- **Broad** also checks strings including class names, arrays, methods such as `sort()` and `reverse()`, objects, regular expressions, arrow functions, calls and optional chaining. Choose it when callers rely on an exact payment status, error tag or sort order. For example, supply `['Zoe', 'Ann']` and assert `['Ann', 'Zoe']` so removing `sort()` fails even though both names are still present.
+
+Both selections exclude Effect metadata: the first string argument of `Effect.fn` and the keys of `Context.Service` and `Context.Reference`.
+Operator matches those namespace forms by name, so broad selection can still mutate a renamed import.
+
+After editing only `src/adult.test.ts`, run `operator mutate src/adult.ts` (or name the test itself).
+If `age >= 18` survives as `age > 18`, assert that a verified 18-year-old qualifies and rerun the same command.
+Use `operator mutate --since main --changed-only` to check changed source lines across a branch.
 
 ## How a unit is tested
 

@@ -79,6 +79,7 @@ const stringMutants = Effect.fn('EffectNamesTest.stringMutants')(function* () {
   })
   const result = yield* Stryker.run({
     root,
+    selection: 'broad',
     mutate: ['src/stock.ts'],
     command: 'bun test',
     workers: 2,

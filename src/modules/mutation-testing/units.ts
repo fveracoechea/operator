@@ -1,4 +1,4 @@
-import type {NotTested, StrykerMutant} from './schemas.ts'
+import type {NotTested, Selection, StrykerMutant} from './schemas.ts'
 import type {Target} from './targets.ts'
 
 import {Clock, Duration, Effect, Option} from 'effect'
@@ -9,6 +9,7 @@ import {Stryker} from './stryker.ts'
 
 /** The units to run, the project's test runner and the workers they share. */
 export interface UnitsInput {
+  readonly selection: Selection
   readonly root: string
   readonly runner: string
   readonly targets: readonly Target[]
@@ -37,6 +38,7 @@ interface Limit {
 }
 
 interface UnitInput {
+  readonly selection: Selection
   readonly root: string
   readonly runner: string
   readonly target: Target
@@ -146,6 +148,7 @@ const runUnit = Effect.fnUntraced(function* (input: UnitInput) {
     return stopped({limit, target})
   const result = yield* Stryker.run({
     root,
+    selection: input.selection,
     mutate: mutatePatterns({glob: glob.value, target}),
     command,
     workers,
@@ -188,7 +191,15 @@ export const Units = {
     const each = Math.max(1, Math.floor(workers / slots))
     return yield* Effect.forEach(
       targets,
-      target => runUnit({root, runner, target, workers: each, limit}),
+      target =>
+        runUnit({
+          root,
+          runner,
+          target,
+          workers: each,
+          limit,
+          selection: input.selection,
+        }),
       {concurrency: slots}
     )
   }),
