@@ -1,5 +1,49 @@
 # @fveracoechea/operator
 
+## 8.0.0
+
+### Major Changes
+
+- 4f1facf: Focus `operator mutate` and code-review Mutation Testing on decisions, arithmetic and block removal by default. An existing command can now exit 0 instead of 2 when only mutants outside the focused selection survived.
+
+  To retain the previous mutation selection, merge this into `package.json`:
+
+  ```json
+  {
+    "operator": {
+      "mutate": {
+        "selection": "broad"
+      }
+    }
+  }
+  ```
+
+  For code review, upgrade Operator first, then merge this into `.github/agent-review.json` on the base branch:
+
+  ```json
+  {
+    "mutation-selection": "broad"
+  }
+  ```
+
+  Keep any existing mutation and enforcement settings when merging these keys.
+
+### Minor Changes
+
+- 4f1facf: Rename `unit-testing` to `testing`. [Check for a local `testing` skill before syncing, refresh project and device installs and update explicit references](https://github.com/fveracoechea/operator/blob/main/LLMS.md#migrate-unit-testing-to-testing).
+
+  This is a minor change under [ADR-0009](https://github.com/fveracoechea/operator/blob/main/docs/adr/0009-one-version-for-operator.md): `testing` is the direct replacement and the migration covers both installations and explicit references.
+
+- 4f1facf: Set `mutation-enforcement` to `advisory` in `.github/agent-review.json` to report survivors without requesting changes. Mutation testing remains opt-in and strict by default. Incomplete runs still prevent approval.
+
+  Review now checks the unit beside a test-only edit. Both review and `operator mutate --since` detect removed assertions.
+
+### Patch Changes
+
+- 4f1facf: Have `@operator-init` verify focused local tests and a fast handoff suite using the project's existing runner. Include a short owner interview and project-specific README and LLMS guidance in the setup plan. Local setup leaves CI unchanged.
+- 4f1facf: Guide agents through choosing and running behavior-focused tests, reproducing defects, selecting collaborators and checking assertions. Align Code Style and Reviewer guidance with the `testing` skill.
+- 4f1facf: Add optional `@operator-init` guidance for running existing project test commands in CI, keeping critical journeys before merge, and verifying Bun test-file shards before adopting them.
+
 ## 7.1.0
 
 ### Minor Changes
