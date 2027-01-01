@@ -98,16 +98,20 @@ export const spawn = Effect.fn('Workflow.spawn')(function* <
     ],
     cwd,
   })
-  if (ran.exitCode !== 0)
+  const folder = `${operatorFolder(cwd)}/runs/${runId}`
+  const resultPath = `${folder}/result.json`
+  if (ran.exitCode !== 0) {
+    const hasResult = yield* Files.exists(resultPath)
     return yield* new SpawnFailed({
       workflow: definition.name,
       runId,
       exitCode: ran.exitCode,
       stderr: ran.stderr,
+      ...(hasResult ? {folder} : {}),
     })
-  const folder = `${operatorFolder(cwd)}/runs/${runId}`
+  }
   const result = yield* Files.readJson({
-    path: `${folder}/result.json`,
+    path: resultPath,
     schema: Schema.toCodecJson(definition.result),
   }).pipe(Effect.flatMap(Effect.fromOption), Effect.orDie)
   const entries = yield* Files.entries(folder)

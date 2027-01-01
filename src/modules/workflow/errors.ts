@@ -40,10 +40,14 @@ export class SpawnFailed extends Schema.TaggedError<SpawnFailed>()(
     runId: RunId,
     exitCode: Schema.Int,
     stderr: Schema.String,
+    folder: Schema.optionalKey(Schema.String),
   }
 ) {
   override get message() {
-    return `operator workflow ${this.workflow} exited with ${this.exitCode}: ${this.stderr.trim()}`
+    const failure = `operator workflow ${this.workflow} exited with ${this.exitCode}: ${this.stderr.trim()}`
+    return this.folder === undefined
+      ? failure
+      : `${failure}\nRun folder: ${this.folder}`
   }
 }
 
