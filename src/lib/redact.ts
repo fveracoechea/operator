@@ -21,11 +21,9 @@ const SENSITIVE_ASSIGNMENT = new RegExp(
 )
 const SENSITIVE_HINT = new RegExp(`${SENSITIVE_NAME}(?=[ \\t]*(?:=|$))`, 'iu')
 const SHELL_EXPORT = '(?:export[ \\t]+|declare[ \\t]+-x[ \\t]+)?'
-const ENV_LINE = new RegExp(
-  `^[ \\t]*${SHELL_EXPORT}[A-Za-z_]\\w*[ \\t]*=`,
-  'mu'
-)
-const ENV_NAME = new RegExp(`^[ \\t]*${SHELL_EXPORT}[A-Za-z_]\\w*[ \\t]*$`, 'u')
+const ENV_LINE_PREFIX = `^[ \\t]*${SHELL_EXPORT}[A-Za-z_][\\w.-]*[ \\t]*`
+const ENV_LINE = new RegExp(`${ENV_LINE_PREFIX}=`, 'mu')
+const ENV_NAME = new RegExp(`${ENV_LINE_PREFIX}$`, 'u')
 const ENV_PREFIX_LIMIT = 256
 const PEM_BEGIN = '-----BEGIN '
 const PEM_END = '-----END '

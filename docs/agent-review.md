@@ -308,7 +308,9 @@ If the artifact cannot be written, the run still reports the gate failure.
 
 Operator does not dump the environment.
 It masks labeled credential values such as `DATABASE_URL=...`, recognized credential formats, and known values from inherited credential variables, including individual lines of multiline values.
-A standalone environment assignment can start a dump with unlabeled continuations, so Operator omits the affected stream.
+Operator omits a stream containing a standalone environment assignment, including names with dots or hyphens, because later lines may continue its value without a label.
+A diagnostic line that starts with `actual=wrong` has the same shape and triggers the same omission.
+Prefixing the diagnostic with context (for example, `comparison failed: actual=wrong`) lets Operator keep bounded excerpts.
 It also omits a stream when truncation makes a private-key boundary uncertain.
 Redaction cannot identify every secret, especially custom, unlabeled, or deliberately disguised values printed by a project.
 Keep launchers and checks from printing environment dumps or secrets, and read diagnostics locally before sharing them.

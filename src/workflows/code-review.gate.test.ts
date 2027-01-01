@@ -211,9 +211,14 @@ describe('CodeReview, a gate command that fails', () => {
     })
   })
 
-  test.each(['short', 'long'] as const)(
-    'omits a %s environment dump with unlabeled continuation lines',
-    async length => {
+  test.each([
+    ['short', 'CONFIG_OVERRIDE'],
+    ['long', 'CONFIG_OVERRIDE'],
+    ['long', 'project.config'],
+    ['short', 'project-config'],
+  ] as const)(
+    'omits a %s environment dump of %s with unlabeled continuation lines',
+    async (length, name) => {
       await EffectTest.runLive({
         layer: layerWith({calls: [], posted: []}),
         effect: Effect.gen(function* () {
@@ -225,7 +230,7 @@ describe('CodeReview, a gate command that fails', () => {
           const cwd = yield* failingProject(
             [
               prefix,
-              `env -i CONFIG_OVERRIDE=${value} env`,
+              `env -i ${name}=${value} env`,
               "printf 'safe stderr diagnosis\\n' >&2",
               'exit 7',
             ].join('\n')
@@ -243,6 +248,22 @@ describe('CodeReview, a gate command that fails', () => {
       })
     }
   )
+
+  test('omits a long stream starting with an ambiguous standalone assignment', async () =>
+    EffectTest.runLive({
+      layer: layerWith({calls: [], posted: []}),
+      effect: Effect.gen(function* () {
+        const cwd = yield* failingProject(
+          "printf 'actual=wrong%80000sambiguous tail\\n' ''\nexit 7"
+        )
+        const run = yield* review(cwd)
+        const artifact = yield* Files.readText(`${run.folder}/gate-failure.log`)
+        const log = Option.getOrThrow(artifact)
+        expect(log).toContain('possible environment dump')
+        expect(log).not.toContain('actual=wrong')
+        expect(log).not.toContain('ambiguous tail')
+      }),
+    }))
 
   test('records a timed-out command as exit 124', async () => {
     const calls: RunInput<ReportSchema>[] = []
