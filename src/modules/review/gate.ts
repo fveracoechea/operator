@@ -1,12 +1,12 @@
 import type {Snapshot} from '../review-target/main.ts'
 import type {Settings} from './schemas.ts'
 
-import {Duration, Effect, Match, Option} from 'effect'
+import {Duration, Effect, Match} from 'effect'
 
-import {Subprocess} from '../../lib/subprocess.ts'
 import {DomainSpecificAgents} from '../domain-specific-agents/main.ts'
 import {GitHub} from '../github/main.ts'
 import {ChecksNotPassed, GateFailed} from './errors.ts'
+import {runGateCommand} from './gate-output.ts'
 import {Gate, StopReason} from './schemas.ts'
 import {GateTimeout} from './settings.ts'
 
@@ -34,16 +34,8 @@ interface ChecksInput {
   readonly snapshot: Snapshot
 }
 
-/** The last lines of a failed command's output that a run keeps. */
-const OUTPUT_LINES = 50
-
 /** The exit code of a command that ran out of time, as `timeout` gives it. */
 const TIMED_OUT = 124
-
-function tail(text: string) {
-  const lines = text.split('\n')
-  return lines.slice(-OUTPUT_LINES - 1).join('\n')
-}
 
 /**
  * Runs the project's `gate.commands` in order, and fails at the first that
@@ -57,23 +49,24 @@ const runCommands = Effect.fn('Review.gateCommands')(function* (
   if (commands.length === 0) return Gate.cases.NotConfigured.make({})
   const timeout = yield* GateTimeout
   for (const command of commands) {
-    const result = yield* Subprocess.run({
-      cmd: ['bash', '-c', command],
+    const process = {cmd: ['bash', '-c', command], cwd}
+    const result = yield* runGateCommand({command, process, timeout})
+    if (result === undefined) continue
+    const {exitCode, output, log, truncated} = result
+    const timedOut =
+      exitCode === undefined
+        ? `The command ran for more than ${Duration.format(timeout)}, so operator stopped it.`
+        : undefined
+    const prefix = timedOut === undefined ? '' : `${timedOut}\n`
+    return yield* new GateFailed({
+      command: result.command,
       cwd,
-    }).pipe(Effect.timeoutOption(timeout))
-    if (Option.isNone(result))
-      return yield* new GateFailed({
-        command,
-        exitCode: TIMED_OUT,
-        output: `The command ran for more than ${Duration.format(timeout)}, so operator stopped it.\n`,
-      })
-    const {exitCode, stdout, stderr} = result.value
-    if (exitCode !== 0)
-      return yield* new GateFailed({
-        command,
-        exitCode,
-        output: tail(`${stdout}${stderr}`),
-      })
+      exitCode: exitCode ?? TIMED_OUT,
+      output: prefix + output,
+      log: prefix + log,
+      ...(truncated ? {truncated} : {}),
+      ...(timedOut === undefined ? {} : {timedOut}),
+    })
   }
   return Gate.cases.Passed.make({commands})
 })
@@ -135,8 +128,15 @@ export const reviewedCode = Effect.fn('Review.reviewedCode')(function* (
 export function gateStop(error: ChecksNotPassed | GateFailed): StopReason {
   if (error._tag === 'Review.ChecksNotPassed')
     return StopReason.cases.ChecksNotPassed.make({checks: error.checks})
-  const {command, exitCode, output} = error
-  return StopReason.cases.GateFailed.make({command, exitCode, output})
+  const {command, exitCode, output, cwd, timedOut, truncated} = error
+  return StopReason.cases.GateFailed.make({
+    command,
+    exitCode,
+    output,
+    ...(cwd === undefined ? {} : {cwd}),
+    ...(timedOut === undefined ? {} : {timedOut}),
+    ...(truncated === undefined ? {} : {truncated}),
+  })
 }
 
 /** Why a gate stops the run before any Reviewer, or undefined when it passed. */

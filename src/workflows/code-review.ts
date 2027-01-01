@@ -1,7 +1,7 @@
 import type {Plan} from '../modules/review/main.ts'
 import type {WorkflowDefinition} from '../modules/workflow/main.ts'
 
-import {Effect, Match, Schema} from 'effect'
+import {Effect, Match, Option, Schema} from 'effect'
 
 import {FileRanges, Git, Sha} from '../modules/git/main.ts'
 import {
@@ -189,7 +189,31 @@ const next = Effect.fn('CodeReview.next')(function* (machine: NextInput) {
       }).pipe(
         Effect.catchTag(
           ['Review.ChecksNotPassed', 'Review.GateFailed'],
-          error => Effect.succeed(stopped(Review.gateStop(error)))
+          error =>
+            Effect.gen(function* () {
+              const reason = Review.gateStop(error)
+              if (
+                reason._tag !== 'GateFailed' ||
+                error._tag !== 'Review.GateFailed' ||
+                error.log === undefined
+              )
+                return stopped(reason)
+              const diagnostics = yield* workflow
+                .artifact({
+                  name: 'gate-failure.log',
+                  text: error.log,
+                  private: true,
+                })
+                .pipe(
+                  Effect.asSome,
+                  Effect.catchDefect(() => Effect.succeedNone)
+                )
+              return stopped(
+                Option.isSome(diagnostics)
+                  ? {...reason, diagnostics: diagnostics.value}
+                  : reason
+              )
+            })
         )
       ),
     Planning: ({snapshot, worktrees, settings}) =>

@@ -51,7 +51,15 @@ export class ChecksNotPassed extends Schema.TaggedError<ChecksNotPassed>()(
  */
 export class GateFailed extends Schema.TaggedError<GateFailed>()(
   'Review.GateFailed',
-  {command: Schema.String, exitCode: Schema.Int, output: Schema.String}
+  {
+    command: Schema.String,
+    exitCode: Schema.Int,
+    output: Schema.String,
+    cwd: Schema.optionalKey(Schema.String),
+    timedOut: Schema.optionalKey(Schema.String),
+    truncated: Schema.optionalKey(Schema.Boolean),
+    log: Schema.optionalKey(Schema.String),
+  }
 ) {}
 
 /** A decision on a draft that names a finding the draft does not keep. */

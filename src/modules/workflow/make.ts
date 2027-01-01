@@ -67,6 +67,7 @@ export interface StartInput<I extends Codec, O extends Codec, E, R> {
 export interface ArtifactInput {
   readonly name: string
   readonly text: string
+  readonly private?: boolean
 }
 
 export interface RunResult<A> {
@@ -352,7 +353,9 @@ export const make = Effect.gen(function* () {
     if (!ARTIFACT_NAME.test(name))
       return yield* Effect.die(new Error(`Not an artifact file name: ${name}`))
     const path = `${folder.value}/${name}`
-    yield* Files.writeText({path, text})
+    yield* input.private === true
+      ? Files.replacePrivate({path, text})
+      : Files.writeText({path, text})
     return path
   })
 

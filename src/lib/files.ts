@@ -233,6 +233,17 @@ export const Files = {
     )
     yield* Effect.promise(() => writeFile(path, text, {mode: 0o600}))
   }),
+  replacePrivate: Effect.fnUntraced(function* (input: WriteTextInput) {
+    const {path, text} = input
+    const temporary = `${path}.${Bun.randomUUIDv7()}.tmp`
+    yield* Effect.acquireUseRelease(
+      Effect.promise(() =>
+        writeFile(temporary, text, {mode: 0o600, flag: 'wx'})
+      ),
+      () => Effect.promise(() => rename(temporary, path)),
+      () => Effect.promise(() => rm(temporary, {force: true}))
+    )
+  }),
   copyNew,
   copy: Effect.fnUntraced(function* (input: CopyInput) {
     const {from, to} = input
