@@ -33,7 +33,7 @@ interface WithChildInput<A, E, R> extends RunInput {
 
 class SpawnFailed extends Schema.TaggedError<SpawnFailed>()(
   'Subprocess.SpawnFailed',
-  {}
+  {cause: Schema.Unknown}
 ) {}
 
 function environment(input: RunInput) {
@@ -89,7 +89,7 @@ const withChild = Effect.fnUntraced(function* <A, E, R>(
           detached,
         }),
       catch: error => {
-        if (isSpawnFailure(error)) return new SpawnFailed()
+        if (isSpawnFailure(error)) return new SpawnFailed({cause: error})
         throw error
       },
     }),
@@ -129,7 +129,11 @@ export const Subprocess = {
             child.exited,
           ])
         ),
-    }).pipe(Effect.orDie)
+    }).pipe(
+      Effect.catchTag('Subprocess.SpawnFailed', error =>
+        Effect.die(error.cause)
+      )
+    )
     return {exitCode, stdout, stderr} satisfies RunResult
   }),
 }
