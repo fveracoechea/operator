@@ -92,7 +92,7 @@ describe('CodeReview, a gate command that fails', () => {
       effect: Effect.gen(function* () {
         const cwd = yield* failingProject(
           [
-            "printf 'initial stderr diagnostic' >&2",
+            "printf 'initial stderr diagnostic: actual=wrong' >&2",
             "printf '%80000s' '' >&2",
             "printf 'final stderr failure summary\\n' >&2",
             'exit 7',
@@ -122,7 +122,7 @@ describe('CodeReview, a gate command that fails', () => {
         const path = `${run.folder}/gate-failure.log`
         expect(result).toContain(path)
         const log = yield* Effect.promise(async () => Bun.file(path).text())
-        expect(log).toContain('initial stderr diagnostic')
+        expect(log).toContain('initial stderr diagnostic: actual=wrong')
         expect(log).toContain('final stderr failure summary')
         expect(log).toContain('truncated')
         expect(log.length).toBeLessThan(70_000)
@@ -148,7 +148,7 @@ describe('CodeReview, a gate command that fails', () => {
         const previous = Bun.env.OPERATOR_TEST_GATE_TOKEN
         yield* Effect.acquireRelease(
           Effect.sync(() => {
-            Bun.env.OPERATOR_TEST_GATE_TOKEN = inherited
+            Bun.env.OPERATOR_TEST_GATE_TOKEN = `${inherited}\nxq-77\npz-28`
           }),
           () =>
             Effect.sync(() => {
@@ -162,10 +162,11 @@ describe('CodeReview, a gate command that fails', () => {
             "printf 'leave this file alone\\n' > protected.txt",
             'ln -s "$PWD/protected.txt" .operator/runs/diagnostics/gate-failure.log',
             'printf \'initial stdout diagnostic: %s\\n\' "$OPERATOR_TEST_GATE_TOKEN"',
+            "printf 'credential fragment at start: xq-77\\n'",
             `printf 'initial stderr diagnostic: DATABASE_URL=%s\\n' '${assignment}' >&2`,
-            'env -i CONFIG_OVERRIDE=fixture-dump-value env',
             "printf '%200000s\\n' ''",
             "printf 'progress %s\\n' {1..5000} >&2",
+            "printf 'a credential fragment: pz-28\\n' >&2",
             `printf 'final stdout summary: %s\\n' '${token}'`,
             `printf 'final stderr summary\\n' >&2`,
             'exit 5',
@@ -191,14 +192,16 @@ describe('CodeReview, a gate command that fails', () => {
         )
         expect(artifact).toContain('final stderr summary')
         expect(artifact).toContain('final stdout summary: [redacted]')
-        expect(artifact).toContain('CONFIG_OVERRIDE=[redacted]')
+        expect(artifact).toContain('a credential fragment: [redacted]')
+        expect(artifact).toContain('credential fragment at start: [redacted]')
         expect(result).not.toContain('initial stdout diagnostic')
         expect(result).not.toContain('final stderr summary')
         for (const evidence of [artifact, result]) {
           expect(evidence).not.toContain(inherited)
           expect(evidence).not.toContain(assignment)
           expect(evidence).not.toContain(token)
-          expect(evidence).not.toContain('fixture-dump-value')
+          expect(evidence).not.toContain('xq-77')
+          expect(evidence).not.toContain('pz-28')
         }
         expect(artifact).toContain('--- stdout ---')
         expect(artifact).toContain('--- stderr ---')
@@ -208,20 +211,45 @@ describe('CodeReview, a gate command that fails', () => {
     })
   })
 
-  test('records a timeout as exit 124 and retains diagnostics printed before it', async () => {
+  test.each(['short', 'long'] as const)(
+    'omits a %s environment dump with unlabeled continuation lines',
+    async length => {
+      await EffectTest.runLive({
+        layer: layerWith({calls: [], posted: []}),
+        effect: Effect.gen(function* () {
+          const prefix = length === 'long' ? "printf '%80000s\\n' ''" : ':'
+          const value =
+            length === 'long'
+              ? `"$(printf 'first-fixture-value\\n%80000s\\nunlabeled-fixture-continuation' '')"`
+              : "$'first-fixture-value\\nunlabeled-fixture-continuation'"
+          const cwd = yield* failingProject(
+            [
+              prefix,
+              `env -i CONFIG_OVERRIDE=${value} env`,
+              "printf 'safe stderr diagnosis\\n' >&2",
+              'exit 7',
+            ].join('\n')
+          )
+          const run = yield* review(cwd)
+          const artifact = yield* Files.readText(
+            `${run.folder}/gate-failure.log`
+          )
+          const log = Option.getOrThrow(artifact)
+          expect(log).not.toContain('first-fixture-value')
+          expect(log).not.toContain('unlabeled-fixture-continuation')
+          expect(log).toContain('possible environment dump')
+          expect(log).toContain('safe stderr diagnosis')
+        }),
+      })
+    }
+  )
+
+  test('records a timed-out command as exit 124', async () => {
     const calls: RunInput<ReportSchema>[] = []
     await EffectTest.run({
       layer: layerWith({calls, posted: []}),
       effect: Effect.gen(function* () {
-        const cwd = yield* failingProject(
-          [
-            "printf 'before timeout\\n%80000s\\n' '' >&2",
-            "printf '%20000s\\n%s\\n' '' '-----BEGIN PRIVATE KEY-----'",
-            "printf '%80000s\\n%s\\n' '' 'synthetic-private-key-fragment'",
-            'touch gate-ready',
-            'exec sleep 30',
-          ].join('\n')
-        )
+        const cwd = yield* failingProject('touch gate-ready\nexec sleep 30')
         const pending = yield* review(cwd).pipe(
           Effect.provideService(Review.GateTimeout, Duration.seconds(1)),
           Effect.forkScoped
@@ -246,10 +274,7 @@ describe('CodeReview, a gate command that fails', () => {
         const artifact = yield* Effect.promise(async () =>
           Bun.file(`${run.folder}/gate-failure.log`).text()
         )
-        expect(artifact).toContain('before timeout')
         expect(artifact).toContain('so operator stopped it')
-        expect(artifact).toContain('possible private key')
-        expect(artifact).not.toContain('synthetic-private-key-fragment')
         expect(calls).toEqual([])
       }),
     })

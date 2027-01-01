@@ -1,3 +1,4 @@
+import type {PipedChild} from '../../lib/subprocess.ts'
 import type {Duration} from 'effect'
 
 import {Effect, Fiber, Option, Scope, Stream} from 'effect'
@@ -10,6 +11,7 @@ const PREVIEW_CHARS = 2048
 const LF = 10
 const TRUNCATED = '[output truncated]'
 const OMITTED = '[output omitted: possible private key across excerpts]'
+const ENV_OMITTED = '[output omitted: possible environment dump]'
 const UNSAFE_CONTROLS = /[\p{Cc}\p{Cf}]/gu
 const decoder = new TextDecoder()
 
@@ -28,7 +30,10 @@ function safeText(input: Parameters<typeof Redact.diagnostic>[0]) {
 }
 
 function displayCommand(input: Parameters<typeof Redact.diagnostic>[0]) {
-  const text = safeText(input).replaceAll('\n', '\\n')
+  const text = Redact.command({
+    ...input,
+    text: stripControls(input.text),
+  }).replaceAll('\n', '\\n')
   return text.length > PREVIEW_CHARS
     ? `${text.slice(0, PREVIEW_CHARS)} ${TRUNCATED}`
     : text
@@ -43,6 +48,7 @@ function streamWindow(secrets: readonly string[]) {
   const head = new Uint8Array(WINDOW_BYTES)
   const tail = new Uint8Array(WINDOW_BYTES)
   const scan = new TextDecoder()
+  const environmentOutput = Redact.environmentOutput()
   const overlap = Math.max(64, ...secrets.map(secret => secret.length))
   let headSize = 0
   let tailSize = 0
@@ -50,11 +56,14 @@ function streamWindow(secrets: readonly string[]) {
   let previous = ''
   let possibleKey = false
   let possibleCredentials = false
+  let possibleEnvironment = false
 
   return {
     append: (chunk: Uint8Array) => {
-      const raw = previous + scan.decode(chunk, {stream: true})
+      const decoded = scan.decode(chunk, {stream: true})
+      const raw = previous + decoded
       const text = stripControls(raw)
+      possibleEnvironment ||= environmentOutput(stripControls(decoded))
       possibleKey ||= Redact.keyBoundary(text)
       possibleCredentials ||= Redact.mayContainCredentials({text, secrets})
       previous = raw.slice(-overlap)
@@ -70,6 +79,7 @@ function streamWindow(secrets: readonly string[]) {
       next = (next + latest.length) % WINDOW_BYTES
     },
     excerpts(): Excerpts {
+      if (possibleEnvironment) return {first: ENV_OMITTED}
       if (tailSize <= WINDOW_BYTES) {
         const whole = new Uint8Array(headSize + tailSize)
         whole.set(head.subarray(0, headSize))
@@ -139,6 +149,53 @@ function excerptText(stream: Excerpts) {
     : joined({first: stream.first, last: stream.last})
 }
 
+interface ObserveInput {
+  readonly child: PipedChild
+  readonly timeout: Duration.Duration
+}
+
+export const openGateOutput = Effect.fnUntraced(function* (
+  secrets: readonly string[]
+) {
+  const stdout = streamWindow(secrets)
+  const stderr = streamWindow(secrets)
+  const pipeScope = yield* Scope.Scope
+
+  const observe = Effect.fnUntraced(function* (input: ObserveInput) {
+    const {child, timeout} = input
+    const output = yield* Effect.all(
+      [
+        drain({stream: child.stdout, append: stdout.append}),
+        drain({stream: child.stderr, append: stderr.append}),
+      ],
+      {concurrency: 'unbounded'}
+    ).pipe(Effect.forkIn(pipeScope))
+    const outcome = yield* Effect.gen(function* () {
+      const exitCode = yield* Effect.promise(() => child.exited)
+      const drained = yield* Fiber.join(output).pipe(
+        Effect.timeoutOption('250 millis')
+      )
+      return {exitCode, drained: Option.isSome(drained)}
+    }).pipe(Effect.timeoutOption(timeout))
+    return Option.getOrElse(outcome, () => ({
+      exitCode: child.exitCode ?? undefined,
+      drained: false,
+    }))
+  })
+
+  return {
+    observe,
+    report: () => {
+      const out = stdout.excerpts()
+      const err = stderr.excerpts()
+      return {
+        truncated: out.last !== undefined || err.last !== undefined,
+        log: `--- stdout ---\n${excerptText(out)}\n--- stderr ---\n${excerptText(err)}\n`,
+      }
+    },
+  }
+})
+
 interface CaptureInput {
   readonly command: string
   readonly cwd: string
@@ -154,48 +211,21 @@ export const runGateCommand = Effect.fnUntraced(function* (
     const plain = stripControls(secret)
     return plain.includes('\n') ? [plain, ...plain.split('\n')] : [plain]
   })
-  const stdout = streamWindow(secrets)
-  const stderr = streamWindow(secrets)
-  const pipeScope = yield* Scope.Scope
+  const output = yield* openGateOutput(secrets)
   const completion = yield* Subprocess.withChild({
     ...process,
     processGroup: true,
-    consume: child =>
-      Effect.gen(function* () {
-        const output = yield* Effect.all(
-          [
-            drain({stream: child.stdout, append: stdout.append}),
-            drain({stream: child.stderr, append: stderr.append}),
-          ],
-          {concurrency: 'unbounded'}
-        ).pipe(Effect.forkIn(pipeScope))
-        const exitCode = yield* Effect.promise(() => child.exited)
-        const drained = yield* Fiber.join(output).pipe(
-          Effect.timeoutOption('250 millis')
-        )
-        return {exitCode, drained: Option.isSome(drained)}
-      }).pipe(
-        Effect.timeoutOption(timeout),
-        Effect.map(outcome =>
-          Option.getOrElse(outcome, () => ({
-            exitCode: child.exitCode ?? undefined,
-            drained: false,
-          }))
-        )
-      ),
+    consume: child => output.observe({child, timeout}),
   }).pipe(Effect.catchTag('Subprocess.SpawnFailed', () => Effect.undefined))
   const exitCode = completion?.exitCode
   if (exitCode === 0) return undefined
 
-  const out = stdout.excerpts()
-  const err = stderr.excerpts()
+  const {log, truncated} = output.report()
   return {
     command: displayCommand({text: command, secrets}),
     exitCode,
     started: completion !== undefined,
-    truncated:
-      completion !== undefined &&
-      (!completion.drained || out.last !== undefined || err.last !== undefined),
-    log: `--- stdout ---\n${excerptText(out)}\n--- stderr ---\n${excerptText(err)}\n`,
+    truncated: completion !== undefined && (!completion.drained || truncated),
+    log,
   }
 }, Effect.scoped)

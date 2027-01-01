@@ -73,6 +73,7 @@ type GateFailure = Extract<StopReason, {readonly _tag: 'GateFailed'}>
 function gateFailure(reason: GateFailure) {
   const {
     command,
+    commandIndex,
     exitCode,
     cwd,
     head,
@@ -92,10 +93,11 @@ function gateFailure(reason: GateFailure) {
     base === undefined ? 'the merge-base' : `the merge-base \`${base}\``
   const reviewedHead =
     head === undefined ? 'the reviewed head' : `the reviewed head \`${head}\``
+  const entry = commandIndex === undefined ? '' : `entry ${commandIndex} of `
   const reproduce =
     cwd === undefined
       ? ''
-      : ` The command came from \`gate.commands\` in \`.github/agent-review.json\` at ${mergeBase}. To reproduce, run that entry from the gate working directory ${Bun.inspect(cwd)} in the project’s intended environment. If the gate used a temporary worktree, recreate it at ${reviewedHead}.`
+      : ` The command came from ${entry}\`gate.commands\` in \`.github/agent-review.json\` at ${mergeBase}. To reproduce, run that entry from the gate working directory ${Bun.inspect(cwd)} in the project’s intended environment. If the gate used a temporary worktree, recreate it at ${reviewedHead}.`
   const evidence =
     diagnostics === undefined
       ? diagnosticsUnavailable === true

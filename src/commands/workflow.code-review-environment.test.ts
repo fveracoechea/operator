@@ -170,7 +170,7 @@ const assertStopped = Effect.fnUntraced(function* (input: StopInput) {
   expect(summary).toContain('stopped before any Reviewer')
   expect(summary).toContain('gate command')
   expect(summary).toContain(
-    '`gate.commands` in `.github/agent-review.json` at the merge-base'
+    'entry 1 of `gate.commands` in `.github/agent-review.json` at the merge-base'
   )
   expect(summary).toContain('in the project’s intended environment')
   expect(summary).not.toContain(remedy)
@@ -178,7 +178,7 @@ const assertStopped = Effect.fnUntraced(function* (input: StopInput) {
   expect(stopped).toMatchObject({
     result: {
       _tag: 'Stopped',
-      reason: {_tag: 'GateFailed', command, exitCode},
+      reason: {_tag: 'GateFailed', command, commandIndex: 1, exitCode},
     },
     hasDraft: false,
   })

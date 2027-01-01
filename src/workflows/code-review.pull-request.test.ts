@@ -133,7 +133,7 @@ describe('CodeReview on a pull request with the local Profile', () => {
       effect: Effect.gen(function* () {
         const cwd = yield* GitTest.clone([
           'mkdir -p .github',
-          `printf '%s' '{"gate":{"commands":["test -f pr-file && exit 31"]}}' > .github/agent-review.json`,
+          `printf '%s' '{"gate":{"commands":["NODE_ENV=test test -f pr-file","NODE_ENV=production test -f pr-file && exit 31"]}}' > .github/agent-review.json`,
           'git add -A',
           'git commit -q -m base',
           'git switch -q -c feature',
@@ -152,7 +152,13 @@ describe('CodeReview on a pull request with the local Profile', () => {
         const run = yield* reviewPull({cwd})
         expect(run.result).toMatchObject({
           _tag: 'Stopped',
-          reason: {_tag: 'GateFailed', exitCode: 31, head, base},
+          reason: {
+            _tag: 'GateFailed',
+            exitCode: 31,
+            head,
+            base,
+            commandIndex: 2,
+          },
         })
         if (run.result._tag !== 'Stopped')
           throw new Error('the review did not stop')
@@ -161,6 +167,7 @@ describe('CodeReview on a pull request with the local Profile', () => {
           reason: run.result.reason,
         })
         expect(summary).toContain(`at the merge-base \`${base}\``)
+        expect(summary).toContain('entry 2 of `gate.commands`')
         expect(summary).toContain(
           `recreate it at the reviewed head \`${head}\``
         )

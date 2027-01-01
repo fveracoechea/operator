@@ -14,6 +14,19 @@ const MIN_SECRET = 8
 const SECRET_NAME =
   /KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL|AUTH|URL|DSN|PASS(?:WD|PHRASE)/iu
 const ENV_ASSIGNMENT = /(\b[A-Za-z_]\w*[ \t]*=[ \t]*)[^\n]*/gu
+const SENSITIVE_NAME = `\\b(?=[A-Za-z_])\\w*(?:${SECRET_NAME.source})\\w*`
+const SENSITIVE_ASSIGNMENT = new RegExp(
+  `(${SENSITIVE_NAME}[ \\t]*=[ \\t]*)[^\\n]*`,
+  'giu'
+)
+const SENSITIVE_HINT = new RegExp(`${SENSITIVE_NAME}(?=[ \\t]*(?:=|$))`, 'iu')
+const SHELL_EXPORT = '(?:export[ \\t]+|declare[ \\t]+-x[ \\t]+)?'
+const ENV_LINE = new RegExp(
+  `^[ \\t]*${SHELL_EXPORT}[A-Za-z_]\\w*[ \\t]*=`,
+  'mu'
+)
+const ENV_NAME = new RegExp(`^[ \\t]*${SHELL_EXPORT}[A-Za-z_]\\w*[ \\t]*$`, 'u')
+const ENV_PREFIX_LIMIT = 256
 const PEM_BEGIN = '-----BEGIN '
 const PEM_END = '-----END '
 const PRIVATE_KEY_LABEL = '[A-Z ]*PRIVATE KEY-----'
@@ -44,6 +57,44 @@ const CREDENTIALS = [
   ),
 ]
 
+function environmentOutput() {
+  let prefix = ''
+  return (chunk: string) => {
+    const text = prefix + chunk
+    if (ENV_LINE.test(text)) return true
+    const line = text.slice(text.lastIndexOf('\n') + 1)
+    if (line.length <= ENV_PREFIX_LIMIT) prefix = line
+    else if (line.trim() === '') prefix = ''
+    else if (ENV_NAME.test(line)) prefix = line === line.trimEnd() ? '_' : '_ '
+    else prefix = '-'
+    return false
+  }
+}
+
+interface DiagnosticInput extends TextInput {
+  readonly assignments: RegExp
+}
+
+function diagnosticText(input: DiagnosticInput) {
+  const {text, secrets, assignments} = input
+  const literals = secrets
+    .filter(secret => secret !== '')
+    .toSorted((first, second) => second.length - first.length)
+    .map(secret => RegExp.escape(secret))
+  const protectedText = CREDENTIALS.reduce(
+    (redacted, pattern) => redacted.replaceAll(pattern, REDACTED),
+    text
+  )
+    .replace(KEY_END, REDACTED)
+    .replace(KEY_BEGIN, REDACTED)
+    .replaceAll(assignments, `$1${REDACTED}`)
+  if (literals.length === 0) return protectedText
+  return protectedText.replaceAll(
+    new RegExp(literals.join('|'), 'gu'),
+    REDACTED
+  )
+}
+
 /**
  * Keeps secrets out of what operator writes to disk, such as a session's event
  * log.
@@ -54,6 +105,14 @@ export const Redact = {
       SECRET_NAME.test(name) &&
       value !== undefined &&
       value.length >= MIN_SECRET
+        ? [value]
+        : []
+    ),
+  diagnosticSecrets: (env: Readonly<Record<string, string | undefined>>) =>
+    Object.entries(env).flatMap(([name, value]) =>
+      value !== undefined &&
+      (value.length >= MIN_SECRET || value.includes('\n')) &&
+      SECRET_NAME.test(name)
         ? [value]
         : []
     ),
@@ -72,16 +131,16 @@ export const Redact = {
     )
   },
   diagnostic: (input: TextInput) =>
-    Redact.text(input)
-      .replace(KEY_END, REDACTED)
-      .replace(KEY_BEGIN, REDACTED)
-      .replaceAll(ENV_ASSIGNMENT, `$1${REDACTED}`),
+    diagnosticText({...input, assignments: SENSITIVE_ASSIGNMENT}),
+  command: (input: TextInput) =>
+    diagnosticText({...input, assignments: ENV_ASSIGNMENT}),
+  environmentOutput,
   keyBoundary: (text: string) =>
     text.includes(PEM_BEGIN) || text.includes(PEM_END),
   mayContainCredentials: (input: TextInput) => {
     const {text, secrets} = input
     return (
-      text.includes('=') ||
+      SENSITIVE_HINT.test(text) ||
       TOKEN_PARTS.some(([prefix]) => prefix.test(text)) ||
       secrets.some(secret => secret !== '' && text.includes(secret))
     )

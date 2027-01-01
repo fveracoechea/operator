@@ -103,6 +103,7 @@ export type ChecksNotPassedVerdict = typeof ChecksNotPassedVerdict.Type
 
 export const GateFailureFields = {
   command: Schema.String,
+  commandIndex: Schema.optionalKey(PositiveInt),
   exitCode: Schema.Int,
   output: Schema.String,
   cwd: Schema.optionalKey(Schema.String),

@@ -51,7 +51,7 @@ const runCommands = Effect.fn('Review.gateCommands')(function* (
   const commands = settings.gate?.commands ?? []
   if (commands.length === 0) return Gate.cases.NotConfigured.make({})
   const timeout = yield* GateTimeout
-  for (const command of commands) {
+  for (const [index, command] of commands.entries()) {
     const result = yield* runGateCommand({command, cwd, timeout})
     if (result === undefined) continue
     const {exitCode, log, truncated, started} = result
@@ -63,6 +63,7 @@ const runCommands = Effect.fn('Review.gateCommands')(function* (
         : undefined
     return yield* new GateFailed({
       command: result.command,
+      commandIndex: index + 1,
       cwd,
       head: snapshot.head,
       base: snapshot.base,

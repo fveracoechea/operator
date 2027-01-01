@@ -19,7 +19,7 @@ export interface RunResult {
   readonly stderr: string
 }
 
-interface PipedChild {
+export interface PipedChild {
   readonly stdout: ReadableStream<Uint8Array>
   readonly stderr: ReadableStream<Uint8Array>
   readonly exited: Promise<number>
@@ -117,7 +117,7 @@ const withChild = Effect.fnUntraced(function* <A, E, R>(
 
 export const Subprocess = {
   withChild,
-  secrets: (input: RunInput) => Redact.secrets(environment(input)),
+  secrets: (input: RunInput) => Redact.diagnosticSecrets(environment(input)),
   run: Effect.fnUntraced(function* (input: RunInput) {
     const [stdout, stderr, exitCode] = yield* withChild({
       ...input,

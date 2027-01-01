@@ -307,12 +307,14 @@ The CLI, tool response, and `result.json` carry the failure status and the artif
 If the artifact cannot be written, the run still reports the gate failure.
 
 Operator does not dump the environment.
-It masks assignment values such as `DATABASE_URL=...`, recognized credential formats, and known values from inherited credential variables.
-It can omit a stream when truncation makes a private-key boundary uncertain.
+It masks labeled credential values such as `DATABASE_URL=...`, recognized credential formats, and known values from inherited credential variables, including individual lines of multiline values.
+A standalone environment assignment can start a dump with unlabeled continuations, so Operator omits the affected stream.
+It also omits a stream when truncation makes a private-key boundary uncertain.
 Redaction cannot identify every secret, especially custom, unlabeled, or deliberately disguised values printed by a project.
 Keep launchers and checks from printing environment dumps or secrets, and read diagnostics locally before sharing them.
 
-Use the command from `gate.commands` at the merge-base SHA in the summary (`git show <merge-base>:.github/agent-review.json`) to reproduce the failure.
+Use the numbered entry in `gate.commands` at the merge-base SHA in the summary (`git show <merge-base>:.github/agent-review.json`) to reproduce the failure.
+Entry numbers start at one, and the displayed command can contain redactions.
 For a working-tree review, run it in the project directory.
 For a pull request, recreate the temporary worktree (`git worktree add --detach <path> <reviewed-head>`) at the head SHA in the summary.
 Run the same command there with the same trusted launcher.
