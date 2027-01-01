@@ -2,4 +2,5 @@
 '@fveracoechea/operator': patch
 ---
 
-Keep bounded, redacted stdout and stderr diagnostics when a code-review gate fails or times out. The CLI and OpenCode tool point to the stopped run’s local diagnostics and explain how to rerun the gate in the project environment.
+Keep bounded, redacted stdout and stderr diagnostics in a private file when a code-review gate fails or times out.
+The CLI and OpenCode tool link to the file and identify the commits and project environment needed to rerun the gate.

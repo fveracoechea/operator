@@ -2,7 +2,7 @@ import type {Checks} from '../github/main.ts'
 import type {Settings} from './main.ts'
 
 import {describe, expect, test} from 'bun:test'
-import {Duration, Effect, Layer, Option} from 'effect'
+import {Effect, Layer, Option} from 'effect'
 
 import {EffectTest} from '../../lib/effect-test.ts'
 import {Files} from '../../lib/files.ts'
@@ -170,27 +170,38 @@ describe('Review.gate', () => {
           _tag: 'Review.GateFailed',
           command: commands[0],
           exitCode: 3,
-          output: 'checking\nbroken\n',
         })
+        if (error._tag === 'Review.GateFailed')
+          expect(error.log).toContain('broken')
         expect(never).toBe(false)
       }),
     }))
 
-  test('fails a command that runs past the gate timeout, as exit code 124', async () =>
+  test('stops safely when Bash cannot start in the gate directory', async () =>
     EffectTest.runLive({
       layer,
       effect: Effect.gen(function* () {
-        const error = yield* gateInFolder({
-          settings: {gate: {commands: ['sleep 30']}},
-        }).pipe(
-          Effect.provideService(Review.GateTimeout, Duration.millis(200)),
-          Effect.flip
-        )
+        const root = yield* Files.tempFolder
+        const cwd = `${root}/missing-gate-directory`
+        const review = yield* Review
+        const error = yield* review
+          .gate({
+            cwd,
+            settings: {gate: {commands: ['exit 7']}},
+            snapshot: workingTree,
+            headWorktree: cwd,
+          })
+          .pipe(Effect.flip)
         expect(error).toMatchObject({
           _tag: 'Review.GateFailed',
-          command: 'sleep 30',
-          exitCode: 124,
+          command: 'exit 7',
+          exitCode: 126,
+          started: false,
         })
+        if (error._tag !== 'Review.GateFailed')
+          throw new Error('the gate did not fail')
+        expect(error.detail).toContain('Bash is installed and on PATH')
+        expect(error.log).toBeUndefined()
       }),
     }))
 })

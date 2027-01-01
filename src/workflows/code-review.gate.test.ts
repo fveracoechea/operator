@@ -2,10 +2,12 @@ import type {RunInput} from '../modules/agent-host/main.ts'
 import type {ReportSchema} from '../modules/domain-specific-agents/main.ts'
 
 import {describe, expect, test} from 'bun:test'
-import {Duration, Effect, Option} from 'effect'
+import {Duration, Effect, Fiber, Option} from 'effect'
+import {TestClock} from 'effect/testing'
 
 import {layerWith} from '../fixtures/code-review.ts'
 import {EffectTest} from '../lib/effect-test.ts'
+import {Files} from '../lib/files.ts'
 import {GitTest} from '../lib/git-test.ts'
 import {Review} from '../modules/review/main.ts'
 import {RunId, Workflow} from '../modules/workflow/main.ts'
@@ -64,7 +66,6 @@ describe('CodeReview, a gate command that fails', () => {
         expect(run.result.reason).toMatchObject({
           _tag: 'GateFailed',
           exitCode: 2,
-          output: 'short test diagnostic\n',
         })
         const summary = Review.stopSummary({
           name: CodeReview.name,
@@ -91,8 +92,8 @@ describe('CodeReview, a gate command that fails', () => {
       effect: Effect.gen(function* () {
         const cwd = yield* failingProject(
           [
-            "printf 'initial stderr diagnostic\\n' >&2",
-            "printf 'progress %s\\n' {1..5000} >&2",
+            "printf 'initial stderr diagnostic' >&2",
+            "printf '%80000s' '' >&2",
             "printf 'final stderr failure summary\\n' >&2",
             'exit 7',
           ].join('\n')
@@ -114,9 +115,9 @@ describe('CodeReview, a gate command that fails', () => {
           throw new Error('the review did not stop')
         expect(
           Review.stopSummary({name: CodeReview.name, reason: run.result.reason})
-        ).toContain('output preview in result.json was truncated')
-        expect(result).toContain('final stderr failure summary')
-        expect(result).toContain('initial stderr diagnostic')
+        ).toContain('diagnostics were truncated')
+        expect(result).not.toContain('final stderr failure summary')
+        expect(result).not.toContain('initial stderr diagnostic')
         expect(result).toContain('truncated')
         const path = `${run.folder}/gate-failure.log`
         expect(result).toContain(path)
@@ -135,12 +136,11 @@ describe('CodeReview, a gate command that fails', () => {
     })
   })
 
-  test('retains both streams in a private artifact and redacts credentials from both copies', async () => {
+  test('keeps sanitized subprocess output only in the private artifact', async () => {
     const calls: RunInput<ReportSchema>[] = []
     const inherited = 'synthetic-inherited-510-credential'
     const assignment = 'synthetic-child-only-510-credential'
     const token = `ghp_${'A'.repeat(36)}`
-    const privateKeyFragment = 'synthetic-private-key-510-fragment'
     const runId = RunId.make('diagnostics')
     await EffectTest.runLive({
       layer: layerWith({calls, posted: []}),
@@ -162,13 +162,12 @@ describe('CodeReview, a gate command that fails', () => {
             "printf 'leave this file alone\\n' > protected.txt",
             'ln -s "$PWD/protected.txt" .operator/runs/diagnostics/gate-failure.log',
             'printf \'initial stdout diagnostic: %s\\n\' "$OPERATOR_TEST_GATE_TOKEN"',
-            `printf 'initial stderr diagnostic: CHILD_PASSWORD=%s\\n' '${assignment}' >&2`,
-            `printf '%s\\n' '-----BEGIN PRIVATE KEY-----' '${privateKeyFragment}'`,
+            `printf 'initial stderr diagnostic: DATABASE_URL=%s\\n' '${assignment}' >&2`,
+            'env -i CONFIG_OVERRIDE=fixture-dump-value env',
             "printf '%200000s\\n' ''",
-            `printf '%s\\n' '${privateKeyFragment}' '-----END PRIVATE KEY-----'`,
             "printf 'progress %s\\n' {1..5000} >&2",
             `printf 'final stdout summary: %s\\n' '${token}'`,
-            "printf 'final stderr summary\\n' >&2",
+            `printf 'final stderr summary\\n' >&2`,
             'exit 5',
           ].join('\n')
         )
@@ -186,17 +185,20 @@ describe('CodeReview, a gate command that fails', () => {
         const result = yield* Effect.promise(async () =>
           Bun.file(`${folder}/result.json`).text()
         )
+        expect(artifact).toContain('initial stdout diagnostic: [redacted]')
+        expect(artifact).toContain(
+          'initial stderr diagnostic: DATABASE_URL=[redacted]'
+        )
+        expect(artifact).toContain('final stderr summary')
+        expect(artifact).toContain('final stdout summary: [redacted]')
+        expect(artifact).toContain('CONFIG_OVERRIDE=[redacted]')
+        expect(result).not.toContain('initial stdout diagnostic')
+        expect(result).not.toContain('final stderr summary')
         for (const evidence of [artifact, result]) {
-          expect(evidence).toContain('initial stdout diagnostic: [redacted]')
-          expect(evidence).toContain(
-            'initial stderr diagnostic: CHILD_PASSWORD=[redacted]'
-          )
-          expect(evidence).toContain('final stdout summary: [redacted]')
-          expect(evidence).toContain('final stderr summary')
           expect(evidence).not.toContain(inherited)
           expect(evidence).not.toContain(assignment)
           expect(evidence).not.toContain(token)
-          expect(evidence).not.toContain(privateKeyFragment)
+          expect(evidence).not.toContain('fixture-dump-value')
         }
         expect(artifact).toContain('--- stdout ---')
         expect(artifact).toContain('--- stderr ---')
@@ -208,15 +210,29 @@ describe('CodeReview, a gate command that fails', () => {
 
   test('records a timeout as exit 124 and retains diagnostics printed before it', async () => {
     const calls: RunInput<ReportSchema>[] = []
-    await EffectTest.runLive({
+    await EffectTest.run({
       layer: layerWith({calls, posted: []}),
       effect: Effect.gen(function* () {
         const cwd = yield* failingProject(
-          "printf 'before timeout\\n' >&2\nexec sleep 30"
+          [
+            "printf 'before timeout\\n%80000s\\n' '' >&2",
+            "printf '%20000s\\n%s\\n' '' '-----BEGIN PRIVATE KEY-----'",
+            "printf '%80000s\\n%s\\n' '' 'synthetic-private-key-fragment'",
+            'touch gate-ready',
+            'exec sleep 30',
+          ].join('\n')
         )
-        const run = yield* review(cwd).pipe(
-          Effect.provideService(Review.GateTimeout, Duration.millis(200))
+        const pending = yield* review(cwd).pipe(
+          Effect.provideService(Review.GateTimeout, Duration.seconds(1)),
+          Effect.forkScoped
         )
+        const ready = yield* Effect.promise(async () => {
+          await Bun.sleep(10)
+          return Bun.file(`${cwd}/gate-ready`).exists()
+        }).pipe(Effect.repeat({until: found => found, times: 500}))
+        expect(ready).toBe(true)
+        yield* TestClock.adjust('3 seconds')
+        const run = yield* Fiber.join(pending)
         if (run.result._tag !== 'Stopped')
           throw new Error('the review did not stop')
         expect(run.result.reason).toMatchObject({
@@ -232,7 +248,68 @@ describe('CodeReview, a gate command that fails', () => {
         )
         expect(artifact).toContain('before timeout')
         expect(artifact).toContain('so operator stopped it')
+        expect(artifact).toContain('possible private key')
+        expect(artifact).not.toContain('synthetic-private-key-fragment')
         expect(calls).toEqual([])
+      }),
+    })
+  })
+
+  test('keeps the gate failure when the diagnostics file cannot be replaced', async () => {
+    await EffectTest.runLive({
+      layer: layerWith({calls: [], posted: []}),
+      effect: Effect.gen(function* () {
+        const runId = RunId.make('diagnostics')
+        const cwd = yield* failingProject(
+          "mkdir .operator/runs/diagnostics/gate-failure.log\nprintf 'local only\\n'\nexit 42"
+        )
+        const run = yield* review(cwd).pipe(
+          Effect.provideService(Workflow.RunId, Option.some(runId))
+        )
+        if (
+          run.result._tag !== 'Stopped' ||
+          run.result.reason._tag !== 'GateFailed'
+        )
+          throw new Error('the review did not stop at the gate')
+        expect(run.result.reason.exitCode).toBe(42)
+        expect(run.result.reason.diagnostics).toBeUndefined()
+        expect(
+          Review.stopSummary({name: CodeReview.name, reason: run.result.reason})
+        ).toContain('private diagnostics artifact could not be saved')
+        const entries = yield* Files.entries(run.folder)
+        expect(entries.some(({name}) => name.endsWith('.tmp'))).toBe(false)
+        const result = yield* Effect.promise(async () =>
+          Bun.file(`${run.folder}/result.json`).text()
+        )
+        expect(result).not.toContain('local only')
+      }),
+    })
+  })
+
+  test('retains the launcher exit code and stops its worker when that worker keeps the pipes open', async () => {
+    await EffectTest.runLive({
+      layer: layerWith({calls: [], posted: []}),
+      effect: Effect.gen(function* () {
+        const cwd = yield* failingProject(
+          [
+            'bash -c \'trap "touch worker-stopped; exit" TERM; touch worker-ready; sleep 30\' &',
+            'until test -f worker-ready; do sleep .01; done',
+            "printf 'launcher failed\\n' >&2",
+            'exit 17',
+          ].join('\n')
+        )
+        const run = yield* review(cwd).pipe(
+          Effect.provideService(Review.GateTimeout, Duration.seconds(20)),
+          Effect.timeout('10 seconds')
+        )
+        expect(run.result).toMatchObject({
+          _tag: 'Stopped',
+          reason: {_tag: 'GateFailed', exitCode: 17},
+        })
+        const workerStopped = yield* Files.exists(`${cwd}/worker-stopped`)
+        expect(workerStopped).toBe(true)
+        const artifact = yield* Files.readText(`${run.folder}/gate-failure.log`)
+        expect(Option.getOrUndefined(artifact)).toContain('launcher failed')
       }),
     })
   })

@@ -1,6 +1,7 @@
 import {Schema} from 'effect'
 
 import {Sha} from '../git/main.ts'
+import {GateFailureFields} from './plan-schemas.ts'
 import {
   ChecksNotPassedVerdict,
   IncompleteReviewer,
@@ -52,12 +53,7 @@ export class ChecksNotPassed extends Schema.TaggedError<ChecksNotPassed>()(
 export class GateFailed extends Schema.TaggedError<GateFailed>()(
   'Review.GateFailed',
   {
-    command: Schema.String,
-    exitCode: Schema.Int,
-    output: Schema.String,
-    cwd: Schema.optionalKey(Schema.String),
-    timedOut: Schema.optionalKey(Schema.String),
-    truncated: Schema.optionalKey(Schema.Boolean),
+    ...GateFailureFields,
     log: Schema.optionalKey(Schema.String),
   }
 ) {}

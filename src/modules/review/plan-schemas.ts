@@ -101,17 +101,26 @@ export const ChecksNotPassedVerdict = Schema.Union([
 ])
 export type ChecksNotPassedVerdict = typeof ChecksNotPassedVerdict.Type
 
+export const GateFailureFields = {
+  command: Schema.String,
+  exitCode: Schema.Int,
+  output: Schema.String,
+  cwd: Schema.optionalKey(Schema.String),
+  head: Schema.optionalKey(Sha),
+  base: Schema.optionalKey(Sha),
+  detail: Schema.optionalKey(Schema.String),
+  started: Schema.optionalKey(Schema.Boolean),
+  timedOut: Schema.optionalKey(Schema.String),
+  truncated: Schema.optionalKey(Schema.Boolean),
+}
+
 /** Why a code-review run stopped before any Reviewer ran. */
 export const StopReason = Schema.TaggedUnion({
   NoGateCommands: {},
   GateFailed: {
-    command: Schema.String,
-    exitCode: Schema.Int,
-    output: Schema.String,
-    cwd: Schema.optionalKey(Schema.String),
-    timedOut: Schema.optionalKey(Schema.String),
-    truncated: Schema.optionalKey(Schema.Boolean),
+    ...GateFailureFields,
     diagnostics: Schema.optionalKey(Schema.String),
+    diagnosticsUnavailable: Schema.optionalKey(Schema.Boolean),
   },
   ChecksNotPassed: {checks: ChecksNotPassedVerdict},
   NoChanges: {base: Schema.String},

@@ -225,7 +225,6 @@ describe('CodeReview, the gate', () => {
             _tag: 'GateFailed',
             command: 'echo lint failed; exit 2',
             exitCode: 2,
-            output: 'lint failed\n',
           },
         })
         expect(calls).toEqual([])

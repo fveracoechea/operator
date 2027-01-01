@@ -16,6 +16,7 @@ import {ReviewTarget, Snapshot} from '../review-target/main.ts'
 import {Workflow} from '../workflow/main.ts'
 import {applyDecision} from './approve.ts'
 import {ReviewersIncomplete} from './errors.ts'
+import {recordGateStop, stopReason} from './gate.ts'
 import {NO_RECORD} from './hold.ts'
 import {mutationSteps} from './mutation-steps.ts'
 import {agentOf, isOptIn} from './roster.ts'
@@ -192,21 +193,29 @@ function reviewSteps(input: StepsInput) {
     const workflow = yield* Workflow
     const profile = yield* DomainSpecificAgents.Profile
     const {settings: chosen, snapshot: reviewed} = stepInput
-    return yield* workflow.step(
-      {
-        name: 'gate',
-        input: {
-          head: reviewed.head,
-          profile,
-          commands: chosen.gate?.commands ?? [],
-          checks: chosen['quality-checks'] ?? [],
-          wait: chosen['wait-for-checks'] ?? true,
+    return yield* workflow
+      .step(
+        {
+          name: 'gate',
+          input: {
+            head: reviewed.head,
+            profile,
+            commands: chosen.gate?.commands ?? [],
+            checks: chosen['quality-checks'] ?? [],
+            wait: chosen['wait-for-checks'] ?? true,
+          },
+          success: Gate,
+          version: 4,
         },
-        success: Gate,
-        version: 4,
-      },
-      review.gate(stepInput)
-    )
+        review.gate(stepInput)
+      )
+      .pipe(
+        Effect.map(stopReason),
+        Effect.catchTag(
+          ['Review.ChecksNotPassed', 'Review.GateFailed'],
+          recordGateStop
+        )
+      )
   })
 
   const plan = Effect.fn('Review.planStep')(function* (

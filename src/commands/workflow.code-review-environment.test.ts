@@ -20,6 +20,7 @@ const VARIABLE = 'OPERATOR_REVIEW_511_BROWSER'
 const STARTUP_FAILURE = 'Install the trusted review environment at'
 const PREREQUISITE_FAILURE = `Run the project test in the development shell to get ${DRIVER}.`
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Json))
+const encodePayload = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))
 
 function respond(request: Request): Response {
   if (request.messages.some(message => message.role === 'tool'))
@@ -128,8 +129,14 @@ const review = Effect.fnUntraced(function* (input: ReviewInput) {
     return {status: run.exitCode, summary: `${run.stdout}\n${run.stderr}`}
   }
   const state = yield* callTool({cwd, client})
-  if (state?.status === 'error')
-    return {status: 'error', summary: state.error.message}
+  if (state?.status === 'error') {
+    const payload = yield* encodePayload(state)
+    return {
+      status: 'error',
+      summary: state.error.message,
+      payload,
+    }
+  }
   if (state?.status === 'completed')
     return {
       status: 'completed',
@@ -148,7 +155,7 @@ const storedResult = Effect.fnUntraced(function* (summary: string) {
     schema: Schema.toCodecJson(CodeReview.result),
   }).pipe(Effect.flatMap(Effect.fromOption))
   const hasDraft = yield* Files.exists(`${folder}/review.md`)
-  return {result, hasDraft}
+  return {result, hasDraft, folder}
 })
 
 interface StopInput {
@@ -162,6 +169,11 @@ const assertStopped = Effect.fnUntraced(function* (input: StopInput) {
   const {summary, command, exitCode, remedy} = input
   expect(summary).toContain('stopped before any Reviewer')
   expect(summary).toContain('gate command')
+  expect(summary).toContain(
+    '`gate.commands` in `.github/agent-review.json` at the merge-base'
+  )
+  expect(summary).toContain('in the project’s intended environment')
+  expect(summary).not.toContain(remedy)
   const stopped = yield* storedResult(summary)
   expect(stopped).toMatchObject({
     result: {
@@ -170,12 +182,17 @@ const assertStopped = Effect.fnUntraced(function* (input: StopInput) {
     },
     hasDraft: false,
   })
-  const {result} = stopped
-  const diagnostic =
-    result._tag === 'Stopped' && result.reason._tag === 'GateFailed'
-      ? result.reason.output
-      : ''
-  expect(diagnostic).toContain(remedy)
+  const {result, folder} = stopped
+  if (result._tag !== 'Stopped' || result.reason._tag !== 'GateFailed')
+    throw new Error('review did not stop at the gate')
+  const artifact = `${folder}/gate-failure.log`
+  expect(result.reason.diagnostics).toBe(artifact)
+  expect(summary).toContain(artifact)
+  expect(result.reason.output).not.toContain(remedy)
+  const log = yield* Files.readText(artifact).pipe(
+    Effect.flatMap(Effect.fromOption)
+  )
+  expect(log).toContain(remedy)
 })
 
 describe('code-review in a trusted project environment', () => {
@@ -192,6 +209,9 @@ describe('code-review in a trusted project environment', () => {
 
           const startup = yield* review(launch)
           expect(startup.status).toBe(failedStatus)
+          expect(startup.payload ?? startup.summary).not.toContain(
+            STARTUP_FAILURE
+          )
           yield* assertStopped({
             summary: startup.summary,
             command,
@@ -205,6 +225,9 @@ describe('code-review in a trusted project environment', () => {
           })
           const missing = yield* review(launch)
           expect(missing.status).toBe(failedStatus)
+          expect(missing.payload ?? missing.summary).not.toContain(
+            PREREQUISITE_FAILURE
+          )
           yield* assertStopped({
             summary: missing.summary,
             command,

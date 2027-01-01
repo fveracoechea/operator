@@ -5,6 +5,7 @@ import {
   lstat,
   mkdir,
   mkdtemp,
+  open,
   readdir,
   readlink,
   realpath,
@@ -78,6 +79,27 @@ const writeText = Effect.fnUntraced(function* (input: WriteTextInput) {
   const {path, text} = input
   yield* Effect.promise(() => Bun.write(path, text))
 })
+
+export class PrivateWriteFailed extends Schema.TaggedError<PrivateWriteFailed>()(
+  'Files.PrivateWriteFailed',
+  {}
+) {}
+
+function privateIo<A>(operation: () => Promise<A>) {
+  return Effect.tryPromise({
+    try: operation,
+    catch: error => {
+      if (
+        error instanceof Error &&
+        'code' in error &&
+        typeof error.code === 'string' &&
+        /^E[A-Z][A-Z0-9]+$/u.test(error.code)
+      )
+        return new PrivateWriteFailed()
+      throw error
+    },
+  })
+}
 
 /** The kernel's own limit on links in one path, so a link loop ends. */
 const MAX_LINK_HOPS = 40
@@ -237,11 +259,24 @@ export const Files = {
     const {path, text} = input
     const temporary = `${path}.${Bun.randomUUIDv7()}.tmp`
     yield* Effect.acquireUseRelease(
-      Effect.promise(() =>
-        writeFile(temporary, text, {mode: 0o600, flag: 'wx'})
-      ),
-      () => Effect.promise(() => rename(temporary, path)),
-      () => Effect.promise(() => rm(temporary, {force: true}))
+      privateIo(() => open(temporary, 'wx', 0o600)),
+      file =>
+        privateIo(() => file.writeFile(text)).pipe(
+          Effect.andThen(privateIo(() => rename(temporary, path)))
+        ),
+      file =>
+        privateIo(() => file.close()).pipe(
+          Effect.ensuring(
+            privateIo(() => rm(temporary, {force: true})).pipe(
+              Effect.catch(() =>
+                Effect.logWarning('Could not remove a private temporary file.')
+              )
+            )
+          ),
+          Effect.catch(() =>
+            Effect.logWarning('Could not close a private temporary file.')
+          )
+        )
     )
   }),
   copyNew,

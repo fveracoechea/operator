@@ -1,7 +1,7 @@
 import type {Plan} from '../modules/review/main.ts'
 import type {WorkflowDefinition} from '../modules/workflow/main.ts'
 
-import {Effect, Match, Option, Schema} from 'effect'
+import {Effect, Match, Schema} from 'effect'
 
 import {FileRanges, Git, Sha} from '../modules/git/main.ts'
 import {
@@ -176,46 +176,16 @@ const next = Effect.fn('CodeReview.next')(function* (machine: NextInput) {
         const base = worktrees.base.path
         const settings = yield* review.settingsAt({base, ci})
         const headWorktree = worktrees.head.path
-        const gate = yield* review.gateStep({
+        const reason = yield* review.gateStep({
           cwd,
           settings,
           snapshot,
           headWorktree,
         })
-        const reason = Review.stopReason(gate)
         return reason === undefined
           ? State.cases.Planning.make({snapshot, worktrees, settings})
           : stopped(reason)
-      }).pipe(
-        Effect.catchTag(
-          ['Review.ChecksNotPassed', 'Review.GateFailed'],
-          error =>
-            Effect.gen(function* () {
-              const reason = Review.gateStop(error)
-              if (
-                reason._tag !== 'GateFailed' ||
-                error._tag !== 'Review.GateFailed' ||
-                error.log === undefined
-              )
-                return stopped(reason)
-              const diagnostics = yield* workflow
-                .artifact({
-                  name: 'gate-failure.log',
-                  text: error.log,
-                  private: true,
-                })
-                .pipe(
-                  Effect.asSome,
-                  Effect.catchDefect(() => Effect.succeedNone)
-                )
-              return stopped(
-                Option.isSome(diagnostics)
-                  ? {...reason, diagnostics: diagnostics.value}
-                  : reason
-              )
-            })
-        )
-      ),
+      }),
     Planning: ({snapshot, worktrees, settings}) =>
       Effect.gen(function* () {
         const {round} = input

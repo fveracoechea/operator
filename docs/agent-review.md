@@ -301,14 +301,29 @@ The Consumer Project chooses which checks to run and when to close its issues.
 
 A failing gate command stops `code-review` before any Reviewer and returns a nonzero CLI status or an OpenCode tool error.
 The run folder still has `input.json` and `result.json`, with `Stopped` and the `GateFailed` reason, but no Draft to approve or post.
-Read the failing command and its exit code, then open the local diagnostics file linked in the summary for bounded, redacted stdout and stderr excerpts.
-Open that file locally; command output is untrusted text.
+Read the failing command and its exit code, then open the `gate-failure.log` linked in the summary.
+It is a local, mode-0600 file with bounded excerpts from the start and end of stdout and stderr.
+The CLI, tool response, and `result.json` carry the failure status and the artifact path; captured stdout and stderr stay in the artifact.
+If the artifact cannot be written, the run still reports the gate failure.
 
-Use the command from `gate.commands` at the merge-base to reproduce the failure.
+Operator does not dump the environment.
+It masks assignment values such as `DATABASE_URL=...`, recognized credential formats, and known values from inherited credential variables.
+It can omit a stream when truncation makes a private-key boundary uncertain.
+Redaction cannot identify every secret, especially custom, unlabeled, or deliberately disguised values printed by a project.
+Keep launchers and checks from printing environment dumps or secrets, and read diagnostics locally before sharing them.
+
+Use the command from `gate.commands` at the merge-base SHA in the summary (`git show <merge-base>:.github/agent-review.json`) to reproduce the failure.
 For a working-tree review, run it in the project directory.
-For a pull request, recreate a checkout of the reviewed head if the temporary worktree is gone, and run the same command there with the same trusted launcher.
+For a pull request, recreate the temporary worktree (`git worktree add --detach <path> <reviewed-head>`) at the head SHA in the summary.
+Run the same command there with the same trusted launcher.
+If Bash could not start, check that it is installed and on `PATH` and that the gate directory is accessible.
 For a launcher failure, restore the trusted launcher or shell definition and check that it supplies the executable and variable your tests expect.
 If the environment starts and a check still fails, investigate the check's own diagnostic.
+
+On Unix, the local gate gives the command’s process group a short grace period after a termination signal, then kills members that are still running.
+If the launcher has exited while a descendant holds its pipes open, Operator bounds the drain and preserves the launcher’s exit status.
+Processes that move into another process group or session are outside that cleanup.
+
 After fixing the problem, start a new review of the target, for example `operator workflow code-review --records fresh` or the same command with `--pr <number>`.
 You can also invoke `operator_code_review` again after a failed gate.
 
