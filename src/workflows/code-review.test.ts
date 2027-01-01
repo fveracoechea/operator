@@ -219,13 +219,12 @@ describe('CodeReview, the gate', () => {
           '{"gate": {"commands": ["true", "echo lint failed; exit 2"]}}'
         )
         const run = yield* review(cwd)
-        expect(run.result).toEqual({
+        expect(run.result).toMatchObject({
           _tag: 'Stopped',
           reason: {
             _tag: 'GateFailed',
             command: 'echo lint failed; exit 2',
             exitCode: 2,
-            output: 'lint failed\n',
           },
         })
         expect(calls).toEqual([])

@@ -242,8 +242,8 @@ A pull request's commands run in a fresh worktree of its head, so list the insta
 `operator workflow code-review` reviews your working tree, with uncommitted and untracked files, against its merge-base with origin's default branch, or the branch `--base` names.
 `--pr <number>` reviews a pull request.
 With `--pr`, the project's `gate.commands` run on the pull request's head, so its author's code runs on your machine: look at a branch that is not yours before you review it.
-A run writes `input.json`, `result.json` and `review.md` to `.operator/runs/<run>/`, and stops with the Draft awaiting your Approval.
-`operator workflow code-review --continue <run>` walks each finding in the terminal, keep, drop or edit it, picks the event and posts through `gh` as you, with no markers.
+A completed local review writes a Draft to `review.md` in `.operator/runs/<run>/`, next to `input.json` and `result.json`.
+For a pull request, `operator workflow code-review --continue <run>` lets you keep, drop or edit each finding, choose the event and post through `gh` as you, with no markers.
 `--post` posts at once with no Approval, and a post on your own pull request falls back to a comment.
 In OpenCode, the `operator_code_review` tool drafts the same review, and `publish_review` posts it once you approve.
 
@@ -252,6 +252,84 @@ Run it on projects whose OpenCode configuration and Plugins you trust.
 Use `--model-source subscription` for an embedded host that uses your Claude Code login, or `--model-source api-key` for an embedded host that uses the models named in the Reviewer files.
 A CI job passes `--profile ci` and defaults to the API key.
 See [model selection](opencode-setup.md#model-selection) for authentication and Plugin requirements.
+
+### Run checks in the project's development environment
+
+When your checks need a project's toolchain or environment variables, set `gate.commands` in the base branch's `.github/agent-review.json` to launch them in that environment.
+The CLI and `operator_code_review` read the same commands from the merge-base.
+Each command starts in its own Bash process, so run each check that needs the environment through the launcher, or use the same launcher for the project's verification script.
+Commands that already work with the inherited environment can run directly.
+
+For example, this project has a Nix development shell that puts PostgreSQL 18 on `PATH` and sets `PLAYWRIGHT_CHROMIUM_EXECUTABLE` for its browser tests:
+
+```json
+{
+  "gate": {
+    "commands": [
+      "exec bash \"$HOME/.config/example-project/review-env\" bash -ec 'bun install --frozen-lockfile; bun run verify; bun test'"
+    ]
+  }
+}
+```
+
+In this example, the maintainer copies `flake.nix`, `flake.lock` and any files they reference from a trusted revision into `$HOME/.local/share/example-project/dev-shell`, outside the reviewed checkout.
+Install this launcher at `$HOME/.config/example-project/review-env`:
+
+```bash
+set -eu
+command -v nix >/dev/null || { echo 'Install Nix for this project review environment.' >&2; exit 127; }
+exec nix develop --no-update-lock-file "path:$HOME/.local/share/example-project/dev-shell" --command "$@"
+```
+
+From the project directory, check both prerequisites with the launcher:
+
+```bash
+bash "$HOME/.config/example-project/review-env" bash -ec \
+  'psql --version; test -x "$PLAYWRIGHT_CHROMIUM_EXECUTABLE"'
+```
+
+The same pattern works with another environment manager or a trusted script that exports variables, sets `PATH` and ends with `exec "$@"`.
+Nix is only needed for projects that choose it.
+Keep the launcher's path and the environment definition under maintainer control, independent of the reviewed files.
+A base-sourced command such as `nix develop .` would still load the reviewed checkout's `flake.nix`.
+Run the launcher as an ordinary user and keep the gate's working directory for the checks.
+An environment launcher is no sandbox: for untrusted code, use an isolated account or runner without credentials the code must not see.
+The launcher supplies prerequisites; tests and install commands still execute the reviewed code.
+The Consumer Project chooses which checks to run and when to close its issues.
+
+### Recover a stopped run
+
+A failing gate command stops `code-review` before any Reviewer and returns a nonzero CLI status or an OpenCode tool error.
+The run folder still has `input.json` and `result.json`, with `Stopped` and the `GateFailed` reason, but no Draft to approve or post.
+Read the failing command and its exit code, then open the `gate-failure.log` linked in the summary.
+It is a local, mode-0600 file with bounded excerpts from the start and end of stdout and stderr.
+The CLI, tool response, and `result.json` carry the failure status and the artifact path; captured stdout and stderr stay in the artifact.
+If the artifact cannot be written, the run still reports the gate failure.
+
+Operator does not dump the environment.
+It masks labeled credential values such as `DATABASE_URL=...`, recognized credential formats, and known values from inherited credential variables, including individual lines of multiline values.
+Operator omits a stream containing a standalone environment assignment, including names with dots or hyphens, because later lines may continue its value without a label.
+A diagnostic line that starts with `actual=wrong` has the same shape and triggers the same omission.
+Prefixing the diagnostic with context (for example, `comparison failed: actual=wrong`) lets Operator keep bounded excerpts.
+It also omits a stream when truncation makes a private-key boundary uncertain.
+Redaction cannot identify every secret, especially custom, unlabeled, or deliberately disguised values printed by a project.
+Keep launchers and checks from printing environment dumps or secrets, and read diagnostics locally before sharing them.
+
+Use the numbered entry in `gate.commands` at the merge-base SHA in the summary (`git show <merge-base>:.github/agent-review.json`) to reproduce the failure.
+Entry numbers start at one, and the displayed command can contain redactions.
+For a working-tree review, run it in the project directory.
+For a pull request, recreate the temporary worktree (`git worktree add --detach <path> <reviewed-head>`) at the head SHA in the summary.
+Run the same command there with the same trusted launcher.
+If Bash could not start, check that it is installed and on `PATH` and that the gate directory is accessible.
+For a launcher failure, restore the trusted launcher or shell definition and check that it supplies the executable and variable your tests expect.
+If the environment starts and a check still fails, investigate the check's own diagnostic.
+
+On Unix, the local gate gives the command’s process group a short grace period after a termination signal, then kills members that are still running.
+If the launcher has exited while a descendant holds its pipes open, Operator bounds the drain and preserves the launcher’s exit status.
+Processes that move into another process group or session are outside that cleanup.
+
+After fixing the problem, start a new review of the target, for example `operator workflow code-review --records fresh` or the same command with `--pr <number>`.
+You can also invoke `operator_code_review` again after a failed gate.
 
 ## Opinion fixtures
 

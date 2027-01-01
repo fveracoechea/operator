@@ -16,6 +16,7 @@ import {GitTest} from '../lib/git-test.ts'
 import {DomainSpecificAgents} from '../modules/domain-specific-agents/main.ts'
 import {Sha} from '../modules/git/main.ts'
 import {MutationTesting} from '../modules/mutation-testing/main.ts'
+import {Review} from '../modules/review/main.ts'
 import {Workflow} from '../modules/workflow/main.ts'
 import {CodeReview} from './code-review.ts'
 
@@ -125,6 +126,56 @@ describe('CodeReview on a pull request', () => {
 })
 
 describe('CodeReview on a pull request with the local Profile', () => {
+  test('records the exact head and trusted merge-base for reproducing a failed gate', async () => {
+    const calls: RunInput<ReportSchema>[] = []
+    await EffectTest.runLive({
+      layer: layerWith({calls, posted: []}),
+      effect: Effect.gen(function* () {
+        const cwd = yield* GitTest.clone([
+          'mkdir -p .github',
+          `printf '%s' '{"gate":{"commands":["NODE_ENV=test test -f pr-file","NODE_ENV=production test -f pr-file && exit 31"]}}' > .github/agent-review.json`,
+          'git add -A',
+          'git commit -q -m base',
+          'git switch -q -c feature',
+          `printf '%s' '{"gate":{"commands":["exit 99"]}}' > .github/agent-review.json`,
+          'touch pr-file',
+          'git add -A',
+          'git commit -q -m feature',
+          'git update-ref refs/pull/7/head HEAD',
+          'git switch -q main',
+        ])
+        const base = yield* GitTest.shell({cwd, script: 'git rev-parse HEAD'})
+        const head = yield* GitTest.shell({
+          cwd,
+          script: 'git ls-remote origin refs/pull/7/head | cut -f1',
+        })
+        const run = yield* reviewPull({cwd})
+        expect(run.result).toMatchObject({
+          _tag: 'Stopped',
+          reason: {
+            _tag: 'GateFailed',
+            exitCode: 31,
+            head,
+            base,
+            commandIndex: 2,
+          },
+        })
+        if (run.result._tag !== 'Stopped')
+          throw new Error('the review did not stop')
+        const summary = Review.stopSummary({
+          name: CodeReview.name,
+          reason: run.result.reason,
+        })
+        expect(summary).toContain(`at the merge-base \`${base}\``)
+        expect(summary).toContain('entry 2 of `gate.commands`')
+        expect(summary).toContain(
+          `recreate it at the reviewed head \`${head}\``
+        )
+        expect(calls).toEqual([])
+      }),
+    })
+  })
+
   test('runs gate.commands on the pull request head instead of waiting for its checks', async () => {
     const calls: RunInput<ReportSchema>[] = []
     const posted: PostReviewInput[] = []

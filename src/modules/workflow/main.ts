@@ -1,3 +1,4 @@
+import type {PrivateWriteFailed} from '../../lib/files.ts'
 import type {GitFailed} from '../git/main.ts'
 import type {
   RunExists,
@@ -65,6 +66,9 @@ export interface WorkflowShape {
     effect: Effect.Effect<S['Type'], E, R>
   ) => Effect.Effect<S['Type'], E | StepRecordMissing | GitFailed, R>
   readonly artifact: (input: ArtifactInput) => Effect.Effect<string>
+  readonly privateArtifact: (
+    input: ArtifactInput
+  ) => Effect.Effect<string, PrivateWriteFailed>
   readonly run: <I extends Codec, O extends Codec, E, R>(
     input: RunInput<I, O, E, R>
   ) => Effect.Effect<RunEnd<O['Type']>, E | RunExists, R>

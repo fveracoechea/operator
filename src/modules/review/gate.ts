@@ -1,12 +1,13 @@
 import type {Snapshot} from '../review-target/main.ts'
 import type {Settings} from './schemas.ts'
 
-import {Duration, Effect, Match, Option} from 'effect'
+import {Duration, Effect, Match} from 'effect'
 
-import {Subprocess} from '../../lib/subprocess.ts'
 import {DomainSpecificAgents} from '../domain-specific-agents/main.ts'
 import {GitHub} from '../github/main.ts'
+import {Workflow} from '../workflow/main.ts'
 import {ChecksNotPassed, GateFailed} from './errors.ts'
+import {runGateCommand} from './gate-output.ts'
 import {Gate, StopReason} from './schemas.ts'
 import {GateTimeout} from './settings.ts'
 
@@ -26,6 +27,7 @@ export interface ReviewedCodeInput {
 interface CommandsInput {
   readonly cwd: string
   readonly settings: Settings
+  readonly snapshot: Snapshot
 }
 
 interface ChecksInput {
@@ -34,16 +36,9 @@ interface ChecksInput {
   readonly snapshot: Snapshot
 }
 
-/** The last lines of a failed command's output that a run keeps. */
-const OUTPUT_LINES = 50
-
 /** The exit code of a command that ran out of time, as `timeout` gives it. */
 const TIMED_OUT = 124
-
-function tail(text: string) {
-  const lines = text.split('\n')
-  return lines.slice(-OUTPUT_LINES - 1).join('\n')
-}
+const NOT_STARTED = 126
 
 /**
  * Runs the project's `gate.commands` in order, and fails at the first that
@@ -52,28 +47,37 @@ function tail(text: string) {
 const runCommands = Effect.fn('Review.gateCommands')(function* (
   input: CommandsInput
 ) {
-  const {cwd, settings} = input
+  const {cwd, settings, snapshot} = input
   const commands = settings.gate?.commands ?? []
   if (commands.length === 0) return Gate.cases.NotConfigured.make({})
   const timeout = yield* GateTimeout
-  for (const command of commands) {
-    const result = yield* Subprocess.run({
-      cmd: ['bash', '-c', command],
+  for (const [index, command] of commands.entries()) {
+    const result = yield* runGateCommand({command, cwd, timeout})
+    if (result === undefined) continue
+    const {exitCode, log, truncated, started} = result
+    const detail =
+      exitCode === undefined
+        ? started
+          ? `The command ran for more than ${Duration.format(timeout)}, so operator stopped it.`
+          : 'Make sure Bash is installed and on PATH and the gate working directory is accessible, then rerun the review.'
+        : undefined
+    return yield* new GateFailed({
+      command: result.command,
+      commandIndex: index + 1,
       cwd,
-    }).pipe(Effect.timeoutOption(timeout))
-    if (Option.isNone(result))
-      return yield* new GateFailed({
-        command,
-        exitCode: TIMED_OUT,
-        output: `The command ran for more than ${Duration.format(timeout)}, so operator stopped it.\n`,
-      })
-    const {exitCode, stdout, stderr} = result.value
-    if (exitCode !== 0)
-      return yield* new GateFailed({
-        command,
-        exitCode,
-        output: tail(`${stdout}${stderr}`),
-      })
+      head: snapshot.head,
+      base: snapshot.base,
+      exitCode: exitCode ?? (started ? TIMED_OUT : NOT_STARTED),
+      started,
+      truncated,
+      output: started
+        ? 'Captured output is kept in the private diagnostics artifact.'
+        : 'No command output was captured because Bash could not start.',
+      ...(started
+        ? {log: detail === undefined ? log : `${detail}\n${log}`}
+        : {}),
+      ...(detail === undefined ? {} : {detail}),
+    })
   }
   return Gate.cases.Passed.make({commands})
 })
@@ -104,14 +108,14 @@ const waitForChecks = Effect.fn('Review.gateChecks')(function* (
  * pull request.
  */
 export const runGate = Effect.fn('Review.gate')(function* (input: GateInput) {
-  const {cwd, settings, snapshot, headWorktree} = input
+  const {settings, snapshot, headWorktree} = input
   const profile = yield* DomainSpecificAgents.Profile
   return yield* Match.valueTags(snapshot, {
-    WorkingTree: () => runCommands({cwd, settings}),
+    WorkingTree: () => runCommands(input),
     PullRequest: () =>
       profile === 'ci'
         ? waitForChecks(input)
-        : runCommands({cwd: headWorktree, settings}),
+        : runCommands({cwd: headWorktree, settings, snapshot}),
     Paths: () => Effect.die(new Error('A Paths target has no gate')),
   })
 })
@@ -131,13 +135,37 @@ export const reviewedCode = Effect.fn('Review.reviewedCode')(function* (
     : cwd
 })
 
-/** Why a gate that failed, or whose checks did not pass, stops the run. */
-export function gateStop(error: ChecksNotPassed | GateFailed): StopReason {
+export function gateStop(error: ChecksNotPassed | GateFailed) {
   if (error._tag === 'Review.ChecksNotPassed')
     return StopReason.cases.ChecksNotPassed.make({checks: error.checks})
-  const {command, exitCode, output} = error
-  return StopReason.cases.GateFailed.make({command, exitCode, output})
+  const {_tag, log: _log, ...status} = error
+  return StopReason.cases.GateFailed.make(status)
 }
+
+export const recordGateStop = Effect.fnUntraced(function* (
+  error: ChecksNotPassed | GateFailed
+) {
+  const reason = gateStop(error)
+  if (
+    reason._tag !== 'GateFailed' ||
+    error._tag !== 'Review.GateFailed' ||
+    error.log === undefined
+  )
+    return reason
+  const workflow = yield* Workflow
+  return yield* workflow
+    .privateArtifact({name: 'gate-failure.log', text: error.log})
+    .pipe(
+      Effect.map(diagnostics => ({...reason, diagnostics})),
+      Effect.catchTag('Files.PrivateWriteFailed', () =>
+        Effect.succeed({
+          ...reason,
+          output: 'The private diagnostics artifact could not be saved.',
+          diagnosticsUnavailable: true,
+        })
+      )
+    )
+})
 
 /** Why a gate stops the run before any Reviewer, or undefined when it passed. */
 export function stopReason(gate: Gate): StopReason | undefined {

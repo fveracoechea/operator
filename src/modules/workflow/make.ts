@@ -340,10 +340,7 @@ export const make = Effect.gen(function* () {
     return Option.none<RunResult<O['Type']>>()
   })
 
-  const artifact = Effect.fn('Workflow.artifact')(function* (
-    input: ArtifactInput
-  ) {
-    const {name, text} = input
+  const artifactPath = Effect.fnUntraced(function* (name: string) {
     const folder = yield* CurrentFolder
     if (Option.isNone(folder))
       return yield* Effect.die(
@@ -351,14 +348,19 @@ export const make = Effect.gen(function* () {
       )
     if (!ARTIFACT_NAME.test(name))
       return yield* Effect.die(new Error(`Not an artifact file name: ${name}`))
-    const path = `${folder.value}/${name}`
-    yield* Files.writeText({path, text})
-    return path
+    return `${folder.value}/${name}`
   })
 
   return {
     step: (options, effect) => step({options, effect}),
-    artifact,
+    artifact: ({name, text}) =>
+      artifactPath(name).pipe(
+        Effect.tap(path => Files.writeText({path, text}))
+      ),
+    privateArtifact: ({name, text}) =>
+      artifactPath(name).pipe(
+        Effect.tap(path => Files.replacePrivate({path, text}))
+      ),
     run,
     continueRun,
     start,

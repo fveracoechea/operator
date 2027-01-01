@@ -1,6 +1,7 @@
 import {Schema} from 'effect'
 
 import {Sha} from '../git/main.ts'
+import {GateFailureFields} from './plan-schemas.ts'
 import {
   ChecksNotPassedVerdict,
   IncompleteReviewer,
@@ -51,7 +52,10 @@ export class ChecksNotPassed extends Schema.TaggedError<ChecksNotPassed>()(
  */
 export class GateFailed extends Schema.TaggedError<GateFailed>()(
   'Review.GateFailed',
-  {command: Schema.String, exitCode: Schema.Int, output: Schema.String}
+  {
+    ...GateFailureFields,
+    log: Schema.optionalKey(Schema.String),
+  }
 ) {}
 
 /** A decision on a draft that names a finding the draft does not keep. */

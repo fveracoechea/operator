@@ -246,7 +246,6 @@ const stopped = Effect.fn('WorkflowCommand.stopped')(function* (
   const {name, run, reason} = input
   const summary = Review.stopSummary({name, reason})
   yield* print({run, summary})
-  if (reason._tag === 'GateFailed') yield* Console.error(reason.output)
   return yield* new CliError.UserError({cause: reason, userMessage: summary})
 })
 

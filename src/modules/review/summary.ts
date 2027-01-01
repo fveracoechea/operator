@@ -68,14 +68,56 @@ function checksReason(checks: ChecksNotPassedVerdict) {
   })
 }
 
+type GateFailure = Extract<StopReason, {readonly _tag: 'GateFailed'}>
+
+function gateFailure(reason: GateFailure) {
+  const {
+    command,
+    commandIndex,
+    exitCode,
+    cwd,
+    head,
+    base,
+    timedOut,
+    started,
+    diagnostics,
+    diagnosticsUnavailable,
+    truncated,
+  } = reason
+  const detail = reason.detail ?? timedOut
+  const failed =
+    started === false
+      ? `Bash could not start the gate command \`${command}\`.`
+      : `the gate command \`${command}\` exited with ${exitCode}.`
+  const mergeBase =
+    base === undefined ? 'the merge-base' : `the merge-base \`${base}\``
+  const reviewedHead =
+    head === undefined ? 'the reviewed head' : `the reviewed head \`${head}\``
+  const entry = commandIndex === undefined ? '' : `entry ${commandIndex} of `
+  const reproduce =
+    cwd === undefined
+      ? ''
+      : ` The command came from ${entry}\`gate.commands\` in \`.github/agent-review.json\` at ${mergeBase}. To reproduce, run that entry from the gate working directory ${Bun.inspect(cwd)} in the project’s intended environment. If the gate used a temporary worktree, recreate it at ${reviewedHead}.`
+  const evidence =
+    diagnostics === undefined
+      ? diagnosticsUnavailable === true
+        ? ' The private diagnostics artifact could not be saved.'
+        : ''
+      : ` Bounded stdout and stderr excerpts: ${Bun.inspect(diagnostics)}.`
+  const truncation =
+    truncated === true && diagnostics !== undefined
+      ? ' The captured diagnostics were truncated.'
+      : ''
+  return `${failed}${detail === undefined ? '' : ` ${detail}`}${reproduce}${truncation}${evidence}`
+}
+
 /** Why a run stopped before any Reviewer. */
 export function stopSummary(input: StopSummaryInput) {
   const before = `${input.name} stopped before any Reviewer`
   return Match.valueTags(input.reason, {
     NoGateCommands: () =>
       `${before}, since .github/agent-review.json at the base sets no gate.commands.`,
-    GateFailed: ({command, exitCode}) =>
-      `${before}, since the gate command \`${command}\` exited with ${exitCode}.`,
+    GateFailed: reason => `${before}, since ${gateFailure(reason)}`,
     ChecksNotPassed: ({checks}) => `${before}, since ${checksReason(checks)}.`,
     NoChanges: ({base}) =>
       `${before}, since the working tree changes no file against ${base}.`,

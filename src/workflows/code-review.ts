@@ -176,22 +176,16 @@ const next = Effect.fn('CodeReview.next')(function* (machine: NextInput) {
         const base = worktrees.base.path
         const settings = yield* review.settingsAt({base, ci})
         const headWorktree = worktrees.head.path
-        const gate = yield* review.gateStep({
+        const reason = yield* review.gateStep({
           cwd,
           settings,
           snapshot,
           headWorktree,
         })
-        const reason = Review.stopReason(gate)
         return reason === undefined
           ? State.cases.Planning.make({snapshot, worktrees, settings})
           : stopped(reason)
-      }).pipe(
-        Effect.catchTag(
-          ['Review.ChecksNotPassed', 'Review.GateFailed'],
-          error => Effect.succeed(stopped(Review.gateStop(error)))
-        )
-      ),
+      }),
     Planning: ({snapshot, worktrees, settings}) =>
       Effect.gen(function* () {
         const {round} = input
